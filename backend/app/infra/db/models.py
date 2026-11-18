@@ -670,6 +670,7 @@ class TelegramChatRow(StoreScopedMixin, Base):
     user_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    state: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
 
 class BotCallbackRow(StoreScopedMixin, Base):
@@ -722,3 +723,30 @@ class CartItemRow(StoreScopedMixin, Base):
     )
     qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class AddressRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "addresses"
+    __table_args__ = (
+        CheckConstraint("lat BETWEEN -90 AND 90", name="lat_range"),
+        CheckConstraint("lng BETWEEN -180 AND 180", name="lng_range"),
+        CheckConstraint("label IS NULL OR label IN ('home', 'work', 'other')", name="label_key"),
+        Index(
+            "uq_addresses_one_default_per_user",
+            "user_id",
+            unique=True,
+            postgresql_where=literal_column("is_default"),
+        ),
+    )
+
+    user_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    label: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    lat: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
+    lng: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
+    landmark: Mapped[str] = mapped_column(String(200), nullable=False)
+    street: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    house: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    phone: Mapped[str] = mapped_column(String(16), nullable=False)
+    is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

@@ -23,6 +23,8 @@ interface BackButtonApi {
 
 interface MainButtonApi {
   setText: (text: string) => void
+  showProgress?: (leaveActive?: boolean) => void
+  hideProgress?: () => void
   show: () => void
   hide: () => void
   enable: () => void
@@ -217,6 +219,7 @@ export function loadTelegramScript(doc: Document, location: LaunchContext, timeo
 export interface MainButtonState {
   text: string
   enabled: boolean
+  progress?: boolean
 }
 
 export function hasMainButton(): boolean {
@@ -225,24 +228,34 @@ export function hasMainButton(): boolean {
 
 export interface MainButtonLease {
   release: () => void
+  update: (state: MainButtonState) => void
   owns: () => boolean
+}
+
+function applyMainButton(button: MainButtonApi, state: MainButtonState) {
+  button.setText(state.text)
+  if (state.enabled) button.enable()
+  else button.disable()
+  if (state.progress) button.showProgress?.(false)
+  else button.hideProgress?.()
 }
 
 let mainButtonHolder: { handler: Handler } | null = null
 
 export function showMainButton(state: MainButtonState, handler: Handler): MainButtonLease {
   const button = launched()?.MainButton
-  if (!button) return { release: () => undefined, owns: () => false }
+  if (!button) return { release: () => undefined, update: () => undefined, owns: () => false }
   if (mainButtonHolder) button.offClick(mainButtonHolder.handler)
   const holder = { handler }
   mainButtonHolder = holder
-  button.setText(state.text)
-  if (state.enabled) button.enable()
-  else button.disable()
+  applyMainButton(button, state)
   button.onClick(handler)
   button.show()
   return {
     owns: () => mainButtonHolder === holder,
+    update: (next) => {
+      if (mainButtonHolder === holder) applyMainButton(button, next)
+    },
     release: () => {
       if (mainButtonHolder !== holder) return
       mainButtonHolder = null

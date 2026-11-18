@@ -20,7 +20,12 @@ def inline_button(button: Button) -> InlineKeyboardButton:
 
 def reply_button(button: Button) -> KeyboardButton:
     web_app = WebAppInfo(url=button.webapp_url) if button.webapp_url else None
-    return KeyboardButton(text=button.text, web_app=web_app)
+    return KeyboardButton(
+        text=button.text,
+        web_app=web_app,
+        request_location=button.request_location or None,
+        request_contact=button.request_contact or None,
+    )
 
 
 def markup(keyboard: Keyboard | None) -> Any:

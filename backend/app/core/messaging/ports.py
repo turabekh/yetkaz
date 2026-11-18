@@ -7,6 +7,8 @@ class Button:
     text: str
     callback: str | None = None
     webapp_url: str | None = None
+    request_location: bool = False
+    request_contact: bool = False
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from app.core.settings.entities import HTTPS_URL, SettingDef, SettingType
+from app.core.settings.entities import HTTPS_URL, PLAIN_TEXT, TILE_URL, SettingDef, SettingType
 
 T = SettingType
 
@@ -43,6 +43,44 @@ ENTRIES = (
         default=120,
         min=1,
         max=10000,
+    ),
+    SettingDef(
+        "store.location_lat",
+        T.DECIMAL,
+        "store",
+        "Store latitude",
+        "Latitude of the store. Address maps open centred here when a customer has no pin yet.",
+        default=Decimal("40.7821"),
+        min=Decimal("-90"),
+        max=Decimal("90"),
+    ),
+    SettingDef(
+        "store.location_lng",
+        T.DECIMAL,
+        "store",
+        "Store longitude",
+        "Longitude of the store. Address maps open centred here when a customer has no pin yet.",
+        default=Decimal("72.3442"),
+        min=Decimal("-180"),
+        max=Decimal("180"),
+    ),
+    SettingDef(
+        "maps.tile_url",
+        T.STR,
+        "store",
+        "Map tile address",
+        "Tile server for customer maps, with {z}, {x} and {y} placeholders.",
+        default="https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        format=TILE_URL,
+    ),
+    SettingDef(
+        "maps.attribution",
+        T.STR,
+        "store",
+        "Map attribution",
+        "Credit line shown on customer maps, as the tile server's licence requires.",
+        default="© OpenStreetMap contributors",
+        format=PLAIN_TEXT,
     ),
     SettingDef(
         "store.name",

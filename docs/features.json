@@ -762,7 +762,9 @@
         "Address is a pin plus landmark and phone; default address; several addresses per customer",
         "Pin can be set by sharing location in the bot or by tapping a map in the app"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T19:09:56Z",
+      "finished_at": "2026-11-18T20:10:52Z"
     },
     {
       "id": "F-208",

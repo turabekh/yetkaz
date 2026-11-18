@@ -8,11 +8,15 @@ from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.settings.entities import (
     HTTPS_URL,
+    PLAIN_TEXT,
+    TILE_URL,
     ConfigValue,
     SettingDef,
     SettingType,
     SettingView,
     is_https_url,
+    is_plain_text,
+    is_tile_url,
 )
 from app.core.settings.errors import (
     EnvOnly,
@@ -76,6 +80,10 @@ def coerce_text(definition: SettingDef, raw: Any) -> str:
     if definition.type is SettingType.ENUM and value not in definition.options:
         raise NotAnOption(definition.key)
     if definition.format == HTTPS_URL and value and not is_https_url(value):
+        raise InvalidType(definition.key)
+    if definition.format == TILE_URL and not is_tile_url(value):
+        raise InvalidType(definition.key)
+    if definition.format == PLAIN_TEXT and not is_plain_text(value):
         raise InvalidType(definition.key)
     return value
 

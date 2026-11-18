@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from itertools import count
 
-from aiogram.types import CallbackQuery, Chat, Message, Update, User, Voice
+from aiogram.types import CallbackQuery, Chat, Contact, Location, Message, Update, User, Voice
 
 _ids = count(1)
 NOW = datetime(2026, 11, 19, 9, 0, tzinfo=UTC)
@@ -50,3 +50,17 @@ def callback_update(telegram_id: int, data: str, message_id: int = 500) -> Updat
             message=origin,
         ),
     )
+
+
+def location_update(
+    telegram_id: int, lat: float = 40.7821, lng: float = 72.3442, chat_type: str = "private"
+) -> Update:
+    base = message(telegram_id, chat_type=chat_type)
+    located = base.model_copy(update={"location": Location(latitude=lat, longitude=lng)})
+    return Update(update_id=next(_ids), message=located)
+
+
+def contact_update(telegram_id: int, phone: str, owner_id: int | None) -> Update:
+    base = message(telegram_id)
+    shared = Contact(phone_number=phone, first_name="Ali", user_id=owner_id)
+    return Update(update_id=next(_ids), message=base.model_copy(update={"contact": shared}))

@@ -118,7 +118,7 @@ describe('customer home', () => {
     stubFetch(catalogRoutes)
     const { wrapper } = await mountAt('/')
     expect(wrapper.get('[data-test="store-name"]').text()).toBe('Ali market')
-    expect(wrapper.get('[data-test="address-link"]').attributes('href')).toBe('/account')
+    expect(wrapper.get('[data-test="address-link"]').attributes('href')).toBe('/account/addresses/new')
     expect(wrapper.get('[data-test="address-link"]').text()).toContain('Manzil qoʻshing')
     const mic = wrapper.get('[data-test="mic-block"]')
     expect(mic.get('button').attributes('disabled')).toBeDefined()

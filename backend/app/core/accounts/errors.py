@@ -186,3 +186,63 @@ class TelegramLinkExpired(DomainError):
 class TelegramAccountTaken(Conflict):
     code = "telegram.account_taken"
     default_message = "This Telegram account is already signed up. Try again."
+
+
+class AddressCustomersOnly(Forbidden):
+    code = "address.customers_only"
+    default_message = "Only customers have saved addresses."
+
+
+class AddressNotFound(NotFound):
+    code = "address.not_found"
+    default_message = "Address not found."
+
+
+class AddressLimit(ValidationFailed):
+    code = "address.limit"
+    default_message = "You have saved the most addresses allowed. Delete one first."
+
+
+class AddressPinInvalid(ValidationFailed):
+    code = "address.pin_invalid"
+    default_message = "Choose a point on the map."
+
+
+class AddressLandmarkInvalid(ValidationFailed):
+    code = "address.landmark_invalid"
+    default_message = "Write a landmark of 2 to 200 characters."
+
+
+class AddressPhoneRequired(ValidationFailed):
+    code = "address.phone_required"
+    default_message = "Enter a phone number for this address."
+
+
+class AddressFieldTooLong(ValidationFailed):
+    code = "address.field_too_long"
+    default_message = "A field is too long."
+
+
+class AddressDraftMissing(ValidationFailed):
+    code = "address.draft_missing"
+    default_message = "Share your location first."
+
+
+class AddressAccountInactive(Forbidden):
+    code = "address.account_inactive"
+    default_message = "This account is switched off. Contact the store."
+
+
+class AddressContactNotOwn(ValidationFailed):
+    code = "address.contact_not_own"
+    default_message = "Share your own phone number, not someone else's."
+
+
+class AddressLabelInvalid(ValidationFailed):
+    code = "address.label_invalid"
+    default_message = "Choose home, work or other."
+
+
+class AddressDefaultConflict(Conflict):
+    code = "address.default_conflict"
+    default_message = "Another change to your addresses happened at the same time. Try again."

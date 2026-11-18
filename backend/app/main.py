@@ -5,6 +5,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.addresses.router import public_router as public_maps_router
+from app.api.addresses.router import router as addresses_router
 from app.api.admin.audit import router as audit_router
 from app.api.admin.categories import router as categories_router
 from app.api.admin.dev import router as dev_router
@@ -44,6 +46,7 @@ from app.infra.accounts import (
     staff_service_factory,
     telegram_link_service_factory,
 )
+from app.infra.addresses import address_service_factory, maps_service_factory
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.auth.tokens import JwtAccessTokens, JwtImpersonationTokens
@@ -140,6 +143,8 @@ def create_app(
     application.state.storefront_service = storefront_service_factory(clock)
     application.state.customer_search = customer_search_factory(clock, InMemoryLoginThrottle())
     application.state.cart_service = cart_service_factory(clock, InMemoryLoginThrottle())
+    application.state.address_service = address_service_factory(clock)
+    application.state.maps_service = maps_service_factory(clock)
     application.state.inventory_service = inventory_service_factory(clock)
     application.state.receiving_service = receiving_service_factory(clock)
     application.state.stock_adjustment_service = stock_adjustment_service_factory(clock)
@@ -203,6 +208,8 @@ def create_app(
     application.include_router(reports_router)
     application.include_router(catalog_router)
     application.include_router(cart_router)
+    application.include_router(addresses_router)
+    application.include_router(public_maps_router)
     application.include_router(staff_barcodes_router)
     application.include_router(staff_products_router)
     application.include_router(staff_sales_router)

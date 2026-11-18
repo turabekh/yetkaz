@@ -6,6 +6,7 @@ import { homeFor } from '../auth/access'
 import { useQuickSellStore } from './quickSell'
 import { useSalesStore } from './sales'
 import { useTelegramLinkStore } from './telegramLink'
+import { useAddressesStore } from './addresses'
 
 export type SessionStatus = 'unknown' | 'signed_in' | 'signed_out'
 
@@ -26,6 +27,7 @@ function resetSessionScopedStores() {
   useQuickSellStore().$reset()
   useSalesStore().$reset()
   useTelegramLinkStore().$reset()
+  useAddressesStore().resetForSession()
 }
 
 const sessionScopedMessages = {

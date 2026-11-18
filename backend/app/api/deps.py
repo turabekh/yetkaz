@@ -3,6 +3,7 @@ from typing import Annotated, Any
 
 from fastapi import Depends, Request
 
+from app.core.accounts.addresses import AddressService, MapsService
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.accounts.errors import (
     ForbiddenRole,
@@ -312,3 +313,17 @@ def get_cart_service(request: Request, session: DbSession, context: AuditCtx) ->
 
 
 Cart = Annotated[CartService, Depends(get_cart_service)]
+
+
+def get_address_service(request: Request, session: DbSession, context: AuditCtx) -> AddressService:
+    return request.app.state.address_service(session, context)
+
+
+Addresses = Annotated[AddressService, Depends(get_address_service)]
+
+
+def get_maps_service(request: Request, session: DbSession, context: AuditCtx) -> MapsService:
+    return request.app.state.maps_service(session, context)
+
+
+Maps = Annotated[MapsService, Depends(get_maps_service)]

@@ -36,6 +36,9 @@ You build the frontend part of one feature for Yetkaz. You are given the feature
 - Never render a component that has its own `<form>` inside another form; use `@keydown.enter.prevent` and `type="button"`.
 - Any async start (camera, media, polling) needs a `stopped` flag checked after every await, and a test for stop/unmount while the start is pending.
 - Every store holding per-user data (cart, client, profile, messages) resets on login, logout, session loss and impersonation start/stop. Test: user A signs out, user B signs in, nothing of A remains.
+- Every store action that applies a response checks a per-action sequence token before writing state. Writes to one server resource go through one queue with coalescing and a client timeout. Test an out-of-order response and parallel writes.
+- Shared singletons (Telegram MainButton/BackButton, global listeners) are taken through an ownership handle; release only if you are still the owner. Test page A unmounting after page B took it.
+- When the plan names an artboard, open it before coding and list each intentional deviation under "Decisions taken" in HANDOFF.
 - Tick in HANDOFF only acceptance lines your slice fully proves.
 - Run through the container only: `docker compose exec -T web npm run lint`, `npm run typecheck`, `npm run test`.
 - No comments. One `AI-CONTEXT:` line only where a future change would otherwise break something non-obvious.

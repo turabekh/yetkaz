@@ -7,9 +7,10 @@ import CatalogStatus from './catalog/CatalogStatus.vue'
 import CategoryTiles from './catalog/CategoryTiles.vue'
 import { useCatalogStore } from '../../core/stores/catalog'
 import { searchQuery } from '../../core/domain/catalog'
-import { accountPath, customerSignInPath, isCustomer } from '../../core/auth/access'
+import { accountPath, addressesPath, customerSignInPath, isCustomer, newAddressPath } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
 import type { ProductCardData } from '../../core/api/catalog'
+import { useAddressOwner } from './address/useAddressOwner'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -20,6 +21,9 @@ const buyAgain = ref<ProductCardData[]>([])
 const storeName = computed(() => (catalog.homeState === 'ready' ? catalog.home?.store.name || t('catalog.storeFallback') : ''))
 const ordersPath = computed(() => (isCustomer(session.roles) ? accountPath : customerSignInPath))
 const categories = computed(() => catalog.home?.categories ?? [])
+const { addresses } = useAddressOwner()
+const addressPath = computed(() => (addresses.defaultAddress || (addresses.state === 'ready' && addresses.items.length > 0) ? addressesPath : newAddressPath))
+const addressText = computed(() => addresses.defaultAddress?.landmark ?? t('catalog.addAddress'))
 
 function submitSearch() {
   const q = searchQuery(query.value)
@@ -36,9 +40,9 @@ onMounted(() => {
     <header class="home__head">
       <div class="home__head-text">
         <h1 class="home__store" :class="{ 'home__store--pending': !storeName }" :aria-busy="!storeName" data-test="store-name">{{ storeName }}</h1>
-        <router-link :to="accountPath" class="home__address" data-test="address-link">
+        <router-link :to="addressPath" class="home__address" data-test="address-link">
           <q-icon name="o_place" size="16px" />
-          <span>{{ t('catalog.addAddress') }}</span>
+          <span class="home__address-text" data-test="address-text">{{ addressText }}</span>
           <q-icon name="o_expand_more" size="14px" data-test="address-chevron" />
         </router-link>
       </div>
@@ -83,6 +87,7 @@ onMounted(() => {
 .home__store { margin: 0; font-size: var(--text-xl); font-weight: 800; line-height: 26px; }
 .home__address { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); text-decoration: none; align-self: flex-start; }
 .home__address:focus-visible { outline: 2px solid var(--primary); }
+.home__address-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
 .home__mic { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--primary); color: var(--ink-inverse); }
 .home__mic :deep(.mic__caption) { color: var(--ink-inverse); }
 .home__mic-text { display: flex; flex-direction: column; gap: var(--space-1); }

@@ -13,3 +13,7 @@ No answer needed. F-105 needs receipt movements for opening stock, which need F-
 Work in progress is in `git stash` as `parked:F-105`; notes in `docs/kit/parked/F-105.md`.
 
 **Answer:** Self-resolved by the agent: F-106 (stock ledger) is done, so F-105 can post receipt movements for opening stock through InventoryService.post.
+
+## Note (no answer needed) trusted-proxy IP handling (retro after F-206, 2026-11-19)
+
+Trusted-proxy IP handling (A-32) should be implemented before go-live, in the production deploy feature F-409 or earlier. Until then all per-IP limits share one bucket behind the reverse proxy. Four features each added a LIVE_CHECKS row for it: F-201 (customer register and login limits), F-203 (Mini App sign-in), F-205 (search limit), F-206 (guest cart write limit).

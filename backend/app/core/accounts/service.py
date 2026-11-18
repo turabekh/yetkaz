@@ -59,6 +59,24 @@ DEFAULT_STORE_SLUG = "main"
 DEFAULT_STORE_NAME = "Yetkaz"
 
 
+def new_telegram_customer(
+    store_id: str, telegram_id: int, full_name: str | None, locale: str, now: datetime
+) -> User:
+    name = " ".join((full_name or "").split())[:FULL_NAME_MAX]
+    return User(
+        id=new_id(),
+        store_id=store_id,
+        username=None,
+        password_hash="",
+        roles=(Role.CUSTOMER,),
+        locale=locale,
+        full_name=name or None,
+        telegram_id=telegram_id,
+        created_at=now,
+        updated_at=now,
+    )
+
+
 def hash_refresh_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
@@ -412,21 +430,12 @@ class AuthService:
         user = await self.users.get_customer_by_telegram_id(store.id, identity.telegram_id)
         created = user is None
         if user is None:
-            now = self.clock.now()
-            name = " ".join(f"{identity.first_name} {identity.last_name}".split())
-            user = User(
-                id=new_id(),
-                store_id=store.id,
-                username=None,
-                password_hash="",
-                roles=(Role.CUSTOMER,),
-                locale=await self.telegram_locale(
-                    store.id, identity.telegram_id, identity.language_code
-                ),
-                full_name=name[:FULL_NAME_MAX] or None,
-                telegram_id=identity.telegram_id,
-                created_at=now,
-                updated_at=now,
+            user = new_telegram_customer(
+                store.id,
+                identity.telegram_id,
+                f"{identity.first_name} {identity.last_name}",
+                await self.telegram_locale(store.id, identity.telegram_id, identity.language_code),
+                self.clock.now(),
             )
             await self.users.add(user)
         elif not user.active:

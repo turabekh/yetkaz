@@ -12,6 +12,8 @@ export const loginPath = '/login'
 export const customerSignInPath = '/account/sign-in'
 export const customerRegisterPath = '/account/register'
 export const accountPath = '/account'
+export const addressesPath = '/account/addresses'
+export const newAddressPath = '/account/addresses/new'
 export const forbiddenPath = '/forbidden'
 
 export function signInPathFor(area: Area): string {

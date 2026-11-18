@@ -77,3 +77,24 @@ HTTPS_URL_SHAPE = re.compile(r"https://[^\s/?#]+\.[^\s/?#]+(?:[/?#]\S*)?")
 
 def is_https_url(value: str) -> bool:
     return bool(HTTPS_URL_SHAPE.fullmatch(value))
+
+
+TILE_URL = "tile_url"
+PLAIN_TEXT = "plain_text"
+TILE_PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
+TILE_REQUIRED = frozenset({"z", "x", "y"})
+TILE_ALLOWED = frozenset({"s", "z", "x", "y", "r"})
+
+
+def is_tile_url(value: str) -> bool:
+    if not is_https_url(value) or value.count("{") != value.count("}"):
+        return False
+    names = TILE_PLACEHOLDER.findall(value)
+    stripped = TILE_PLACEHOLDER.sub("", value)
+    if "{" in stripped or "}" in stripped:
+        return False
+    return set(names) >= TILE_REQUIRED and set(names) <= TILE_ALLOWED
+
+
+def is_plain_text(value: str) -> bool:
+    return "<" not in value and ">" not in value and value.isprintable()
