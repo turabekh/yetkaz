@@ -17,6 +17,31 @@ const ru: Messages = {
   },
   money: { unit: 'сум' },
   units: { piece: 'шт', kg: 'кг', litre: 'л' },
+  layout: { title: '{app} · {section}' },
+  locale: {
+    label: 'Язык',
+    short: { uz: 'UZ', ru: 'RU', en: 'EN' },
+    names: { uz: 'Узбекский', ru: 'Русский', en: 'Английский' }
+  },
+  errors: {
+    unknown: 'Что-то пошло не так. Попробуйте ещё раз.',
+    network: 'Нет связи с интернетом. Проверьте подключение и попробуйте снова.',
+    internal: 'Ошибка на сервере. Попробуйте чуть позже.',
+    not_found: 'Не найдено.',
+    conflict: 'Данные изменились. Обновите страницу и попробуйте снова.',
+    forbidden: 'У вас нет прав на это действие.',
+    unauthorized: 'Войдите, чтобы продолжить.',
+    validation: { failed: 'Проверьте поля.' },
+    domain: { error: 'Не удалось выполнить действие.' },
+    field: {
+      invalid: 'Неверное значение',
+      missing: 'Обязательное поле',
+      string_too_short: 'Слишком коротко',
+      string_too_long: 'Слишком длинно',
+      int_parsing: 'Введите целое число',
+      float_parsing: 'Введите число'
+    }
+  },
   base: {
     loading: 'Загрузка',
     qty: { increase: 'Увеличить', decrease: 'Уменьшить', remove: 'Убрать', value: 'Количество' },

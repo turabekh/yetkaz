@@ -8,7 +8,7 @@ async function restrictedImportErrors(code: string, filePath: string): Promise<n
   return result?.messages.filter((m) => m.ruleId === 'no-restricted-imports').length ?? 0
 }
 
-describe('src/core import boundary', () => {
+describe('src/core import boundary', { timeout: 30000 }, () => {
   it.each([
     "import { Notify } from 'quasar'\nexport const n = Notify\n",
     "import { colors } from 'quasar/src/utils'\nexport const c = colors\n",

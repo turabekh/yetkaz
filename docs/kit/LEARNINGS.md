@@ -32,6 +32,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - The dev server must bind `0.0.0.0` and port 9042, and proxy `/api` to `API_PROXY_TARGET`.
 - Uzbek uses the modifier letter ʻ in oʻ and gʻ, but people type ' or ‘ or nothing. Normalise all of them before search and matching.
 - Vitest component tests that mount Quasar need resolve.alias quasar -> its browser ESM build in vitest.config.ts; the default resolution loads the server build and crashes. (2026-11-18)
+- Touch fires pointerup, pointerleave, then click: long-press logic must not reset its 'repeated' flag on pointerleave after pointerup, or the trailing click adds an extra step. (2026-11-18)
 
 ## bot
 

@@ -70,3 +70,8 @@ Agents use these instead of asking. Each row has the decision, the reason, and w
 | A-16 | AppButton is a native button styled only from tokens, not q-btn. | 2026-11-18 | F-005 |
 | A-17 | Uzbek catalogue text uses U+02BB (ʻ) for oʻ/gʻ everywhere, including the money unit soʻm; a test rejects U+2018 or ASCII apostrophes there. Search and matching still normalise all variants. | 2026-11-18 | F-005 |
 | A-18 | Money formatters throw on non-integer amounts instead of truncating; QtyStepper never steps below min, at min the minus emits remove. | 2026-11-18 | F-005 |
+| A-19 | API error body is always {code, message, fields}; fields is null when empty, else maps dotted pydantic paths (body.name) to the pydantic error type; message is English developer text, clients translate by code only. | 2026-11-18 | F-006 |
+| A-20 | HTTPException 404 -> not_found, other statuses -> http.<status>; unhandled exceptions -> 500 internal, logged and never returned. Frontend maps non-shape bodies to internal (>=500) or http.<status>, failed fetch to network. | 2026-11-18 | F-006 |
+| A-21 | Dotted error codes are nested catalogue keys (errors.validation.failed); fallbacks errors.unknown and errors.field.invalid. | 2026-11-18 | F-006 |
+| A-22 | Locale is stored per surface in localStorage key yetkaz.locale.<surface>; customer and staff offer uz/ru (default uz), admin offers uz/ru/en (default en); the layout applies it on setup. Server-side user locale comes with accounts. | 2026-11-18 | F-006 |
+| A-23 | HTTPException 401 -> unauthorized, 403 -> forbidden; any HTTPException with status >= 500 returns the generic internal body, never its detail. | 2026-11-18 | F-006 |

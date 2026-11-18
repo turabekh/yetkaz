@@ -15,6 +15,31 @@ export default {
   },
   money: { unit: 'soʻm' },
   units: { piece: 'dona', kg: 'kg', litre: 'l' },
+  layout: { title: '{app} · {section}' },
+  locale: {
+    label: 'Til',
+    short: { uz: 'UZ', ru: 'RU', en: 'EN' },
+    names: { uz: 'Oʻzbekcha', ru: 'Ruscha', en: 'Inglizcha' }
+  },
+  errors: {
+    unknown: 'Nimadir xato ketdi. Qaytadan urinib koʻring.',
+    network: 'Internet aloqasi yoʻq. Aloqani tekshirib, qaytadan urinib koʻring.',
+    internal: 'Serverda xatolik. Birozdan keyin qaytadan urinib koʻring.',
+    not_found: 'Topilmadi.',
+    conflict: 'Maʼlumot oʻzgargan. Sahifani yangilab, qaytadan urinib koʻring.',
+    forbidden: 'Bu amal uchun ruxsatingiz yoʻq.',
+    unauthorized: 'Davom etish uchun tizimga kiring.',
+    validation: { failed: 'Maydonlarni tekshiring.' },
+    domain: { error: 'Bu amalni bajarib boʻlmadi.' },
+    field: {
+      invalid: 'Notoʻgʻri qiymat',
+      missing: 'Toʻldirish shart',
+      string_too_short: 'Juda qisqa',
+      string_too_long: 'Juda uzun',
+      int_parsing: 'Butun son kiriting',
+      float_parsing: 'Son kiriting'
+    }
+  },
   base: {
     loading: 'Yuklanmoqda',
     qty: { increase: 'Koʻpaytirish', decrease: 'Kamaytirish', remove: 'Olib tashlash', value: 'Miqdor' },

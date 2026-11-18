@@ -17,6 +17,31 @@ const en: Messages = {
   },
   money: { unit: 'sum' },
   units: { piece: 'pcs', kg: 'kg', litre: 'l' },
+  layout: { title: '{app} · {section}' },
+  locale: {
+    label: 'Language',
+    short: { uz: 'UZ', ru: 'RU', en: 'EN' },
+    names: { uz: 'Uzbek', ru: 'Russian', en: 'English' }
+  },
+  errors: {
+    unknown: 'Something went wrong. Please try again.',
+    network: 'No internet connection. Check it and try again.',
+    internal: 'Server error. Please try again in a moment.',
+    not_found: 'Not found.',
+    conflict: 'The data has changed. Refresh and try again.',
+    forbidden: 'You are not allowed to do this.',
+    unauthorized: 'Sign in to continue.',
+    validation: { failed: 'Please check the fields.' },
+    domain: { error: 'This action could not be completed.' },
+    field: {
+      invalid: 'Invalid value',
+      missing: 'Required',
+      string_too_short: 'Too short',
+      string_too_long: 'Too long',
+      int_parsing: 'Enter a whole number',
+      float_parsing: 'Enter a number'
+    }
+  },
   base: {
     loading: 'Loading',
     qty: { increase: 'Increase', decrease: 'Decrease', remove: 'Remove', value: 'Quantity' },

@@ -21,10 +21,10 @@ describe('api client', () => {
     await expect(client.getHealth()).rejects.toMatchObject({ code: 'maintenance', status: 503 })
   })
 
-  it('falls back to an http status code when the body has no code', async () => {
+  it('maps a 5xx without the error shape to internal', async () => {
     const client = createApiClient(async () => new Response('bad gateway', { status: 502 }))
 
-    await expect(client.getHealth()).rejects.toMatchObject({ code: 'http_502', status: 502 })
+    await expect(client.getHealth()).rejects.toMatchObject({ code: 'internal', status: 502 })
   })
 
   it('maps a failed fetch to a network error', async () => {

@@ -1,16 +1,9 @@
 import type { Health } from './types'
+import { apiErrorFromResponse, networkError } from './errors'
+
+export { ApiError } from './errors'
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>
-
-export class ApiError extends Error {
-  constructor(
-    readonly code: string,
-    readonly status: number
-  ) {
-    super(code)
-    this.name = 'ApiError'
-  }
-}
 
 export function createApiClient(fetchFn: FetchFn = (input, init) => fetch(input, init), baseUrl = '/api') {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -21,15 +14,11 @@ export function createApiClient(fetchFn: FetchFn = (input, init) => fetch(input,
         headers: { Accept: 'application/json', ...init?.headers }
       })
     } catch {
-      throw new ApiError('network', 0)
+      throw networkError()
     }
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null)
-      const code =
-        typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string'
-          ? body.code
-          : `http_${response.status}`
-      throw new ApiError(code, response.status)
+      throw apiErrorFromResponse(response.status, body)
     }
     return (await response.json()) as T
   }
