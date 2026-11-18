@@ -85,9 +85,30 @@ services:
       - "9042:9042"
     command: ["sh", "/entry/web-entry.sh"]
 
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    profiles: ["e2e"]
+    working_dir: /e2e
+    environment:
+      E2E_BASE_URL: http://web:9042
+      OWNER_USERNAME: ${OWNER_USERNAME:-}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
+      CI: "1"
+    volumes:
+      - ./e2e:/e2e
+      - e2emodules:/e2e/node_modules
+    ipc: host
+    depends_on:
+      web:
+        condition: service_started
+      py:
+        condition: service_started
+    command: ["sh", "-c", "npm ci --prefer-offline --no-audit --no-fund --loglevel=error && npx playwright test"]
+
 volumes:
   pgdata:
   pyvenv:
   uvcache:
   files:
   webmodules:
+  e2emodules:

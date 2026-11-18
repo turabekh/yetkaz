@@ -327,7 +327,9 @@
         "One test: staff login, change a setting, see it in the audit log",
         "`scripts/verify.d/e2e.sh` adds the smoke run to `make verify`"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T06:36:05Z",
+      "finished_at": "2026-11-18T07:23:59Z"
     },
     {
       "id": "F-016",

@@ -41,3 +41,8 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 
 - Never call the Telegram API in tests. Build updates by hand and assert on the fake Messenger's outbox.
 - Callback data is limited to 64 bytes. Store the payload server-side and send a short id.
+
+## e2e
+
+- Pull mcr.microsoft.com/playwright:v1.65.1-noble before the first make e2e (about 2 GB); a foreground pull runs past tool and subagent time limits. (2026-11-18)
+- The browser reaches the app as http://web:9042, so the Vite dev server needs allowedHosts ['localhost','web'], and Playwright needs testIdAttribute 'data-test' to match the app's hooks. (2026-11-18)
