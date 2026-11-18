@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from app.core.settings.entities import SettingDef, SettingType
+from app.core.settings.entities import HTTPS_URL, SettingDef, SettingType
 
 T = SettingType
 
@@ -250,6 +250,15 @@ ENTRIES = (
         "TELEGRAM_BOT_USERNAME",
         "Bot username",
         "Public username of the store's Telegram bot.",
+    ),
+    SettingDef(
+        "telegram.webapp_url",
+        T.STR,
+        "telegram",
+        "Mini App URL",
+        "Address the bot's shop button opens. Empty hides the button.",
+        default="",
+        format=HTTPS_URL,
     ),
     secret(
         "voice.elevenlabs_api_key",

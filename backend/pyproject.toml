@@ -15,6 +15,7 @@ dependencies = [
     "tzdata>=2026.6",
     "pillow==11.3.0",
     "python-multipart==0.0.20",
+    "aiogram==3.22.0",
 ]
 
 [dependency-groups]
@@ -61,12 +62,18 @@ forbidden_modules = ["app.infra", "app.api", "app.bot", "app.worker"]
 name = "core stays framework free"
 type = "forbidden"
 source_modules = ["app.core"]
-forbidden_modules = ["sqlalchemy", "fastapi", "alembic", "asyncpg"]
+forbidden_modules = ["sqlalchemy", "fastapi", "alembic", "asyncpg", "aiogram"]
 
 [[tool.importlinter.contracts]]
 name = "api and bot do not import each other"
 type = "independence"
 modules = ["app.api", "app.bot"]
+
+[[tool.importlinter.contracts]]
+name = "bot does not import infra"
+type = "forbidden"
+source_modules = ["app.bot"]
+forbidden_modules = ["app.infra"]
 
 [[tool.importlinter.contracts]]
 name = "only infra.db imports sqlalchemy"

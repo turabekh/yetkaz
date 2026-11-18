@@ -1,5 +1,25 @@
+from dataclasses import dataclass
 from typing import Protocol
 
 
+@dataclass(frozen=True)
+class Button:
+    text: str
+    callback: str | None = None
+    webapp_url: str | None = None
+
+
+@dataclass(frozen=True)
+class Keyboard:
+    rows: tuple[tuple[Button, ...], ...]
+    inline: bool = False
+
+
 class Messenger(Protocol):
-    async def send(self, chat_id: int, text: str) -> None: ...
+    async def send(self, chat_id: int, text: str, keyboard: Keyboard | None = None) -> None: ...
+
+    async def edit(
+        self, chat_id: int, message_id: int, text: str, keyboard: Keyboard | None = None
+    ) -> None: ...
+
+    async def answer_callback(self, callback_id: str, text: str | None = None) -> None: ...

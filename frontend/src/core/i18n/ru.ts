@@ -853,6 +853,7 @@ const ru: Messages = {
     secrets: 'Секреты',
     secretSet: 'Задан',
     secretUnset: 'Не задан',
+    secretMalformed: 'Задан, но неверный',
     env: 'Окружение: {env}',
     problems: 'Некоторые файлы кита не прочитаны',
     config: 'Настройки кита (только чтение)',

@@ -67,8 +67,34 @@ services:
         condition: service_healthy
       py:
         condition: service_started
+    restart: unless-stopped
     stop_grace_period: 30s
     command: ["sh", "/repo/docker/worker-entry.sh"]
+
+  bot:
+    build:
+      context: .
+      dockerfile: docker/py.Dockerfile
+    working_dir: /app
+    env_file: .env
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql+asyncpg://yetkaz:yetkaz@db:5432/yetkaz
+      UV_PROJECT_ENVIRONMENT: /venv
+      REPO_DIR: /repo
+    volumes:
+      - ./backend:/app
+      - ./:/repo:ro
+      - pyvenv:/venv
+      - uvcache:/root/.cache/uv
+    depends_on:
+      db:
+        condition: service_healthy
+      py:
+        condition: service_started
+    restart: unless-stopped
+    stop_grace_period: 10s
+    command: ["sh", "/repo/docker/bot-entry.sh"]
 
   web:
     build:

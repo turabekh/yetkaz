@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -42,6 +43,7 @@ class SettingDef:
     options: tuple[str, ...] = ()
     secret: bool = False
     env_var: str | None = None
+    format: str | None = None
 
     @property
     def env_only(self) -> bool:
@@ -67,3 +69,11 @@ class SettingView:
     updated_by: str | None = None
     updated_by_username: str | None = None
     updated_at: datetime | None = None
+
+
+HTTPS_URL = "https_url"
+HTTPS_URL_SHAPE = re.compile(r"https://[^\s/?#]+\.[^\s/?#]+(?:[/?#]\S*)?")
+
+
+def is_https_url(value: str) -> bool:
+    return bool(HTTPS_URL_SHAPE.fullmatch(value))

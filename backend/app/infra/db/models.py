@@ -635,3 +635,26 @@ class SaleLineRow(IdMixin, StoreScopedMixin, Base):
     line_total: Mapped[int] = mapped_column(BigInteger, nullable=False)
     unit_cost: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     sort: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class TelegramChatRow(StoreScopedMixin, Base):
+    __tablename__ = "telegram_chats"
+
+    telegram_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    locale: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    user_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class BotCallbackRow(StoreScopedMixin, Base):
+    __tablename__ = "bot_callbacks"
+    __table_args__ = (Index("ix_bot_callbacks_expires_at", "expires_at"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    action: Mapped[str] = mapped_column(String(32), nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

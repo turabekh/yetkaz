@@ -853,6 +853,7 @@ const en: Messages = {
     secrets: 'Secrets',
     secretSet: 'Set',
     secretUnset: 'Not set',
+    secretMalformed: 'Set but invalid',
     env: 'Environment: {env}',
     problems: 'Some kit files could not be read',
     config: 'Kit configuration (read-only)',

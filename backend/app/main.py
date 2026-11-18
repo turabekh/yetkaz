@@ -62,7 +62,8 @@ from app.infra.inventory import (
     stocktake_service_factory,
 )
 from app.infra.kit.files import RepoKitFiles
-from app.infra.messaging import build_messenger
+from app.infra.log_redaction import install_token_redaction
+from app.infra.messaging import build_messenger, close_messenger, raw_bot_token, token_state
 from app.infra.reports import report_service_factory
 from app.infra.sales import sale_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
@@ -109,7 +110,11 @@ def create_app(
             await seed_owner_safely(
                 application.state.unit_of_work, application.state.auth_service, settings
             )
+        install_token_redaction(
+            (raw_bot_token(),), ("", "uvicorn", "uvicorn.error", "uvicorn.access")
+        )
         yield
+        await close_messenger(application.state.messenger)
         await engine.dispose()
 
     application = FastAPI(title="Yetkaz", version=app_version(), lifespan=lifespan)
@@ -151,6 +156,7 @@ def create_app(
         RepoKitFiles(settings.repo_dir),
         clock,
         ProcessEnvironment(),
+        secret_states={"telegram.bot_token": token_state},
         adapters={
             "clock": type(clock).__name__,
             "password_hasher": type(hasher).__name__,
@@ -161,6 +167,7 @@ def create_app(
             "kit_files": RepoKitFiles.__name__,
             "file_storage": type(file_storage).__name__,
             "image_processor": type(images).__name__,
+            "messenger": type(application.state.messenger).__name__,
         },
     )
     application.add_middleware(ImpersonationAuditMiddleware)

@@ -851,6 +851,7 @@ export default {
     secrets: 'Maxfiy kalitlar',
     secretSet: 'Berilgan',
     secretUnset: 'Berilmagan',
+    secretMalformed: 'Berilgan, lekin notoʻgʻri',
     env: 'Muhit: {env}',
     problems: 'Baʼzi kit fayllarini oʻqib boʻlmadi',
     config: 'Kit sozlamalari (faqat oʻqish)',

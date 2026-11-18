@@ -654,7 +654,9 @@
         "Handlers call core services and are tested with constructed updates and the fake Messenger; no network in tests",
         "Runs with long polling as a compose service when a token is set, and idles without one"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T16:05:51Z",
+      "finished_at": "2026-11-18T16:33:13Z"
     },
     {
       "id": "F-203",

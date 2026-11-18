@@ -1,0 +1,17 @@
+{
+  "choose_language": "Tilni tanlang / Выберите язык",
+  "language_name": "O‘zbekcha",
+  "welcome": "Xush kelibsiz! Quyidagi menyudan foydalaning.",
+  "menu_shop": "Do‘konni ochish",
+  "menu_orders": "Buyurtmalarim",
+  "menu_help": "Yordam",
+  "menu_language": "Til / Язык",
+  "help": "Do‘kon tugmasi orqali mahsulot tanlang. Savollar bo‘lsa, do‘konga qo‘ng‘iroq qiling.",
+  "help_shop_soon": "Onlayn do‘kon tez orada ochiladi. Savollar bo‘lsa, do‘konga qo‘ng‘iroq qiling.",
+  "orders_soon": "Buyurtmalar ro‘yxati tez orada shu yerda bo‘ladi.",
+  "voice_soon": "Ovozli buyurtma tez orada ishga tushadi. Hozircha menyudan foydalaning.",
+  "unknown": "Tushunmadim. Iltimos, menyudan foydalaning yoki «Yordam» tugmasini bosing.",
+  "language_set": "Til saqlandi: o‘zbekcha.",
+  "already_done": "Bu allaqachon bajarilgan.",
+  "expired": "Bu tugma eskirgan. Iltimos, /start ni bosing."
+}

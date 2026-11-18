@@ -32,6 +32,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Any future CSV export must prefix cells starting with = + - @ with a quote to prevent CSV injection; imported names are stored as written. (2026-11-18)
 - Never SELECT ... FOR UPDATE the stores row (or any FK parent) to serialise work: every tenant insert takes FOR KEY SHARE on it, so it deadlocks with stock posts. Use pg_advisory_xact_lock per store/purpose or FOR NO KEY UPDATE. (2026-11-18)
 - make verify tests run on their own DB, so a new migration can be green while the dev DB is behind; run make migrate after adding one, or live checks on :9042 return 500. (2026-11-18)
+- Python logging filters on a logger don't apply to records propagated from child loggers; attach redaction filters to handlers (and make sure the root logger has one under uvicorn's default config). (2026-11-18)
 
 ## frontend
 

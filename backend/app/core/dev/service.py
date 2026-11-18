@@ -65,6 +65,7 @@ class DevService:
     clock: Clock
     environment: EnvironmentSource
     adapters: dict[str, str] = field(default_factory=dict)
+    secret_states: dict[str, Callable[[str], str]] = field(default_factory=dict)
     registry: dict[str, SettingDef] = field(default_factory=lambda: REGISTRY)
 
     def summary(self) -> DevSummary:
@@ -284,12 +285,16 @@ class DevService:
         if changelog is not None:
             result.changelog = bullets(changelog)
 
+    def secret_state(self, definition: SettingDef) -> SecretState:
+        raw = (self.environment.read(definition.env_var or "") or "").strip()
+        check = self.secret_states.get(definition.key)
+        state = check(raw) if check else ("set" if raw else "missing")
+        return SecretState(
+            definition.key, definition.label, definition.env_var or "", bool(raw), state
+        )
+
     def secrets(self) -> list[SecretState]:
-        return [
-            SecretState(d.key, d.label, d.env_var or "", bool(self.environment.read(d.env_var)))
-            for d in self.registry.values()
-            if d.secret
-        ]
+        return [self.secret_state(d) for d in self.registry.values() if d.secret]
 
     async def health(self, probe: HealthProbe, app_env: str) -> DevHealth:
         heartbeat = await probe.worker()

@@ -59,9 +59,9 @@ const latency = computed(() => Math.round(props.health.database.latency_ms ?? 0)
         <li v-for="secret in health.secrets" :key="secret.key" data-test="secret-row">
           <span>{{ secret.label }} <code>{{ secret.env_var }}</code></span>
           <StatusPill
-            :tone="secret.is_set ? 'done' : 'attention'"
-            :icon="secret.is_set ? 'o_lock' : 'o_lock_open'"
-            :label="secret.is_set ? t('dev.secretSet') : t('dev.secretUnset')"
+            :tone="secret.state === 'malformed' ? 'danger' : secret.is_set ? 'done' : 'attention'"
+            :icon="secret.state === 'malformed' ? 'o_error' : secret.is_set ? 'o_lock' : 'o_lock_open'"
+            :label="secret.state === 'malformed' ? t('dev.secretMalformed') : secret.is_set ? t('dev.secretSet') : t('dev.secretUnset')"
           />
         </li>
       </ul>

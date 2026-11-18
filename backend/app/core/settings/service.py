@@ -6,7 +6,14 @@ from typing import Any
 
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
-from app.core.settings.entities import ConfigValue, SettingDef, SettingType, SettingView
+from app.core.settings.entities import (
+    HTTPS_URL,
+    ConfigValue,
+    SettingDef,
+    SettingType,
+    SettingView,
+    is_https_url,
+)
 from app.core.settings.errors import (
     EnvOnly,
     InvalidType,
@@ -68,6 +75,8 @@ def coerce_text(definition: SettingDef, raw: Any) -> str:
     value = raw.strip() if definition.type is SettingType.STR else raw
     if definition.type is SettingType.ENUM and value not in definition.options:
         raise NotAnOption(definition.key)
+    if definition.format == HTTPS_URL and value and not is_https_url(value):
+        raise InvalidType(definition.key)
     return value
 
 

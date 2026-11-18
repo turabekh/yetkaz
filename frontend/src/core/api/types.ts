@@ -296,5 +296,5 @@ export interface DevHealth {
   worker_last_seen: string | null
   queue_depth: number | null
   adapters: { port: string; adapter: string }[]
-  secrets: { key: string; label: string; env_var: string; is_set: boolean }[]
+  secrets: { key: string; label: string; env_var: string; is_set: boolean; state?: 'missing' | 'set' | 'usable' | 'malformed' }[]
 }

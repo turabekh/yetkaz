@@ -130,6 +130,7 @@ class SecretState:
     label: str
     env_var: str
     is_set: bool
+    state: str = "missing"
 
 
 @dataclass(frozen=True)

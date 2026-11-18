@@ -56,7 +56,7 @@ export function makeHealth(overrides: Partial<DevHealth> = {}): DevHealth {
     queue_depth: null,
     adapters: [{ port: 'clock', adapter: 'SystemClock' }],
     secrets: [
-      { key: 'telegram', label: 'Telegram bot token', env_var: 'TELEGRAM_BOT_TOKEN', is_set: false },
+      { key: 'telegram', label: 'Telegram bot token', env_var: 'TELEGRAM_BOT_TOKEN', is_set: true, state: 'malformed' },
       { key: 'jwt', label: 'JWT secret', env_var: 'JWT_SECRET', is_set: true }
     ],
     ...overrides

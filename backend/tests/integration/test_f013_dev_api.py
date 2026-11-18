@@ -110,5 +110,5 @@ async def test_health_reports_database_worker_adapters_and_secret_names(
     assert adapters["password_hasher"] == "Argon2Hasher"
     assert adapters["kit_files"] == "RepoKitFiles"
     secret = next(s for s in body["secrets"] if s["env_var"] == "SECRET_KEY")
-    assert set(secret) == {"key", "label", "env_var", "is_set"}
+    assert set(secret) == {"key", "label", "env_var", "is_set", "state"}
     assert f007.SECRET not in str(body)

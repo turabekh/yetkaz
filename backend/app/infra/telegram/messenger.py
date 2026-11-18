@@ -1,0 +1,54 @@
+from typing import Any
+
+from aiogram import Bot
+from aiogram.types import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+    WebAppInfo,
+)
+
+from app.core.messaging.ports import Button, Keyboard
+
+
+def inline_button(button: Button) -> InlineKeyboardButton:
+    if button.webapp_url:
+        return InlineKeyboardButton(text=button.text, web_app=WebAppInfo(url=button.webapp_url))
+    return InlineKeyboardButton(text=button.text, callback_data=button.callback)
+
+
+def reply_button(button: Button) -> KeyboardButton:
+    web_app = WebAppInfo(url=button.webapp_url) if button.webapp_url else None
+    return KeyboardButton(text=button.text, web_app=web_app)
+
+
+def markup(keyboard: Keyboard | None) -> Any:
+    if keyboard is None:
+        return None
+    if keyboard.inline:
+        return InlineKeyboardMarkup(
+            inline_keyboard=[[inline_button(b) for b in row] for row in keyboard.rows]
+        )
+    return ReplyKeyboardMarkup(
+        keyboard=[[reply_button(b) for b in row] for row in keyboard.rows], resize_keyboard=True
+    )
+
+
+class TelegramMessenger:
+    def __init__(self, bot: Bot) -> None:
+        self.bot = bot
+
+    async def send(self, chat_id: int, text: str, keyboard: Keyboard | None = None) -> None:
+        await self.bot.send_message(chat_id, text, reply_markup=markup(keyboard), parse_mode=None)
+
+    async def edit(
+        self, chat_id: int, message_id: int, text: str, keyboard: Keyboard | None = None
+    ) -> None:
+        reply_markup = markup(keyboard) if keyboard and keyboard.inline else None
+        await self.bot.edit_message_text(
+            text, chat_id=chat_id, message_id=message_id, reply_markup=reply_markup, parse_mode=None
+        )
+
+    async def answer_callback(self, callback_id: str, text: str | None = None) -> None:
+        await self.bot.answer_callback_query(callback_id, text=text)

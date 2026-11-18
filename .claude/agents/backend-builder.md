@@ -16,6 +16,7 @@ You build the backend part of one feature for Yetkaz. You are given the feature 
 1. Read the feature with `python3 scripts/kit.py show <id>` and `docs/HANDOFF.md`.
 2. Read only the ARCHITECTURE and DECISIONS sections the feature's `refs` name, and the `backend` section of `docs/kit/LEARNINGS.md`.
 3. Look at one existing module of the same kind and follow its shape.
+4. Grep `docs/DECISIONS.md` for the entities and areas the slice touches and follow those rows. If the plan contradicts one, raise it in HANDOFF; do not follow the plan silently.
 
 ## How you work
 
@@ -31,6 +32,8 @@ You build the backend part of one feature for Yetkaz. You are given the feature 
 - Validate admin API inputs at the edge: UUID params and cursor ids parsed before the query, ints bounded to 2**53-1, reject NaN/Infinity, cap string/json sizes, and filter dates by Asia/Tashkent days (D-42).
 - Every uniqueness or existence rule a service checks must also be backed by a DB constraint (unique, FK RESTRICT, check) whose IntegrityError maps to the same domain error; test the constraint directly through the repo (see `category_constraints` in `backend/app/infra/db/repos/catalog.py`). If the service check is case-insensitive, say so in a decision.
 - Enforce request-size limits before parsing the body (see `backend/app/api/upload_limit.py`), never with `file.read(N)` after the upload is spooled.
+- Every unauthenticated endpoint is throttled before any expensive work (hashing, lookups), with a 429 test. Namespace throttle keys per endpoint so one endpoint's input cannot hit another's bucket.
+- A self-rescheduling job books its next run in its own transaction before doing the work, and its dedupe key must not collide with the run in progress.
 - Tick in HANDOFF only acceptance lines your slice fully proves; leave frontend lines unticked.
 - Run through the container only: `docker compose exec -T py uv run pytest -q path`, `uv run ruff check .`, `uv run ruff format .`, `uv run lint-imports`.
 - No comments, no docstrings. One `AI-CONTEXT:` line only where a future change would otherwise break something non-obvious.

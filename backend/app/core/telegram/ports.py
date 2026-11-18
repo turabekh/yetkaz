@@ -1,0 +1,26 @@
+from datetime import datetime
+from typing import Protocol
+
+from app.core.telegram.entities import LinkedUser, StoredCallback, TelegramChat
+
+
+class TelegramChatRepo(Protocol):
+    async def get(self, store_id: str, telegram_id: int) -> TelegramChat | None: ...
+
+    async def save(self, chat: TelegramChat) -> None: ...
+
+
+class TelegramUserLookup(Protocol):
+    async def by_telegram_id(self, store_id: str, telegram_id: int) -> LinkedUser | None: ...
+
+    async def set_locale(self, store_id: str, telegram_id: int, locale: str) -> None: ...
+
+
+class CallbackRepo(Protocol):
+    async def add(self, callback: StoredCallback) -> None: ...
+
+    async def get(self, store_id: str, callback_id: str) -> StoredCallback | None: ...
+
+    async def mark_used(self, callback_id: str, used_at: datetime) -> bool: ...
+
+    async def prune_expired(self, store_id: str, now: datetime, limit: int) -> int: ...
