@@ -1,21 +1,29 @@
 from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.catalog.entities import AliasSource, Category, Product, ProductAlias, Unit
+from app.core.catalog.entities import (
+    AliasSource,
+    Category,
+    Product,
+    ProductAlias,
+    ProductBarcode,
+    Unit,
+)
 from app.core.catalog.errors import (
     CategoryHasChildren,
     CategoryHasProducts,
     CategoryNameTaken,
     ProductAliasInvalid,
+    ProductBarcodeTaken,
     ProductCategoryNotFound,
     ProductNameTaken,
 )
 from app.core.catalog.ports import ProductQuery
-from app.infra.db.models import CategoryRow, ProductAliasRow, ProductRow
+from app.infra.db.models import CategoryRow, ProductAliasRow, ProductBarcodeRow, ProductRow
 
 PRODUCT_CONSTRAINT_ERRORS = {
     "uq_products_store_id_name_uz": lambda: ProductNameTaken(fields={"name_uz": "taken"}),
@@ -25,6 +33,7 @@ PRODUCT_CONSTRAINT_ERRORS = {
     "uq_product_aliases_store_id_product_id_lower_text": lambda: ProductAliasInvalid(
         fields={"aliases": "duplicate"}
     ),
+    "uq_product_barcodes_store_id_code": lambda: ProductBarcodeTaken(fields={"code": "taken"}),
 }
 
 
@@ -250,8 +259,19 @@ class SqlProductRepo:
 
     async def search(self, store_id: str, query: ProductQuery) -> tuple[list[Product], int]:
         filters = [ProductRow.store_id == store_id]
-        for word in query.words:
-            filters.append(ProductRow.search_text.ilike(f"%{escape_like(word)}%", escape="\\"))
+        words = [
+            ProductRow.search_text.ilike(f"%{escape_like(word)}%", escape="\\")
+            for word in query.words
+        ]
+        if query.barcode is not None and words:
+            coded = exists().where(
+                ProductBarcodeRow.store_id == store_id,
+                ProductBarcodeRow.product_id == ProductRow.id,
+                ProductBarcodeRow.code == query.barcode,
+            )
+            filters.append(or_(and_(*words), coded))
+        else:
+            filters.extend(words)
         if query.category_ids is not None:
             filters.append(ProductRow.category_id.in_(list(query.category_ids)))
         if query.status != "all":
@@ -310,5 +330,54 @@ class SqlProductAliasRepo:
         await self.session.execute(
             delete(ProductAliasRow).where(
                 ProductAliasRow.store_id == store_id, ProductAliasRow.id.in_(list(alias_ids))
+            )
+        )
+
+
+def barcode_from_row(row: ProductBarcodeRow) -> ProductBarcode:
+    return ProductBarcode(
+        id=row.id, store_id=row.store_id, product_id=row.product_id, code=row.code
+    )
+
+
+class SqlProductBarcodeRepo:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def list_for_product(self, store_id: str, product_id: str) -> list[ProductBarcode]:
+        rows = await self.session.scalars(
+            select(ProductBarcodeRow)
+            .where(
+                ProductBarcodeRow.store_id == store_id, ProductBarcodeRow.product_id == product_id
+            )
+            .order_by(ProductBarcodeRow.code)
+        )
+        return [barcode_from_row(row) for row in rows]
+
+    async def find(self, store_id: str, code: str) -> ProductBarcode | None:
+        row = await self.session.scalar(
+            select(ProductBarcodeRow).where(
+                ProductBarcodeRow.store_id == store_id, ProductBarcodeRow.code == code
+            )
+        )
+        return barcode_from_row(row) if row else None
+
+    async def add(self, barcode: ProductBarcode) -> None:
+        self.session.add(
+            ProductBarcodeRow(
+                id=barcode.id,
+                store_id=barcode.store_id,
+                product_id=barcode.product_id,
+                code=barcode.code,
+            )
+        )
+        with product_constraints():
+            await self.session.flush()
+
+    async def delete(self, store_id: str, barcode_ids: Collection[str]) -> None:
+        await self.session.execute(
+            delete(ProductBarcodeRow).where(
+                ProductBarcodeRow.store_id == store_id,
+                ProductBarcodeRow.id.in_(list(barcode_ids)),
             )
         )

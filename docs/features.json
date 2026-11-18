@@ -408,7 +408,9 @@
         "Scanner component reads with the phone camera and accepts a USB scanner as keyboard input",
         "Unknown code offers to attach it to an existing product or create one"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T09:29:59Z",
+      "finished_at": "2026-11-18T09:55:39Z"
     },
     {
       "id": "F-104",

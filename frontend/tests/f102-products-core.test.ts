@@ -37,6 +37,7 @@ function detail(overrides: Partial<ProductDetail> = {}): ProductDetail {
       { id: 'a1', text: 'apple', source: 'manual', hits: 0 },
       { id: 'a2', text: 'olmacha', source: 'learned', hits: 3 }
     ],
+    barcodes: [],
     ...overrides
   }
 }
@@ -87,7 +88,8 @@ describe('product form', () => {
       track_expiry: false,
       low_stock_threshold: null,
       active: true,
-      aliases: ['bulka']
+      aliases: ['bulka'],
+      barcodes: []
     })
   })
 

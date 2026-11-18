@@ -18,6 +18,7 @@ from app.api.flags import router as flags_router
 from app.api.health import router as health_router
 from app.api.impersonation import ImpersonationAuditMiddleware
 from app.api.impersonation import router as impersonation_router
+from app.api.staff.barcodes import router as staff_barcodes_router
 from app.core.clock import Clock, SystemClock
 from app.core.dev.service import DevService
 from app.infra.accounts import (
@@ -126,6 +127,7 @@ def create_app(
     application.include_router(staff_router)
     application.include_router(categories_router)
     application.include_router(products_router)
+    application.include_router(staff_barcodes_router)
     application.include_router(impersonation_router)
     application.include_router(flags_router)
     application.include_router(dev_router)

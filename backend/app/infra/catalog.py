@@ -6,7 +6,12 @@ from app.core.catalog.categories import CategoryService
 from app.core.catalog.products import ProductService
 from app.core.clock import Clock
 from app.infra.accounts import audit_service_factory
-from app.infra.db.repos.catalog import SqlCategoryRepo, SqlProductAliasRepo, SqlProductRepo
+from app.infra.db.repos.catalog import (
+    SqlCategoryRepo,
+    SqlProductAliasRepo,
+    SqlProductBarcodeRepo,
+    SqlProductRepo,
+)
 
 
 def category_service_factory(clock: Clock) -> Callable[..., CategoryService]:
@@ -27,6 +32,7 @@ def product_service_factory(clock: Clock) -> Callable[..., ProductService]:
             SqlProductAliasRepo(session),
             SqlCategoryRepo(session),
             audit(session, context),
+            SqlProductBarcodeRepo(session),
         )
 
     return build

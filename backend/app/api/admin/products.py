@@ -2,7 +2,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Path, Query
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from app.api.deps import Products, require_roles
@@ -18,6 +18,9 @@ Price = Annotated[StrictInt, Field(ge=0, le=2**53 - 1)]
 Quantity = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=3, allow_inf_nan=False)]
 Shelf = Annotated[str, Field(max_length=200)]
 Aliases = Annotated[list[Annotated[str, Field(max_length=400)]], Field(max_length=50)]
+Code = Annotated[str, Field(min_length=1, max_length=128)]
+Barcodes = Annotated[list[Code], Field(max_length=50)]
+CodePath = Annotated[str, Path(min_length=1, max_length=128)]
 
 
 class ProductPatchIn(BaseModel):
@@ -34,6 +37,7 @@ class ProductPatchIn(BaseModel):
     low_stock_threshold: Quantity | None = None
     active: StrictBool | None = None
     aliases: Aliases | None = None
+    barcodes: Barcodes | None = None
 
 
 class ProductCreateIn(ProductPatchIn):
@@ -69,6 +73,12 @@ class ProductOut(BaseModel):
 
 class ProductDetailOut(ProductOut):
     aliases: list[AliasOut]
+    barcodes: list[str]
+
+
+class BarcodeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: Code
 
 
 class ProductPageOut(BaseModel):
@@ -105,7 +115,9 @@ def alias_out(alias: ProductAlias) -> AliasOut:
 
 def detail_out(detail: ProductDetail) -> ProductDetailOut:
     return ProductDetailOut(
-        **product_fields(detail.product), aliases=[alias_out(a) for a in detail.aliases]
+        **product_fields(detail.product),
+        aliases=[alias_out(a) for a in detail.aliases],
+        barcodes=detail.barcodes,
     )
 
 
@@ -164,3 +176,17 @@ async def update_product(
 ) -> ProductDetailOut:
     updated = await products.update(claims.store_id, str(product_id), service_input(body))
     return detail_out(updated)
+
+
+@router.post("/{product_id}/barcodes", response_model=ProductDetailOut, status_code=201)
+async def attach_barcode(
+    product_id: UUID, body: BarcodeIn, claims: AdminClaims, products: Products
+) -> ProductDetailOut:
+    return detail_out(await products.attach_barcode(claims.store_id, str(product_id), body.code))
+
+
+@router.delete("/{product_id}/barcodes/{code:path}", response_model=ProductDetailOut)
+async def remove_barcode(
+    product_id: UUID, code: CodePath, claims: AdminClaims, products: Products
+) -> ProductDetailOut:
+    return detail_out(await products.remove_barcode(claims.store_id, str(product_id), code))

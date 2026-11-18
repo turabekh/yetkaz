@@ -14,6 +14,7 @@ export interface ProductForm {
   low_stock_threshold: string
   active: boolean
   aliases: string[]
+  barcodes: string[]
 }
 
 export type ProductField =
@@ -27,6 +28,7 @@ export type ProductField =
   | 'shelf_location'
   | 'low_stock_threshold'
   | 'aliases'
+  | 'barcodes'
 
 const weighedUnits: readonly ProductUnit[] = ['kg', 'l']
 
@@ -47,7 +49,8 @@ export function emptyProductForm(): ProductForm {
     track_expiry: false,
     low_stock_threshold: '',
     active: true,
-    aliases: []
+    aliases: [],
+    barcodes: []
   }
 }
 
@@ -81,7 +84,8 @@ export function formFromProduct(product: ProductDetail): ProductForm {
     track_expiry: product.track_expiry,
     low_stock_threshold: product.low_stock_threshold === null ? '' : trimQuantity(product.low_stock_threshold),
     active: product.active,
-    aliases: product.aliases.filter((alias) => alias.source === 'manual').map((alias) => alias.text)
+    aliases: product.aliases.filter((alias) => alias.source === 'manual').map((alias) => alias.text),
+    barcodes: [...product.barcodes]
   }
 }
 
@@ -105,7 +109,8 @@ export function productInput(form: ProductForm): ProductInput | null {
     track_expiry: form.track_expiry,
     low_stock_threshold: blankToNull(form.low_stock_threshold),
     active: form.active,
-    aliases: form.aliases
+    aliases: form.aliases,
+    barcodes: form.barcodes
   }
 }
 
@@ -154,7 +159,9 @@ const fieldByCode: Record<string, ProductField> = {
   'product.threshold_invalid': 'low_stock_threshold',
   'product.shelf_invalid': 'shelf_location',
   'product.category_not_found': 'category_id',
-  'product.alias_invalid': 'aliases'
+  'product.alias_invalid': 'aliases',
+  'product.barcode_invalid': 'barcodes',
+  'product.barcode_taken': 'barcodes'
 }
 
 export function productErrorField(code: string): ProductField | null {
@@ -163,4 +170,25 @@ export function productErrorField(code: string): ProductField | null {
 
 export function pageCount(total: number, limit: number): number {
   return Math.max(1, Math.ceil(total / limit))
+}
+
+export function cleanBarcode(text: string): string | null {
+  const code = text.trim()
+  if (code.length < 1 || code.length > 64) return null
+  return /^[\x21-\x7e]+$/.test(code) ? code : null
+}
+
+export function addBarcode(barcodes: readonly string[], text: string): string[] {
+  const code = cleanBarcode(text)
+  if (code === null || barcodes.includes(code)) return [...barcodes]
+  return [...barcodes, code]
+}
+
+export function removeBarcode(barcodes: readonly string[], code: string): string[] {
+  return barcodes.filter((item) => item !== code)
+}
+
+export function prefilledProductForm(barcode: unknown): ProductForm {
+  const form = emptyProductForm()
+  return typeof barcode === 'string' ? { ...form, barcodes: addBarcode([], barcode) } : form
 }

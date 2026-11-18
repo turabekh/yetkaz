@@ -32,6 +32,7 @@ export interface ProductAlias {
 
 export interface ProductDetail extends Product {
   aliases: ProductAlias[]
+  barcodes: string[]
 }
 
 export interface ProductPage {
@@ -62,6 +63,7 @@ export interface ProductInput {
   low_stock_threshold: string | null
   active: boolean
   aliases: string[]
+  barcodes: string[]
 }
 
 export type ProductPatch = Partial<ProductInput>
@@ -88,7 +90,9 @@ export function productsApi(client: ApiClient = api) {
     create: (input: ProductInput) =>
       client.request<ProductDetail>(base, { method: 'POST', body: JSON.stringify(input), headers: jsonHeaders }),
     update: (id: string, patch: ProductPatch) =>
-      client.request<ProductDetail>(one(id), { method: 'PATCH', body: JSON.stringify(patch), headers: jsonHeaders })
+      client.request<ProductDetail>(one(id), { method: 'PATCH', body: JSON.stringify(patch), headers: jsonHeaders }),
+    attachBarcode: (id: string, code: string) =>
+      client.request<ProductDetail>(`${one(id)}/barcodes`, { method: 'POST', body: JSON.stringify({ code }), headers: jsonHeaders })
   }
 }
 

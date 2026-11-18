@@ -99,3 +99,18 @@ class ProductAliasInvalid(ValidationFailed):
 class ProductFieldInvalid(ValidationFailed):
     code = "product.field_invalid"
     default_message = "This field cannot be empty."
+
+
+class ProductBarcodeInvalid(ValidationFailed):
+    code = "product.barcode_invalid"
+    default_message = "Barcodes must be 1 to 64 printable characters without spaces, at most 50."
+
+
+class ProductBarcodeTaken(Conflict):
+    code = "product.barcode_taken"
+    default_message = "This barcode is already on another product."
+
+
+class BarcodeNotFound(NotFound):
+    code = "barcode.not_found"
+    default_message = "No product has this barcode."

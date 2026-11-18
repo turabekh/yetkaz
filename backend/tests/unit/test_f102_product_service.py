@@ -22,6 +22,7 @@ from app.core.catalog.errors import (
 from app.core.catalog.fakes import (
     InMemoryCategoryRepo,
     InMemoryProductAliasRepo,
+    InMemoryProductBarcodeRepo,
     InMemoryProductRepo,
 )
 from app.core.catalog.products import ProductService
@@ -42,6 +43,7 @@ class World:
             self.aliases,
             self.categories,
             AuditService(self.audit_repo, FixedClock()),
+            InMemoryProductBarcodeRepo(),
         )
 
     async def add(self, name: str = "Non", **extra):

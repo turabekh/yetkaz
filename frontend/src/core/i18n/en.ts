@@ -121,7 +121,12 @@ const en: Messages = {
       shelf_invalid: 'Shelf location can be at most 64 characters.',
       category_not_found: 'This category no longer exists. Choose another.',
       alias_invalid: 'Each alias is 1 to 200 characters, at most 50.',
+      barcode_invalid: 'A barcode is 1 to 64 characters with no spaces, at most 50.',
+      barcode_taken: 'This barcode is already on another product.',
       field_invalid: 'This field cannot be empty.'
+    },
+    barcode: {
+      not_found: 'No product has this barcode.'
     },
     category: {
       not_found: 'This category no longer exists. Reload the page.',
@@ -159,6 +164,13 @@ const en: Messages = {
     saved: 'Saved'
   },
   productsAdmin: {
+    barcodes: 'Barcodes',
+    noBarcodes: 'No barcodes yet.',
+    barcodePlaceholder: 'Type or scan a barcode',
+    barcodeAdd: 'Add barcode',
+    barcodeRemove: 'Remove barcode {code}',
+    barcodeScan: 'Scan with camera',
+    barcodeScanHide: 'Hide scanner',
     title: 'Products',
     add: 'Add product',
     search: 'Search products',
@@ -240,7 +252,7 @@ const en: Messages = {
     empty: 'No staff yet. Add the first one.',
     retry: 'Try again'
   },
-  adminNav: { label: 'Admin menu', categories: 'Categories', products: 'Products', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags', staff: 'Staff', dev: 'Dev' },
+  adminNav: { label: 'Admin menu', scan: 'Scan', categories: 'Categories', products: 'Products', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags', staff: 'Staff', dev: 'Dev' },
   flags: {
     title: 'Feature flags',
     intro: 'Turn features on or off for the whole store.',
@@ -422,7 +434,40 @@ const en: Messages = {
     components: 'Open the component gallery',
     loading: 'Loading…'
   },
+  scanner: {
+    start: 'Start camera',
+    stop: 'Stop camera',
+    starting: 'Starting camera…',
+    viewfinder: 'Camera viewfinder',
+    denied: 'Camera access is blocked. Allow it in the browser settings, or type the code.',
+    noCamera: 'No camera found. Type the code or use a USB scanner.',
+    unsupported: 'Camera scanning is not supported here. Type the code or use a USB scanner.',
+    manualLabel: 'Barcode',
+    manualPlaceholder: 'Type the code',
+    manualSubmit: 'Find',
+    wedgeHint: 'A USB scanner works too: just scan.'
+  },
+  scanPage: {
+    title: 'Scan',
+    looking: 'Looking up {code}…',
+    found: 'Product found',
+    code: 'Code {code}',
+    open: 'Open',
+    active: 'Active',
+    inactive: 'Inactive',
+    unknown: 'No product has code {code}',
+    attachTitle: 'Attach to existing product',
+    create: 'Create product',
+    searchLabel: 'Search products',
+    searchEmpty: 'No products match.',
+    searchError: 'Could not load products. Try again.',
+    attachOne: 'Attach',
+    attachTo: 'Attach to {name}',
+    attached: 'Barcode attached.',
+    retry: 'Try again'
+  },
   gallery: {
+    scanner: 'Barcode scanner',
     title: 'Components',
     buttons: 'Buttons',
     cards: 'Cards',

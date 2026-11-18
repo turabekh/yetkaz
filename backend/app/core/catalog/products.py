@@ -1,13 +1,25 @@
+import dataclasses
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.core.audit.service import AuditService
+from app.core.catalog.barcodes import clean_barcodes, normalise_barcode
 from app.core.catalog.categories import Tree
-from app.core.catalog.entities import AliasSource, Product, ProductAlias, Unit, quantity
+from app.core.catalog.entities import (
+    AliasSource,
+    Product,
+    ProductAlias,
+    ProductBarcode,
+    Unit,
+    quantity,
+)
 from app.core.catalog.errors import (
+    BarcodeNotFound,
     ProductAliasInvalid,
+    ProductBarcodeInvalid,
+    ProductBarcodeTaken,
     ProductCategoryNotFound,
     ProductFieldInvalid,
     ProductNameInvalid,
@@ -20,7 +32,13 @@ from app.core.catalog.errors import (
     ProductUnitInvalid,
     ProductWeighedUnit,
 )
-from app.core.catalog.ports import CategoryRepo, ProductAliasRepo, ProductQuery, ProductRepo
+from app.core.catalog.ports import (
+    CategoryRepo,
+    ProductAliasRepo,
+    ProductBarcodeRepo,
+    ProductQuery,
+    ProductRepo,
+)
 from app.core.catalog.search import normalise_search_text
 from app.core.ids import new_id
 
@@ -55,6 +73,7 @@ BOOLEAN_FIELDS = ("is_weighed", "track_expiry", "active")
 class ProductDetail:
     product: Product
     aliases: list[ProductAlias]
+    barcodes: list[str] = dataclasses.field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -178,12 +197,28 @@ class ProductService:
     aliases: ProductAliasRepo
     categories: CategoryRepo
     audit: AuditService
+    barcodes: ProductBarcodeRepo
 
     async def get(self, store_id: str, product_id: str) -> ProductDetail:
         product = await self.products.get(store_id, product_id)
         if product is None:
             raise ProductNotFound()
-        return ProductDetail(product, await self.aliases.list_for_product(store_id, product_id))
+        return ProductDetail(
+            product,
+            await self.aliases.list_for_product(store_id, product_id),
+            await self.codes(store_id, product_id),
+        )
+
+    async def codes(self, store_id: str, product_id: str) -> list[str]:
+        return sorted(b.code for b in await self.barcodes.list_for_product(store_id, product_id))
+
+    async def ensure_free(self, store_id: str, product_id: str, code: str, field: str) -> bool:
+        owner = await self.barcodes.find(store_id, code)
+        if owner is None:
+            return True
+        if owner.product_id != product_id:
+            raise ProductBarcodeTaken(fields={field: "taken"})
+        return False
 
     async def list(
         self,
@@ -208,6 +243,7 @@ class ProductService:
                 words=query_words(query),
                 category_ids=category_ids,
                 status=status if status in ("active", "inactive") else "all",
+                barcode=query.strip() if query and query.strip() else None,
                 limit=max(1, min(limit, MAX_PAGE)),
                 offset=max(0, offset),
             ),
@@ -232,7 +268,12 @@ class ProductService:
         product = await self.apply(draft, {k: v for k, v in data.items() if k in EDITABLE})
         alias_texts = clean_aliases(data.get("aliases") or [])
         product = replace(product, search_text=build_search_text(product, alias_texts))
+        codes = clean_barcodes(data.get("barcodes") or [])
+        for code in codes:
+            await self.ensure_free(store_id, product.id, code, "barcodes")
         await self.products.add(product)
+        for code in codes:
+            await self.barcodes.add(ProductBarcode(new_id(), store_id, product.id, code))
         aliases = [
             ProductAlias(id=new_id(), store_id=store_id, product_id=product.id, text=text)
             for text in alias_texts
@@ -243,10 +284,14 @@ class ProductService:
             "product.create",
             "product",
             product.id,
-            after={**product_snapshot(product), "aliases": alias_texts},
+            after={
+                **product_snapshot(product),
+                "aliases": alias_texts,
+                **({"barcodes": sorted(codes)} if codes else {}),
+            },
             store_id=store_id,
         )
-        return ProductDetail(product, aliases)
+        return ProductDetail(product, aliases, sorted(codes))
 
     async def update(
         self, store_id: str, product_id: str, changes: Mapping[str, Any]
@@ -272,24 +317,44 @@ class ProductService:
                 if alias_key(t) not in by_key
             ]
         final_aliases = [*kept, *added, *learned]
+        stored = await self.barcodes.list_for_product(store_id, product_id)
+        old_codes = sorted(b.code for b in stored)
+        codes_out: list[ProductBarcode] = []
+        codes_in: list[str] = []
+        if "barcodes" in changes:
+            wanted_codes = clean_barcodes(changes["barcodes"] or [])
+            for code in wanted_codes:
+                await self.ensure_free(store_id, product_id, code, "barcodes")
+            codes_out = [b for b in stored if b.code not in wanted_codes]
+            codes_in = [c for c in wanted_codes if c not in old_codes]
+        barcode_change = bool(codes_out or codes_in)
+        new_codes = sorted({*old_codes, *codes_in} - {b.code for b in codes_out})
         edited = replace(
             edited, search_text=build_search_text(edited, [a.text for a in final_aliases])
         )
         before, after = product_snapshot(current), product_snapshot(edited)
         changed = [k for k in after if before[k] != after[k]]
         alias_change = bool(removed or added)
-        if not changed and not alias_change and edited.search_text == current.search_text:
-            return ProductDetail(current, existing)
+        unchanged = not changed and not alias_change and not barcode_change
+        if unchanged and edited.search_text == current.search_text:
+            return ProductDetail(current, existing, old_codes)
         await self.products.update(edited)
         if removed:
             await self.aliases.delete(store_id, [a.id for a in removed])
         for alias in added:
             await self.aliases.add(alias)
+        if codes_out:
+            await self.barcodes.delete(store_id, [b.id for b in codes_out])
+        for code in codes_in:
+            await self.barcodes.add(ProductBarcode(new_id(), store_id, product_id, code))
         audit_before = {k: before[k] for k in changed}
         audit_after = {k: after[k] for k in changed}
         if alias_change:
             audit_before["aliases"] = [a.text for a in manual]
             audit_after["aliases"] = [a.text for a in [*kept, *added]]
+        if barcode_change:
+            audit_before["barcodes"] = old_codes
+            audit_after["barcodes"] = new_codes
         if audit_after:
             await self.audit.record(
                 "product.update",
@@ -308,7 +373,51 @@ class ProductService:
                 after={"price": edited.price},
                 store_id=store_id,
             )
-        return ProductDetail(edited, final_aliases)
+        return ProductDetail(edited, final_aliases, new_codes)
+
+    async def attach_barcode(self, store_id: str, product_id: str, code: Any) -> ProductDetail:
+        if await self.products.get(store_id, product_id) is None:
+            raise ProductNotFound()
+        clean = normalise_barcode(code)
+        if await self.ensure_free(store_id, product_id, clean, "code"):
+            await self.barcodes.add(ProductBarcode(new_id(), store_id, product_id, clean))
+            await self.audit.record(
+                "product.barcode_add",
+                "product",
+                product_id,
+                after={"code": clean},
+                store_id=store_id,
+            )
+        return await self.get(store_id, product_id)
+
+    async def remove_barcode(self, store_id: str, product_id: str, code: Any) -> ProductDetail:
+        if await self.products.get(store_id, product_id) is None:
+            raise ProductNotFound()
+        owner = await self.find_barcode(store_id, code)
+        if owner is None or owner.product_id != product_id:
+            raise BarcodeNotFound()
+        await self.barcodes.delete(store_id, [owner.id])
+        await self.audit.record(
+            "product.barcode_remove",
+            "product",
+            product_id,
+            before={"code": owner.code},
+            store_id=store_id,
+        )
+        return await self.get(store_id, product_id)
+
+    async def lookup_barcode(self, store_id: str, code: Any) -> ProductDetail:
+        owner = await self.find_barcode(store_id, code)
+        if owner is None:
+            raise BarcodeNotFound()
+        return await self.get(store_id, owner.product_id)
+
+    async def find_barcode(self, store_id: str, code: Any) -> ProductBarcode | None:
+        try:
+            clean = normalise_barcode(code)
+        except ProductBarcodeInvalid:
+            return None
+        return await self.barcodes.find(store_id, clean)
 
     async def apply(self, product: Product, data: Mapping[str, Any]) -> Product:
         for field in BOOLEAN_FIELDS:

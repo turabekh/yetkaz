@@ -6,12 +6,16 @@ import { productUnits } from '../../core/api/products'
 import { categoryOptions } from '../../core/domain/categoryTree'
 import {
   addAlias,
+  addBarcode,
   canBeWeighed,
+  cleanBarcode,
   emptyProductForm,
   formatPriceInput,
   formFromProduct,
+  prefilledProductForm,
   productErrorField,
   removeAlias,
+  removeBarcode,
   type ProductField,
   type ProductForm
 } from '../../core/domain/productForm'
@@ -20,6 +24,7 @@ import { useCategoriesStore } from '../../core/stores/categories'
 import { useProductsStore } from '../../core/stores/products'
 import AdminPageHeader from './AdminPageHeader.vue'
 import AppButton from '../base/AppButton.vue'
+import BarcodeScanner from '../base/BarcodeScanner.vue'
 
 const noCategory = ''
 
@@ -33,6 +38,9 @@ const productId = computed(() => (typeof route.params.id === 'string' ? route.pa
 const initial = ref<ProductForm>(emptyProductForm())
 const form = ref<ProductForm>(emptyProductForm())
 const aliasDraft = ref('')
+const barcodeDraft = ref('')
+const barcodeScanOpen = ref(false)
+const barcodeDraftInvalid = ref(false)
 const categoryChoice = ref<string>(noCategory)
 
 const options = computed(() => categoryOptions(categories.items))
@@ -60,9 +68,9 @@ const generalError = computed(() => {
 })
 
 function reset() {
-  const next = products.current ? formFromProduct(products.current) : emptyProductForm()
+  const next = products.current ? formFromProduct(products.current) : prefilledProductForm(route.query.barcode)
   initial.value = next
-  form.value = { ...next, aliases: [...next.aliases] }
+  form.value = { ...next, aliases: [...next.aliases], barcodes: [...next.barcodes] }
   categoryChoice.value = next.category_id ?? noCategory
 }
 
@@ -90,6 +98,26 @@ function onAddAlias() {
 
 function onRemoveAlias(text: string) {
   form.value.aliases = removeAlias(form.value.aliases, text)
+}
+
+function onAddBarcode(code = barcodeDraft.value) {
+  if (cleanBarcode(code) === null) {
+    barcodeDraft.value = code
+    barcodeDraftInvalid.value = true
+    return
+  }
+  form.value.barcodes = addBarcode(form.value.barcodes, code)
+  barcodeDraft.value = ''
+  barcodeDraftInvalid.value = false
+}
+
+function onScannedBarcode(code: string) {
+  onAddBarcode(code)
+  barcodeScanOpen.value = false
+}
+
+function onRemoveBarcode(code: string) {
+  form.value.barcodes = removeBarcode(form.value.barcodes, code)
 }
 
 async function submit() {
@@ -228,6 +256,33 @@ onMounted(() => {
             </li>
           </ul>
         </template>
+      </fieldset>
+
+      <fieldset class="product-aliases" data-test="product-barcodes-section">
+        <legend>{{ t('productsAdmin.barcodes') }}</legend>
+        <ul v-if="form.barcodes.length > 0" class="product-chips" data-test="product-barcodes">
+          <li v-for="code in form.barcodes" :key="code" class="product-chip" data-test="product-barcode">
+            <span>{{ code }}</span>
+            <button type="button" class="product-chip__remove" :aria-label="t('productsAdmin.barcodeRemove', { code })" data-test="product-barcode-remove" @click="onRemoveBarcode(code)">
+              <q-icon name="o_close" size="18px" />
+            </button>
+          </li>
+        </ul>
+        <p v-else class="product-field__hint" data-test="product-barcodes-empty">{{ t('productsAdmin.noBarcodes') }}</p>
+        <div class="product-aliases__add">
+          <input v-model="barcodeDraft" maxlength="64" autocomplete="off" :placeholder="t('productsAdmin.barcodePlaceholder')" :aria-label="t('productsAdmin.barcodePlaceholder')" :aria-invalid="barcodeDraftInvalid ? true : undefined" data-test="product-barcode-input" @input="barcodeDraftInvalid = false" @keydown.enter.prevent="onAddBarcode()">
+          <AppButton variant="secondary" icon="o_add" :label="t('productsAdmin.barcodeAdd')" data-test="product-barcode-add" @click="onAddBarcode()" />
+        </div>
+        <small v-if="barcodeDraftInvalid" class="product-field__error" role="alert" data-test="product-barcode-input-error">{{ t('errors.product.barcode_invalid') }}</small>
+        <AppButton
+          variant="quiet"
+          icon="o_qr_code_scanner"
+          :label="barcodeScanOpen ? t('productsAdmin.barcodeScanHide') : t('productsAdmin.barcodeScan')"
+          data-test="product-barcode-scan"
+          @click="barcodeScanOpen = !barcodeScanOpen"
+        />
+        <BarcodeScanner v-if="barcodeScanOpen" @scanned="onScannedBarcode" />
+        <small v-if="fieldErrors.barcodes" class="product-field__error" data-test="product-barcodes-error">{{ fieldErrors.barcodes }}</small>
       </fieldset>
 
       <p v-if="generalError" class="product-form-page__error" role="alert" data-test="product-save-error">

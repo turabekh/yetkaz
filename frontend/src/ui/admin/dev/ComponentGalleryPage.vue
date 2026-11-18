@@ -9,6 +9,7 @@ import StatusPill from '../../base/StatusPill.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import EmptyState from '../../base/EmptyState.vue'
 import MicButton, { type MicState } from '../../base/MicButton.vue'
+import BarcodeScanner from '../../base/BarcodeScanner.vue'
 
 const { t } = useI18n()
 
@@ -53,6 +54,10 @@ function record(event: string) {
         <QtyStepper v-model="atMax" :unit-label="t('units.piece')" :max="5" data-test="stepper-at-max" @remove="record('remove')" />
         <QtyStepper :model-value="1" :unit-label="t('units.piece')" disabled />
       </div>
+    </AppCard>
+
+    <AppCard :title="t('gallery.scanner')" data-test="gallery-scanner">
+      <BarcodeScanner :listen-wedge="false" @scanned="(code) => record(code)" />
     </AppCard>
 
     <AppCard :title="t('gallery.cards')" data-test="gallery-cards">

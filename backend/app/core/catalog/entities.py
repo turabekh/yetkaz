@@ -58,3 +58,11 @@ class ProductAlias:
     text: str
     source: AliasSource = AliasSource.MANUAL
     hits: int = 0
+
+
+@dataclass(frozen=True)
+class ProductBarcode:
+    id: str
+    store_id: str
+    product_id: str
+    code: str

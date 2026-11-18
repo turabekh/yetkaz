@@ -1,6 +1,6 @@
 from collections.abc import Collection
 
-from app.core.catalog.entities import Category, Product, ProductAlias
+from app.core.catalog.entities import Category, Product, ProductAlias, ProductBarcode
 from app.core.catalog.ports import ProductQuery
 
 
@@ -48,6 +48,7 @@ class InMemoryCategoryRepo:
 class InMemoryProductRepo:
     def __init__(self) -> None:
         self.rows: dict[str, Product] = {}
+        self.barcodes: InMemoryProductBarcodeRepo | None = None
 
     async def find_by_name(self, store_id: str, name_uz: str) -> Product | None:
         return next(
@@ -70,11 +71,16 @@ class InMemoryProductRepo:
         self.rows[product.id] = product
 
     async def search(self, store_id: str, query: ProductQuery) -> tuple[list[Product], int]:
+        coded = {
+            b.product_id
+            for b in (self.barcodes.rows.values() if self.barcodes else ())
+            if b.store_id == store_id and b.code == query.barcode
+        }
         found = [
             p
             for p in self.rows.values()
             if p.store_id == store_id
-            and all(word in p.search_text for word in query.words)
+            and (all(word in p.search_text for word in query.words) or p.id in coded)
             and (query.category_ids is None or p.category_id in query.category_ids)
             and (query.status == "all" or p.active == (query.status == "active"))
         ]
@@ -97,3 +103,25 @@ class InMemoryProductAliasRepo:
     async def delete(self, store_id: str, alias_ids: Collection[str]) -> None:
         for alias_id in alias_ids:
             self.rows.pop(alias_id, None)
+
+
+class InMemoryProductBarcodeRepo:
+    def __init__(self) -> None:
+        self.rows: dict[str, ProductBarcode] = {}
+
+    async def list_for_product(self, store_id: str, product_id: str) -> list[ProductBarcode]:
+        return [
+            b for b in self.rows.values() if b.store_id == store_id and b.product_id == product_id
+        ]
+
+    async def find(self, store_id: str, code: str) -> ProductBarcode | None:
+        return next(
+            (b for b in self.rows.values() if b.store_id == store_id and b.code == code), None
+        )
+
+    async def add(self, barcode: ProductBarcode) -> None:
+        self.rows[barcode.id] = barcode
+
+    async def delete(self, store_id: str, barcode_ids: Collection[str]) -> None:
+        for barcode_id in barcode_ids:
+            self.rows.pop(barcode_id, None)

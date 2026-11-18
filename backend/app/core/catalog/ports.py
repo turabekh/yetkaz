@@ -2,7 +2,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-from app.core.catalog.entities import Category, Product, ProductAlias
+from app.core.catalog.entities import Category, Product, ProductAlias, ProductBarcode
 
 ProductStatus = Literal["active", "inactive", "all"]
 
@@ -12,6 +12,7 @@ class ProductQuery:
     words: Sequence[str] = ()
     category_ids: Collection[str] | None = None
     status: ProductStatus = "all"
+    barcode: str | None = None
     limit: int = 50
     offset: int = 0
 
@@ -54,3 +55,13 @@ class ProductAliasRepo(Protocol):
     async def add(self, alias: ProductAlias) -> None: ...
 
     async def delete(self, store_id: str, alias_ids: Collection[str]) -> None: ...
+
+
+class ProductBarcodeRepo(Protocol):
+    async def list_for_product(self, store_id: str, product_id: str) -> list[ProductBarcode]: ...
+
+    async def find(self, store_id: str, code: str) -> ProductBarcode | None: ...
+
+    async def add(self, barcode: ProductBarcode) -> None: ...
+
+    async def delete(self, store_id: str, barcode_ids: Collection[str]) -> None: ...

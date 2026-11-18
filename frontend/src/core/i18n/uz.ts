@@ -119,7 +119,12 @@ export default {
       shelf_invalid: 'Javon joyi koʻpi bilan 64 belgi.',
       category_not_found: 'Bu kategoriya endi yoʻq. Boshqasini tanlang.',
       alias_invalid: 'Har bir muqobil nom 1 dan 200 belgigacha, koʻpi bilan 50 ta.',
+      barcode_invalid: 'Shtrix-kod 1 dan 64 belgigacha, boʻshliqsiz, koʻpi bilan 50 ta.',
+      barcode_taken: 'Bu shtrix-kod boshqa mahsulotda bor.',
       field_invalid: 'Bu maydon boʻsh boʻlmasligi kerak.'
+    },
+    barcode: {
+      not_found: 'Bu shtrix-kodli mahsulot yoʻq.'
     },
     category: {
       not_found: 'Bu kategoriya endi yoʻq. Sahifani yangilang.',
@@ -157,6 +162,13 @@ export default {
     saved: 'Saqlandi'
   },
   productsAdmin: {
+    barcodes: 'Shtrix-kodlar',
+    noBarcodes: 'Hali shtrix-kod yoʻq.',
+    barcodePlaceholder: 'Shtrix-kodni yozing yoki skanerlang',
+    barcodeAdd: 'Shtrix-kod qoʻshish',
+    barcodeRemove: '{code} shtrix-kodini oʻchirish',
+    barcodeScan: 'Kamera bilan skanerlash',
+    barcodeScanHide: 'Skanerni yashirish',
     title: 'Mahsulotlar',
     add: 'Mahsulot qoʻshish',
     search: 'Mahsulot qidirish',
@@ -238,7 +250,7 @@ export default {
     empty: 'Hozircha xodim yoʻq. Birinchisini qoʻshing.',
     retry: 'Qayta urinish'
   },
-  adminNav: { label: 'Admin menyusi', categories: 'Kategoriyalar', products: 'Mahsulotlar', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari', staff: 'Xodimlar', dev: 'Dev' },
+  adminNav: { label: 'Admin menyusi', scan: 'Skaner', categories: 'Kategoriyalar', products: 'Mahsulotlar', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari', staff: 'Xodimlar', dev: 'Dev' },
   flags: {
     title: 'Funksiya flaglari',
     intro: 'Doʻkon uchun funksiyalarni yoqing yoki oʻchiring.',
@@ -420,7 +432,40 @@ export default {
     components: 'Komponentlar galereyasini ochish',
     loading: 'Yuklanmoqda…'
   },
+  scanner: {
+    start: 'Kamerani yoqish',
+    stop: 'Kamerani oʻchirish',
+    starting: 'Kamera yoqilmoqda…',
+    viewfinder: 'Kamera koʻrinishi',
+    denied: 'Kameraga ruxsat berilmagan. Brauzer sozlamalarida ruxsat bering yoki kodni yozing.',
+    noCamera: 'Kamera topilmadi. Kodni yozing yoki USB skanerdan foydalaning.',
+    unsupported: 'Bu yerda kamera bilan skanerlab boʻlmaydi. Kodni yozing yoki USB skanerdan foydalaning.',
+    manualLabel: 'Shtrix-kod',
+    manualPlaceholder: 'Kodni yozing',
+    manualSubmit: 'Topish',
+    wedgeHint: 'USB skaner ham ishlaydi: shunchaki skanerlang.'
+  },
+  scanPage: {
+    title: 'Skaner',
+    looking: '{code} qidirilmoqda…',
+    found: 'Mahsulot topildi',
+    code: 'Kod {code}',
+    open: 'Ochish',
+    active: 'Faol',
+    inactive: 'Nofaol',
+    unknown: '{code} kodli mahsulot yoʻq',
+    attachTitle: 'Mavjud mahsulotga biriktirish',
+    create: 'Mahsulot yaratish',
+    searchLabel: 'Mahsulot qidirish',
+    searchEmpty: 'Mahsulot topilmadi.',
+    searchError: 'Mahsulotlarni yuklab boʻlmadi. Qayta urinib koʻring.',
+    attachOne: 'Biriktirish',
+    attachTo: '{name} ga biriktirish',
+    attached: 'Shtrix-kod biriktirildi.',
+    retry: 'Qayta urinish'
+  },
   gallery: {
+    scanner: 'Shtrix-kod skaneri',
     title: 'Komponentlar',
     buttons: 'Tugmalar',
     cards: 'Kartalar',

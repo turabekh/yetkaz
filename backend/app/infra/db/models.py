@@ -201,3 +201,16 @@ class ProductAliasRow(IdMixin, StoreScopedMixin, Base):
     text: Mapped[str] = mapped_column(String(200), nullable=False)
     source: Mapped[str] = mapped_column(String(8), nullable=False, default="manual")
     hits: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class ProductBarcodeRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "product_barcodes"
+    __table_args__ = (UniqueConstraint("store_id", "code"),)
+
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    code: Mapped[str] = mapped_column(String(64), nullable=False)
