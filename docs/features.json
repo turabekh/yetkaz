@@ -366,7 +366,9 @@
         "Category tree with sort order and uz/ru names; cannot delete a category that has products",
         "Admin page to add, rename, reorder and move categories"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T08:47:49Z",
+      "finished_at": "2026-11-18T09:06:38Z"
     },
     {
       "id": "F-102",

@@ -158,7 +158,7 @@ class ProductRow(IdMixin, StoreScopedMixin, Base):
 
     category_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False),
-        ForeignKey("categories.id", ondelete="SET NULL"),
+        ForeignKey("categories.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
     )

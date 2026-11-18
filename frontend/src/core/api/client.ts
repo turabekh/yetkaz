@@ -99,6 +99,7 @@ export function createApiClient(
   }
 
   return {
+    request,
     getHealth: () => request<Health>('/health'),
     login: (input: LoginInput) => postJson<Me>('/auth/login', input, { retryOnExpiry: false }),
     logout: () => request<void>('/auth/logout', { method: 'POST' }, { retryOnExpiry: false }),

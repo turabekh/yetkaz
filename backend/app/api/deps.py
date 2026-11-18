@@ -16,6 +16,7 @@ from app.core.accounts.service import AuthService
 from app.core.accounts.staff import StaffService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
+from app.core.catalog.categories import CategoryService
 from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
 from app.core.settings.service import SettingsService
@@ -181,3 +182,12 @@ def get_staff_service(request: Request, session: DbSession, context: AuditCtx) -
 
 
 Staff = Annotated[StaffService, Depends(get_staff_service)]
+
+
+def get_category_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> CategoryService:
+    return request.app.state.category_service(session, context)
+
+
+Categories = Annotated[CategoryService, Depends(get_category_service)]

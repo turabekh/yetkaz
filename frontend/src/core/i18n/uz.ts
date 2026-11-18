@@ -106,7 +106,41 @@ export default {
       no_roles: 'Kamida bitta rol tanlang.',
       invalid_username: '3–32 ta belgi: a–z harflar, raqamlar, nuqta, chiziq yoki pastki chiziq.',
       not_found: 'Bu xodim endi mavjud emas. Sahifani yangilang.'
+    },
+    category: {
+      not_found: 'Bu kategoriya endi yoʻq. Sahifani yangilang.',
+      name_taken: 'Bu yerda shu nomli kategoriya allaqachon bor.',
+      has_products: 'Bu kategoriyada mahsulotlar bor. Avval ularni boshqa kategoriyaga oʻtkazing.',
+      has_children: 'Bu kategoriyada ichki kategoriyalar bor. Avval ularni koʻchiring yoki oʻchiring.',
+      cycle: 'Kategoriyani oʻzining ichiga koʻchirib boʻlmaydi.',
+      too_deep: 'Kategoriyalar koʻpi bilan 3 darajali boʻladi.',
+      reorder_mismatch: 'Roʻyxat oʻzgardi. Sahifani yangilang.',
+      name_invalid: '1 dan 200 belgigacha nom kiriting.'
     }
+  },
+  categoriesAdmin: {
+    title: 'Kategoriyalar',
+    add: 'Kategoriya qoʻshish',
+    addTitle: 'Yangi kategoriya',
+    renameTitle: '{name} nomini oʻzgartirish',
+    moveTitle: '{name} kategoriyasini koʻchirish',
+    deleteTitle: '{name} oʻchirilsinmi?',
+    nameUz: 'Nomi (oʻzbekcha)',
+    nameRu: 'Nomi (ruscha)',
+    parent: 'Yuqori kategoriya',
+    topLevel: 'Eng yuqori daraja',
+    products: 'Mahsulotlar: {count}',
+    up: '{name} yuqoriga',
+    down: '{name} pastga',
+    rename: 'Nomini oʻzgartirish',
+    move: 'Koʻchirish',
+    delete: 'Oʻchirish',
+    create: 'Yaratish',
+    save: 'Saqlash',
+    cancel: 'Bekor qilish',
+    empty: 'Hali kategoriya yoʻq. Birinchisini qoʻshing.',
+    retry: 'Qayta urinish',
+    saved: 'Saqlandi'
   },
   staffAdmin: {
     title: 'Xodimlar',
@@ -143,7 +177,7 @@ export default {
     empty: 'Hozircha xodim yoʻq. Birinchisini qoʻshing.',
     retry: 'Qayta urinish'
   },
-  adminNav: { label: 'Admin menyusi', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari', staff: 'Xodimlar', dev: 'Dev' },
+  adminNav: { label: 'Admin menyusi', categories: 'Kategoriyalar', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari', staff: 'Xodimlar', dev: 'Dev' },
   flags: {
     title: 'Funksiya flaglari',
     intro: 'Doʻkon uchun funksiyalarni yoqing yoki oʻchiring.',

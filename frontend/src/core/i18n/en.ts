@@ -108,7 +108,41 @@ const en: Messages = {
       no_roles: 'Choose at least one role.',
       invalid_username: 'Use 3–32 letters a–z, digits, dot, dash or underscore.',
       not_found: 'This staff member no longer exists. Reload the page.'
+    },
+    category: {
+      not_found: 'This category no longer exists. Reload the page.',
+      name_taken: 'A category with this name already exists here.',
+      has_products: 'This category has products. Move them to another category first.',
+      has_children: 'This category has subcategories. Move or delete them first.',
+      cycle: 'A category cannot be moved inside itself.',
+      too_deep: 'Categories can be at most 3 levels deep.',
+      reorder_mismatch: 'The list has changed. Reload the page.',
+      name_invalid: 'Enter a name of 1 to 200 characters.'
     }
+  },
+  categoriesAdmin: {
+    title: 'Categories',
+    add: 'Add category',
+    addTitle: 'New category',
+    renameTitle: 'Rename {name}',
+    moveTitle: 'Move {name}',
+    deleteTitle: 'Delete {name}?',
+    nameUz: 'Name (Uzbek)',
+    nameRu: 'Name (Russian)',
+    parent: 'Parent category',
+    topLevel: 'Top level',
+    products: 'Products: {count}',
+    up: 'Move {name} up',
+    down: 'Move {name} down',
+    rename: 'Rename',
+    move: 'Move',
+    delete: 'Delete',
+    create: 'Create',
+    save: 'Save',
+    cancel: 'Cancel',
+    empty: 'No categories yet. Add the first one.',
+    retry: 'Try again',
+    saved: 'Saved'
   },
   staffAdmin: {
     title: 'Staff',
@@ -145,7 +179,7 @@ const en: Messages = {
     empty: 'No staff yet. Add the first one.',
     retry: 'Try again'
   },
-  adminNav: { label: 'Admin menu', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags', staff: 'Staff', dev: 'Dev' },
+  adminNav: { label: 'Admin menu', categories: 'Categories', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags', staff: 'Staff', dev: 'Dev' },
   flags: {
     title: 'Feature flags',
     intro: 'Turn features on or off for the whole store.',
