@@ -43,3 +43,18 @@ class Product:
     track_expiry: bool = False
     low_stock_threshold: Decimal | None = None
     active: bool = True
+
+
+class AliasSource(StrEnum):
+    MANUAL = "manual"
+    LEARNED = "learned"
+
+
+@dataclass(frozen=True)
+class ProductAlias:
+    id: str
+    store_id: str
+    product_id: str
+    text: str
+    source: AliasSource = AliasSource.MANUAL
+    hits: int = 0

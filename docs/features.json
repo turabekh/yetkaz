@@ -387,7 +387,9 @@
         "Admin list with search, category and status filters, paging; price changes are audit-logged",
         "`search_text` is maintained from names and aliases"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T09:08:00Z",
+      "finished_at": "2026-11-18T09:29:59Z"
     },
     {
       "id": "F-103",

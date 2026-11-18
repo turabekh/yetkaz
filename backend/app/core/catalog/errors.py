@@ -39,3 +39,63 @@ class CategoryReorderMismatch(ValidationFailed):
 class CategoryNameInvalid(ValidationFailed):
     code = "category.name_invalid"
     default_message = "Both Uzbek and Russian names are required, up to 200 characters."
+
+
+class ProductNotFound(NotFound):
+    code = "product.not_found"
+    default_message = "Product not found."
+
+
+class ProductNameTaken(Conflict):
+    code = "product.name_taken"
+    default_message = "A product with this Uzbek name already exists."
+
+
+class ProductNameInvalid(ValidationFailed):
+    code = "product.name_invalid"
+    default_message = "Both Uzbek and Russian names are required, up to 200 characters."
+
+
+class ProductUnitInvalid(ValidationFailed):
+    code = "product.unit_invalid"
+    default_message = "Unit must be piece, kg, l or pack."
+
+
+class ProductStepInvalid(ValidationFailed):
+    code = "product.step_invalid"
+    default_message = "Step must be greater than zero with at most three decimals."
+
+
+class ProductWeighedUnit(ValidationFailed):
+    code = "product.weighed_unit"
+    default_message = "Only products sold by kg or litre can be weighed."
+
+
+class ProductPriceInvalid(ValidationFailed):
+    code = "product.price_invalid"
+    default_message = "Price must be a whole number of so'm, zero or more."
+
+
+class ProductThresholdInvalid(ValidationFailed):
+    code = "product.threshold_invalid"
+    default_message = "Low stock threshold must be zero or more with at most three decimals."
+
+
+class ProductShelfInvalid(ValidationFailed):
+    code = "product.shelf_invalid"
+    default_message = "Shelf location can be at most 64 characters."
+
+
+class ProductCategoryNotFound(ValidationFailed):
+    code = "product.category_not_found"
+    default_message = "The chosen category does not exist."
+
+
+class ProductAliasInvalid(ValidationFailed):
+    code = "product.alias_invalid"
+    default_message = "Aliases must be 1 to 200 characters, at most 50 per product."
+
+
+class ProductFieldInvalid(ValidationFailed):
+    code = "product.field_invalid"
+    default_message = "This field cannot be empty."

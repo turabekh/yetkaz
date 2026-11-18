@@ -93,3 +93,17 @@ export function swapSibling(siblingIds: readonly string[], index: number, direct
   next[target] = moved
   return next
 }
+
+export interface CategoryOption {
+  id: string
+  label: string
+  depth: number
+}
+
+export function categoryOptions(items: readonly Category[]): CategoryOption[] {
+  return flattenTree(items).map((row) => ({
+    id: row.category.id,
+    label: `${'— '.repeat(row.depth)}${row.category.name_uz}`,
+    depth: row.depth
+  }))
+}

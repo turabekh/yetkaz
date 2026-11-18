@@ -14,6 +14,8 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    func,
+    literal_column,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -174,3 +176,28 @@ class ProductRow(IdMixin, StoreScopedMixin, Base):
     low_stock_threshold: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     search_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+
+class ProductAliasRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "product_aliases"
+    __table_args__ = (
+        CheckConstraint("source IN ('manual', 'learned')", name="source"),
+        CheckConstraint("hits >= 0", name="hits_not_negative"),
+        Index(
+            "uq_product_aliases_store_id_product_id_lower_text",
+            "store_id",
+            "product_id",
+            func.lower(literal_column("text")),
+            unique=True,
+        ),
+    )
+
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    text: Mapped[str] = mapped_column(String(200), nullable=False)
+    source: Mapped[str] = mapped_column(String(8), nullable=False, default="manual")
+    hits: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

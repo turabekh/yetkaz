@@ -1,13 +1,47 @@
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.catalog.entities import Category, Product, Unit
-from app.core.catalog.errors import CategoryHasChildren, CategoryHasProducts, CategoryNameTaken
-from app.infra.db.models import CategoryRow, ProductRow
+from app.core.catalog.entities import AliasSource, Category, Product, ProductAlias, Unit
+from app.core.catalog.errors import (
+    CategoryHasChildren,
+    CategoryHasProducts,
+    CategoryNameTaken,
+    ProductAliasInvalid,
+    ProductCategoryNotFound,
+    ProductNameTaken,
+)
+from app.core.catalog.ports import ProductQuery
+from app.infra.db.models import CategoryRow, ProductAliasRow, ProductRow
+
+PRODUCT_CONSTRAINT_ERRORS = {
+    "uq_products_store_id_name_uz": lambda: ProductNameTaken(fields={"name_uz": "taken"}),
+    "fk_products_category_id_categories": lambda: ProductCategoryNotFound(
+        fields={"category_id": "not_found"}
+    ),
+    "uq_product_aliases_store_id_product_id_lower_text": lambda: ProductAliasInvalid(
+        fields={"aliases": "duplicate"}
+    ),
+}
+
+
+@contextmanager
+def product_constraints() -> Iterator[None]:
+    try:
+        yield
+    except IntegrityError as exc:
+        for constraint, error in PRODUCT_CONSTRAINT_ERRORS.items():
+            if constraint in str(exc.orig):
+                raise error() from exc
+        raise
+
+
+def escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
 
 CONSTRAINT_ERRORS = {
     "uq_categories_store_id_parent_id_name_uz": lambda: CategoryNameTaken(
@@ -157,7 +191,10 @@ class SqlProductRepo:
 
     async def find_by_name(self, store_id: str, name_uz: str) -> Product | None:
         row = await self.session.scalar(
-            select(ProductRow).where(ProductRow.store_id == store_id, ProductRow.name_uz == name_uz)
+            select(ProductRow).where(
+                ProductRow.store_id == store_id,
+                func.lower(ProductRow.name_uz) == name_uz.lower(),
+            )
         )
         return product_from_row(row) if row else None
 
@@ -181,4 +218,97 @@ class SqlProductRepo:
                 search_text=product.search_text,
             )
         )
-        await self.session.flush()
+        with product_constraints():
+            await self.session.flush()
+
+    async def get(self, store_id: str, product_id: str) -> Product | None:
+        row = await self.session.scalar(
+            select(ProductRow).where(ProductRow.store_id == store_id, ProductRow.id == product_id)
+        )
+        return product_from_row(row) if row else None
+
+    async def update(self, product: Product) -> None:
+        with product_constraints():
+            await self.session.execute(
+                update(ProductRow)
+                .where(ProductRow.store_id == product.store_id, ProductRow.id == product.id)
+                .values(
+                    category_id=product.category_id,
+                    name_uz=product.name_uz,
+                    name_ru=product.name_ru,
+                    unit=product.unit.value,
+                    step=product.step,
+                    is_weighed=product.is_weighed,
+                    price=product.price,
+                    shelf_location=product.shelf_location,
+                    track_expiry=product.track_expiry,
+                    low_stock_threshold=product.low_stock_threshold,
+                    active=product.active,
+                    search_text=product.search_text,
+                )
+            )
+
+    async def search(self, store_id: str, query: ProductQuery) -> tuple[list[Product], int]:
+        filters = [ProductRow.store_id == store_id]
+        for word in query.words:
+            filters.append(ProductRow.search_text.ilike(f"%{escape_like(word)}%", escape="\\"))
+        if query.category_ids is not None:
+            filters.append(ProductRow.category_id.in_(list(query.category_ids)))
+        if query.status != "all":
+            filters.append(ProductRow.active.is_(query.status == "active"))
+        total = await self.session.scalar(
+            select(func.count()).select_from(ProductRow).where(*filters)
+        )
+        rows = await self.session.scalars(
+            select(ProductRow)
+            .where(*filters)
+            .order_by(ProductRow.name_uz, ProductRow.id)
+            .limit(query.limit)
+            .offset(query.offset)
+        )
+        return [product_from_row(row) for row in rows], int(total or 0)
+
+
+def alias_from_row(row: ProductAliasRow) -> ProductAlias:
+    return ProductAlias(
+        id=row.id,
+        store_id=row.store_id,
+        product_id=row.product_id,
+        text=row.text,
+        source=AliasSource(row.source),
+        hits=row.hits,
+    )
+
+
+class SqlProductAliasRepo:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def list_for_product(self, store_id: str, product_id: str) -> list[ProductAlias]:
+        rows = await self.session.scalars(
+            select(ProductAliasRow)
+            .where(ProductAliasRow.store_id == store_id, ProductAliasRow.product_id == product_id)
+            .order_by(ProductAliasRow.created_at, ProductAliasRow.id)
+        )
+        return [alias_from_row(row) for row in rows]
+
+    async def add(self, alias: ProductAlias) -> None:
+        self.session.add(
+            ProductAliasRow(
+                id=alias.id,
+                store_id=alias.store_id,
+                product_id=alias.product_id,
+                text=alias.text,
+                source=alias.source.value,
+                hits=alias.hits,
+            )
+        )
+        with product_constraints():
+            await self.session.flush()
+
+    async def delete(self, store_id: str, alias_ids: Collection[str]) -> None:
+        await self.session.execute(
+            delete(ProductAliasRow).where(
+                ProductAliasRow.store_id == store_id, ProductAliasRow.id.in_(list(alias_ids))
+            )
+        )

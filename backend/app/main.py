@@ -9,6 +9,7 @@ from app.api.admin.audit import router as audit_router
 from app.api.admin.categories import router as categories_router
 from app.api.admin.dev import router as dev_router
 from app.api.admin.flags import router as admin_flags_router
+from app.api.admin.products import router as products_router
 from app.api.admin.settings import router as settings_router
 from app.api.admin.staff import router as staff_router
 from app.api.auth.router import router as auth_router
@@ -30,7 +31,7 @@ from app.infra.accounts import (
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.auth.tokens import JwtAccessTokens, JwtImpersonationTokens
-from app.infra.catalog import category_service_factory
+from app.infra.catalog import category_service_factory, product_service_factory
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.health import SqlHealthProbe
 from app.infra.environment import ProcessEnvironment
@@ -92,6 +93,7 @@ def create_app(
     application.state.auth_service = auth_service_factory(hasher, access_tokens, clock, throttle)
     application.state.staff_service = staff_service_factory(hasher, clock)
     application.state.category_service = category_service_factory(clock)
+    application.state.product_service = product_service_factory(clock)
     application.state.audit_service = audit_service_factory(clock)
     application.state.settings_service = settings_service_factory(clock)
     application.state.flags_service = flags_service_factory(clock)
@@ -123,6 +125,7 @@ def create_app(
     application.include_router(admin_flags_router)
     application.include_router(staff_router)
     application.include_router(categories_router)
+    application.include_router(products_router)
     application.include_router(impersonation_router)
     application.include_router(flags_router)
     application.include_router(dev_router)

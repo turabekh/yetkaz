@@ -1,4 +1,7 @@
-from app.core.catalog.entities import Category, Product
+from collections.abc import Collection
+
+from app.core.catalog.entities import Category, Product, ProductAlias
+from app.core.catalog.ports import ProductQuery
 
 
 class InMemoryCategoryRepo:
@@ -48,9 +51,49 @@ class InMemoryProductRepo:
 
     async def find_by_name(self, store_id: str, name_uz: str) -> Product | None:
         return next(
-            (p for p in self.rows.values() if p.store_id == store_id and p.name_uz == name_uz),
+            (
+                p
+                for p in self.rows.values()
+                if p.store_id == store_id and p.name_uz.lower() == name_uz.lower()
+            ),
             None,
         )
 
     async def add(self, product: Product) -> None:
         self.rows[product.id] = product
+
+    async def get(self, store_id: str, product_id: str) -> Product | None:
+        found = self.rows.get(product_id)
+        return found if found and found.store_id == store_id else None
+
+    async def update(self, product: Product) -> None:
+        self.rows[product.id] = product
+
+    async def search(self, store_id: str, query: ProductQuery) -> tuple[list[Product], int]:
+        found = [
+            p
+            for p in self.rows.values()
+            if p.store_id == store_id
+            and all(word in p.search_text for word in query.words)
+            and (query.category_ids is None or p.category_id in query.category_ids)
+            and (query.status == "all" or p.active == (query.status == "active"))
+        ]
+        found.sort(key=lambda p: (p.name_uz, p.id))
+        return found[query.offset : query.offset + query.limit], len(found)
+
+
+class InMemoryProductAliasRepo:
+    def __init__(self) -> None:
+        self.rows: dict[str, ProductAlias] = {}
+
+    async def list_for_product(self, store_id: str, product_id: str) -> list[ProductAlias]:
+        return [
+            a for a in self.rows.values() if a.store_id == store_id and a.product_id == product_id
+        ]
+
+    async def add(self, alias: ProductAlias) -> None:
+        self.rows[alias.id] = alias
+
+    async def delete(self, store_id: str, alias_ids: Collection[str]) -> None:
+        for alias_id in alias_ids:
+            self.rows.pop(alias_id, None)

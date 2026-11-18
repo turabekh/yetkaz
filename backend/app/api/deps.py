@@ -17,6 +17,7 @@ from app.core.accounts.staff import StaffService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
 from app.core.catalog.categories import CategoryService
+from app.core.catalog.products import ProductService
 from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
 from app.core.settings.service import SettingsService
@@ -191,3 +192,10 @@ def get_category_service(
 
 
 Categories = Annotated[CategoryService, Depends(get_category_service)]
+
+
+def get_product_service(request: Request, session: DbSession, context: AuditCtx) -> ProductService:
+    return request.app.state.product_service(session, context)
+
+
+Products = Annotated[ProductService, Depends(get_product_service)]
