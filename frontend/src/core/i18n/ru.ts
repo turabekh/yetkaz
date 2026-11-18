@@ -236,6 +236,7 @@ const ru: Messages = {
     dismiss: 'Закрыть'
   },
   errors: {
+    report: { range_invalid: 'Проверьте даты: начало не позже конца, период не больше 366 дней.', cursor_invalid: 'Список изменился. Загрузите отчёт заново.' },
     sale: {
       empty: 'Корзина пуста.',
       too_many_lines: 'В одной продаже не больше 200 строк.',
@@ -574,7 +575,7 @@ const ru: Messages = {
     empty: 'Сотрудников пока нет. Добавьте первого.',
     retry: 'Повторить'
   },
-  adminNav: { stock: 'Склад', stocktakes: 'Инвентаризация', stockAdjust: 'Списание / корректировка', suppliers: 'Поставщики', receipts: 'Приходы', label: 'Меню администратора', productImport: 'Импорт CSV', scan: 'Сканер', categories: 'Категории', products: 'Товары', home: 'Главная', audit: 'Журнал аудита', settings: 'Настройки', components: 'Компоненты (dev)', flags: 'Флаги функций', staff: 'Сотрудники', dev: 'Разработка' },
+  adminNav: { reports: 'Отчёты', stock: 'Склад', stocktakes: 'Инвентаризация', stockAdjust: 'Списание / корректировка', suppliers: 'Поставщики', receipts: 'Приходы', label: 'Меню администратора', productImport: 'Импорт CSV', scan: 'Сканер', categories: 'Категории', products: 'Товары', home: 'Главная', audit: 'Журнал аудита', settings: 'Настройки', components: 'Компоненты (dev)', flags: 'Флаги функций', staff: 'Сотрудники', dev: 'Разработка' },
   suppliersAdmin: {
     title: 'Поставщики',
     search: 'Поиск поставщиков',
@@ -952,7 +953,8 @@ const ru: Messages = {
     confirmYes: 'Да, отменить',
     cancel: 'Закрыть',
     voidedOk: 'Продажа отменена.'
-  }
+  },
+  reports: { title: 'Отчёты', picker: 'Отчёт', kinds: { 'sales-by-day': 'Продажи по дням', 'sales-by-category': 'По категориям', 'sales-by-product': 'По товарам', 'top-sellers': 'Лидеры продаж', 'slow-movers': 'Медленные товары', 'stock-valuation': 'Стоимость склада' }, presets: { today: 'Сегодня', last7: 'Последние 7 дней', last30: 'Последние 30 дней', thisMonth: 'Этот месяц' }, from: 'С', to: 'По', apply: 'Показать', rangeInvalid: 'Проверьте даты: начало не позже конца, период не больше 366 дней.', asOfNow: 'Стоимость склада сейчас, по последней закупочной цене.', export: 'Экспорт CSV', exporting: 'Экспорт…', exported: 'Файл CSV скачан.', exportError: 'Экспорт не удался: {reason}', loading: 'Загрузка отчёта…', empty: 'За этот период продаж нет.', emptyStock: 'На складе нет остатков.', emptySlow: 'Нет товаров на складе.', retry: 'Повторить', loadMore: 'Показать ещё', loadMoreError: 'Следующая страница не загрузилась.', total: 'Итого', none: '—', qty: '{qty} {unit}', uncategorised: 'Без категории', withoutCost: 'Строк без себестоимости: {count}', productsWithoutCost: 'Товаров без себестоимости: {count}', products: 'Товаров: {count}', neverSold: 'Не продавался', lastSold: '{date}, дней назад: {days}', columns: { date: 'Дата', sales: 'Продажи', revenue: 'Выручка', cost: 'Себестоимость', margin: 'Маржа', category: 'Категория', lines: 'Строки', product: 'Товар', qty: 'Количество', onHand: 'Остаток', soldQty: 'Продано', lastSold: 'Последняя продажа', lastCost: 'Последняя цена', value: 'Стоимость' } }
 }
 
 export default ru

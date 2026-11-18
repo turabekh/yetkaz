@@ -21,6 +21,25 @@ import { ApiError, apiErrorFromResponse, networkError } from './errors'
 
 export { ApiError } from './errors'
 
+export interface DownloadedFile {
+  blob: Blob
+  filename: string | null
+}
+
+export function filenameFromDisposition(header: string | null): string | null {
+  if (!header) return null
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header)
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1].trim())
+    } catch {
+      return null
+    }
+  }
+  const quoted = /filename="([^"]+)"/i.exec(header) ?? /filename=([^;]+)/i.exec(header)
+  return quoted?.[1]?.trim() ?? null
+}
+
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>
 
 export interface ApiClientOptions {
@@ -48,13 +67,13 @@ export function createApiClient(
     return (await sendWithStatus<T>(path, init)).data
   }
 
-  async function sendWithStatus<T>(path: string, init?: RequestInit): Promise<{ status: number; data: T }> {
+  async function sendRaw(path: string, init?: RequestInit, accept = 'application/json'): Promise<Response> {
     let response: Response
     try {
       response = await fetchFn(`${baseUrl}${path}`, {
         credentials: 'same-origin',
         ...init,
-        headers: { Accept: 'application/json', ...init?.headers }
+        headers: { Accept: accept, ...init?.headers }
       })
     } catch {
       throw networkError()
@@ -65,6 +84,11 @@ export function createApiClient(
       if (error.status === 409 && error.code === impersonationEnded) onImpersonationEnded?.()
       throw error
     }
+    return response
+  }
+
+  async function sendWithStatus<T>(path: string, init?: RequestInit): Promise<{ status: number; data: T }> {
+    const response = await sendRaw(path, init)
     if (response.status === 204) return { status: 204, data: undefined as T }
     return { status: response.status, data: (await response.json()) as T }
   }
@@ -98,6 +122,23 @@ export function createApiClient(
     }
   }
 
+  async function withRefresh<T>(attempt: () => Promise<T>): Promise<T> {
+    try {
+      return await attempt()
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401 || error.code !== sessionExpired) throw error
+      if (!(await refreshOnce())) throw error
+      return attempt()
+    }
+  }
+
+  async function download(path: string, accept = 'text/csv'): Promise<DownloadedFile> {
+    return withRefresh(async () => {
+      const response = await sendRaw(path, undefined, accept)
+      return { blob: await response.blob(), filename: filenameFromDisposition(response.headers.get('Content-Disposition')) }
+    })
+  }
+
   function postJson<T>(path: string, body: unknown, options?: RequestOptions): Promise<T> {
     return request<T>(
       path,
@@ -109,6 +150,7 @@ export function createApiClient(
   return {
     request,
     requestWithStatus,
+    download,
     getHealth: () => request<Health>('/health'),
     login: (input: LoginInput) => postJson<Me>('/auth/login', input, { retryOnExpiry: false }),
     logout: () => request<void>('/auth/logout', { method: 'POST' }, { retryOnExpiry: false }),

@@ -236,6 +236,7 @@ const en: Messages = {
     dismiss: 'Close'
   },
   errors: {
+    report: { range_invalid: 'Check the dates: the start must not be after the end, and the period must be at most 366 days.', cursor_invalid: 'The list changed. Load the report again.' },
     sale: {
       empty: 'The cart is empty.',
       too_many_lines: 'A sale can have at most 200 lines.',
@@ -574,7 +575,7 @@ const en: Messages = {
     empty: 'No staff yet. Add the first one.',
     retry: 'Try again'
   },
-  adminNav: { stock: 'Stock', stocktakes: 'Stocktake', stockAdjust: 'Write off / adjust', suppliers: 'Suppliers', receipts: 'Receipts', label: 'Admin menu', productImport: 'Import CSV', scan: 'Scan', categories: 'Categories', products: 'Products', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags', staff: 'Staff', dev: 'Dev' },
+  adminNav: { reports: 'Reports', stock: 'Stock', stocktakes: 'Stocktake', stockAdjust: 'Write off / adjust', suppliers: 'Suppliers', receipts: 'Receipts', label: 'Admin menu', productImport: 'Import CSV', scan: 'Scan', categories: 'Categories', products: 'Products', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags', staff: 'Staff', dev: 'Dev' },
   suppliersAdmin: {
     title: 'Suppliers',
     search: 'Search suppliers',
@@ -952,7 +953,8 @@ const en: Messages = {
     confirmYes: 'Yes, void',
     cancel: 'Close',
     voidedOk: 'The sale was voided.'
-  }
+  },
+  reports: { title: 'Reports', picker: 'Report', kinds: { 'sales-by-day': 'Sales by day', 'sales-by-category': 'By category', 'sales-by-product': 'By product', 'top-sellers': 'Top sellers', 'slow-movers': 'Slow movers', 'stock-valuation': 'Stock value' }, presets: { today: 'Today', last7: 'Last 7 days', last30: 'Last 30 days', thisMonth: 'This month' }, from: 'From', to: 'To', apply: 'Show', rangeInvalid: 'Check the dates: the start must not be after the end, and the period must be at most 366 days.', asOfNow: 'Stock value right now, at the last purchase cost.', export: 'Export CSV', exporting: 'Exporting…', exported: 'The CSV file was downloaded.', exportError: 'Export failed: {reason}', loading: 'Loading report…', empty: 'No sales in this period.', emptyStock: 'Nothing in stock.', emptySlow: 'No products in stock.', retry: 'Try again', loadMore: 'Show more', loadMoreError: 'The next page did not load.', total: 'Total', none: '—', qty: '{qty} {unit}', uncategorised: 'Uncategorised', withoutCost: 'Lines without cost: {count}', productsWithoutCost: 'Products without cost: {count}', products: 'Products: {count}', neverSold: 'Never sold', lastSold: '{date}, {days} days ago', columns: { date: 'Date', sales: 'Sales', revenue: 'Revenue', cost: 'Cost', margin: 'Margin', category: 'Category', lines: 'Lines', product: 'Product', qty: 'Quantity', onHand: 'On hand', soldQty: 'Sold', lastSold: 'Last sale', lastCost: 'Last cost', value: 'Value' } }
 }
 
 export default en

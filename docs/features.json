@@ -614,7 +614,9 @@
         "Sales by day, category and product; stock valuation; top sellers and slow movers; date range filter",
         "Each report exports to CSV"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T14:47:13Z",
+      "finished_at": "2026-11-18T15:19:54Z"
     },
     {
       "id": "F-201",

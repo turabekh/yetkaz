@@ -234,6 +234,7 @@ export default {
     dismiss: 'Yopish'
   },
   errors: {
+    report: { range_invalid: 'Sanalarni tekshiring: boshlanish oxiridan keyin boʻlmasin, davr 366 kundan oshmasin.', cursor_invalid: 'Roʻyxat oʻzgardi. Hisobotni qayta yuklang.' },
     sale: {
       empty: 'Savat boʻsh.',
       too_many_lines: 'Bitta sotuvda 200 tadan ortiq qator boʻlmaydi.',
@@ -572,7 +573,7 @@ export default {
     empty: 'Hozircha xodim yoʻq. Birinchisini qoʻshing.',
     retry: 'Qayta urinish'
   },
-  adminNav: { stock: 'Ombor', stocktakes: 'Inventarizatsiya', stockAdjust: 'Hisobdan chiqarish / tuzatish', suppliers: 'Yetkazib beruvchilar', receipts: 'Kirimlar', label: 'Admin menyusi', productImport: 'CSV import', scan: 'Skaner', categories: 'Kategoriyalar', products: 'Mahsulotlar', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari', staff: 'Xodimlar', dev: 'Dev' },
+  adminNav: { reports: 'Hisobotlar', stock: 'Ombor', stocktakes: 'Inventarizatsiya', stockAdjust: 'Hisobdan chiqarish / tuzatish', suppliers: 'Yetkazib beruvchilar', receipts: 'Kirimlar', label: 'Admin menyusi', productImport: 'CSV import', scan: 'Skaner', categories: 'Kategoriyalar', products: 'Mahsulotlar', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari', staff: 'Xodimlar', dev: 'Dev' },
   suppliersAdmin: {
     title: 'Yetkazib beruvchilar',
     search: 'Yetkazib beruvchini qidirish',
@@ -950,5 +951,6 @@ export default {
     confirmYes: 'Ha, bekor qilish',
     cancel: 'Yopish',
     voidedOk: 'Sotuv bekor qilindi.'
-  }
+  },
+  reports: { title: 'Hisobotlar', picker: 'Hisobot', kinds: { 'sales-by-day': 'Kunlar boʻyicha savdo', 'sales-by-category': 'Kategoriyalar boʻyicha', 'sales-by-product': 'Mahsulotlar boʻyicha', 'top-sellers': 'Eng koʻp sotilgan', 'slow-movers': 'Sekin sotiladigan', 'stock-valuation': 'Ombor qiymati' }, presets: { today: 'Bugun', last7: 'Oxirgi 7 kun', last30: 'Oxirgi 30 kun', thisMonth: 'Shu oy' }, from: 'Dan', to: 'Gacha', apply: 'Koʻrsatish', rangeInvalid: 'Sanalarni tekshiring: boshlanish oxiridan keyin boʻlmasin, davr 366 kundan oshmasin.', asOfNow: 'Hozirgi ombor qiymati, oxirgi xarid narxida.', export: 'CSV eksport', exporting: 'Eksport qilinmoqda…', exported: 'CSV fayl yuklab olindi.', exportError: 'Eksport boʻlmadi: {reason}', loading: 'Hisobot yuklanmoqda…', empty: 'Bu davrda savdo yoʻq.', emptyStock: 'Omborda qoldiq yoʻq.', emptySlow: 'Omborda turgan mahsulot yoʻq.', retry: 'Qayta urinish', loadMore: 'Yana koʻrsatish', loadMoreError: 'Keyingi sahifa yuklanmadi.', total: 'Jami', none: '—', qty: '{qty} {unit}', uncategorised: 'Kategoriyasiz', withoutCost: 'Tannarxsiz qatorlar: {count}', productsWithoutCost: 'Tannarxsiz mahsulotlar: {count}', products: 'Mahsulotlar: {count}', neverSold: 'Hech sotilmagan', lastSold: '{date}, {days} kun oldin', columns: { date: 'Sana', sales: 'Savdolar', revenue: 'Tushum', cost: 'Tannarx', margin: 'Foyda', category: 'Kategoriya', lines: 'Qatorlar', product: 'Mahsulot', qty: 'Miqdor', onHand: 'Qoldiq', soldQty: 'Sotilgan', lastSold: 'Oxirgi savdo', lastCost: 'Oxirgi narx', value: 'Qiymat' } }
 }

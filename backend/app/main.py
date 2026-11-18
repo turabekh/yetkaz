@@ -13,6 +13,7 @@ from app.api.admin.product_import import install_import_handlers
 from app.api.admin.product_import import router as product_import_router
 from app.api.admin.products import router as products_router
 from app.api.admin.receiving import receipts_router, suppliers_router
+from app.api.admin.reports import reports_router
 from app.api.admin.settings import router as settings_router
 from app.api.admin.staff import router as staff_router
 from app.api.admin.stock import stock_router
@@ -62,6 +63,7 @@ from app.infra.inventory import (
 )
 from app.infra.kit.files import RepoKitFiles
 from app.infra.messaging import build_messenger
+from app.infra.reports import report_service_factory
 from app.infra.sales import sale_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
 from app.seed import seed_owner_safely
@@ -128,6 +130,7 @@ def create_app(
     application.state.stocktake_service = stocktake_service_factory(clock)
     application.state.stock_overview_service = stock_overview_service_factory(clock)
     application.state.sale_service = sale_service_factory(clock)
+    application.state.report_service = report_service_factory(clock)
     application.state.messenger = build_messenger()
     application.state.alert_service = alert_service_factory(clock, application.state.messenger)
     application.state.alert_requests = alert_requests_factory(clock)
@@ -178,6 +181,7 @@ def create_app(
     application.include_router(stock_alerts_router)
     application.include_router(stock_router)
     application.include_router(stocktakes_router)
+    application.include_router(reports_router)
     application.include_router(staff_barcodes_router)
     application.include_router(staff_products_router)
     application.include_router(staff_sales_router)

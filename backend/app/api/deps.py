@@ -26,6 +26,7 @@ from app.core.inventory.adjustments import StockAdjustmentService
 from app.core.inventory.overview import StockOverviewService
 from app.core.inventory.receiving import ReceivingService
 from app.core.inventory.stocktake import StocktakeService
+from app.core.reports.service import ReportService
 from app.core.sales.quick_sell import SaleService
 from app.core.settings.service import SettingsService
 
@@ -265,3 +266,10 @@ def get_sale_service(request: Request, session: DbSession, context: AuditCtx) ->
 
 
 Sales = Annotated[SaleService, Depends(get_sale_service)]
+
+
+def get_report_service(request: Request, session: DbSession, context: AuditCtx) -> ReportService:
+    return request.app.state.report_service(session, context)
+
+
+Reports = Annotated[ReportService, Depends(get_report_service)]
