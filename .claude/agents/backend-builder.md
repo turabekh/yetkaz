@@ -24,6 +24,8 @@ You build the backend part of one feature for Yetkaz. You are given the feature 
 - Money is integer so‘m. Quantities are `Decimal` with three places. Stock changes only through `InventoryService.post`.
 - Register every new setting and flag in the registries with an English label and description.
 - Call `audit.record` from the service for anything a store owner would want to trace.
+- If correctness depends on commit (revocation, settings change, anything read back by a later request), add one test through the real `unit_of_work_factory`, not the flush-only fake in the app fixture.
+- Validate admin API inputs at the edge: UUID params and cursor ids parsed before the query, ints bounded to 2**53-1, reject NaN/Infinity, cap string/json sizes, and filter dates by Asia/Tashkent days (D-42).
 - Run through the container only: `docker compose exec -T py uv run pytest -q path`, `uv run ruff check .`, `uv run ruff format .`, `uv run lint-imports`.
 - No comments, no docstrings. One `AI-CONTEXT:` line only where a future change would otherwise break something non-obvious.
 

@@ -244,7 +244,9 @@
         "Admin layout with role-aware navigation matching DESIGN; works at phone width",
         "Staff page: create user, set roles, reset password, deactivate; all audit-logged"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T04:41:26Z",
+      "finished_at": "2026-11-18T05:03:04Z"
     },
     {
       "id": "F-012",

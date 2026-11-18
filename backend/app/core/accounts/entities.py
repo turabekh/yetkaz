@@ -14,6 +14,8 @@ class Role(StrEnum):
 
 STAFF_ROLES = frozenset(Role)
 ADMIN_ROLES = frozenset({Role.OWNER, Role.ADMIN})
+ROLE_ORDER = tuple(Role)
+STAFF_LOCALES = ("uz", "ru")
 
 
 @dataclass(frozen=True)
@@ -32,6 +34,8 @@ class User:
     roles: tuple[Role, ...]
     active: bool = True
     locale: str = "uz"
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
 
 @dataclass(frozen=True)

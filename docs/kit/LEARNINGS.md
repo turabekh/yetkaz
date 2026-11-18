@@ -35,6 +35,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Uzbek uses the modifier letter ʻ in oʻ and gʻ, but people type ' or ‘ or nothing. Normalise all of them before search and matching.
 - Vitest component tests that mount Quasar need resolve.alias quasar -> its browser ESM build in vitest.config.ts; the default resolution loads the server build and crashes. (2026-11-18)
 - Touch fires pointerup, pointerleave, then click: long-press logic must not reset its 'repeated' flag on pointerleave after pointerup, or the trailing click adds an extra step. (2026-11-18)
+- A one-way :checked binding is not reset by Vue when the request fails and the prop is unchanged; resync the input from props after a failed toggle and test input.element.checked. (2026-11-18)
 
 ## bot
 

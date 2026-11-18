@@ -57,6 +57,21 @@ class InMemoryUserRepo:
     async def add(self, user: User) -> None:
         self.rows[user.id] = user
 
+    async def active_owner_ids(self, store_id: str, lock: bool = False) -> list[str]:
+        return sorted(
+            u.id
+            for u in self.rows.values()
+            if u.store_id == store_id and u.active and Role.OWNER in u.roles
+        )
+
+    async def list(self, store_id: str) -> list[User]:
+        return sorted(
+            (u for u in self.rows.values() if u.store_id == store_id), key=lambda u: u.username
+        )
+
+    async def update(self, user: User) -> None:
+        self.rows[user.id] = user
+
 
 class InMemoryRefreshTokenRepo:
     def __init__(self) -> None:

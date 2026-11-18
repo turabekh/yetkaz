@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from app.api.admin.audit import router as audit_router
 from app.api.admin.flags import router as admin_flags_router
 from app.api.admin.settings import router as settings_router
+from app.api.admin.staff import router as staff_router
 from app.api.auth.router import router as auth_router
 from app.api.errors import install_error_handlers
 from app.api.flags import router as flags_router
@@ -18,6 +19,7 @@ from app.infra.accounts import (
     auth_service_factory,
     flags_service_factory,
     settings_service_factory,
+    staff_service_factory,
 )
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
@@ -74,9 +76,11 @@ def create_app(
     application.state.clock = clock
     application.state.access_tokens = access_tokens
     application.state.secure_cookies = settings.secure_cookies
+    hasher = Argon2Hasher()
     application.state.auth_service = auth_service_factory(
-        Argon2Hasher(), access_tokens, clock, InMemoryLoginThrottle()
+        hasher, access_tokens, clock, InMemoryLoginThrottle()
     )
+    application.state.staff_service = staff_service_factory(hasher, clock)
     application.state.audit_service = audit_service_factory(clock)
     application.state.settings_service = settings_service_factory(clock)
     application.state.flags_service = flags_service_factory(clock)
@@ -86,6 +90,7 @@ def create_app(
     application.include_router(audit_router)
     application.include_router(settings_router)
     application.include_router(admin_flags_router)
+    application.include_router(staff_router)
     application.include_router(flags_router)
     return application
 

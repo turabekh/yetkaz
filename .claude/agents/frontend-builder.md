@@ -26,6 +26,7 @@ You build the frontend part of one feature for Yetkaz. You are given the feature
 - Customer and picker screens: one-thumb layout, primary action at the bottom, touch targets at least 48 px, loading and empty and error states for every list.
 - Status is never colour alone: pair it with an icon or word.
 - An acceptance line about something visible on a page needs a test that mounts that page and asserts the visible result. It must fail if the element is removed. Store or client tests alone do not count.
+- Test the visible state after a FAILED request (store signed-out or rolled back, checkbox/toggle reset to the server value), not only success.
 - Copy, font sizes, tones and states come verbatim from DESIGN.md. Re-read the section for every component you touch; do not invent tone names or sizes.
 - No string building in templates or components (no `": "`, `" · "`, `"v" + x`). Punctuation and format live in i18n interpolation.
 - Touch event order is pointerdown, pointerup, pointerleave, click. Test long-press and cancel with that sequence.

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AdminPageHeader from '../AdminPageHeader.vue'
 import AppButton from '../../base/AppButton.vue'
 import AppCard from '../../base/AppCard.vue'
 import QtyStepper from '../../base/QtyStepper.vue'
@@ -27,7 +28,7 @@ function record(event: string) {
 
 <template>
   <q-page class="gallery">
-    <h1 class="gallery__title">{{ t('gallery.title') }}</h1>
+    <AdminPageHeader :title="t('gallery.title')" />
     <p class="gallery__event" role="status">{{ t('gallery.lastEvent', { event: lastEvent || t('gallery.none') }) }}</p>
 
     <AppCard :title="t('gallery.buttons')" data-test="gallery-buttons">
@@ -106,7 +107,6 @@ function record(event: string) {
 
 <style scoped>
 .gallery { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); max-width: 960px; }
-.gallery__title { margin: 0; font-size: var(--text-2xl); line-height: 32px; font-weight: 700; }
 .gallery__event { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
 .gallery__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .gallery__row--baseline { align-items: baseline; }

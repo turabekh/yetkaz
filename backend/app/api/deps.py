@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.accounts.errors import ForbiddenRole, NotSignedIn
 from app.core.accounts.service import AuthService
+from app.core.accounts.staff import StaffService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
 from app.core.errors import DomainError
@@ -99,3 +100,10 @@ def get_flags_service(request: Request, session: DbSession, context: AuditCtx) -
 
 
 Flags = Annotated[FlagsService, Depends(get_flags_service)]
+
+
+def get_staff_service(request: Request, session: DbSession, context: AuditCtx) -> StaffService:
+    return request.app.state.staff_service(session, context)
+
+
+Staff = Annotated[StaffService, Depends(get_staff_service)]

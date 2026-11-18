@@ -68,7 +68,10 @@ export default {
       not_an_option: 'Roʻyxatdagi variantlardan birini tanlang',
       secret_read_only: 'Maxfiy kalitlar faqat serverda oʻrnatiladi',
       env_only: 'Bu qiymat server muhitidan olinadi',
-      unknown_key: 'Bu sozlama endi mavjud emas'
+      unknown_key: 'Bu sozlama endi mavjud emas',
+      too_short: 'Juda qisqa',
+      required: 'Majburiy',
+      taken: 'Band'
     },
     settings: {
       invalid_type: 'Bu sozlama uchun qiymat turi notoʻgʻri.',
@@ -78,9 +81,52 @@ export default {
       env_only: 'Bu qiymat server muhitidan olinadi, uni bu yerda oʻzgartirib boʻlmaydi.',
       unknown_key: 'Bu sozlama endi mavjud emas. Sahifani yangilang.'
     },
-    flags: { unknown_key: 'Bu flag endi mavjud emas. Sahifani yangilang.' }
+    flags: { unknown_key: 'Bu flag endi mavjud emas. Sahifani yangilang.' },
+    staff: {
+      username_taken: 'Bu login band. Boshqasini tanlang.',
+      forbidden_target: 'Egalarni faqat ega oʻzgartira oladi va ega rolini faqat ega bera oladi.',
+      last_owner: 'Doʻkonda kamida bitta faol ega qolishi kerak.',
+      self_change: 'Oʻzingizni oʻchira olmaysiz va oʻz ega yoki admin rolingizni olib tashlay olmaysiz.',
+      no_roles: 'Kamida bitta rol tanlang.',
+      invalid_username: '3–32 ta belgi: a–z harflar, raqamlar, nuqta, chiziq yoki pastki chiziq.',
+      not_found: 'Bu xodim endi mavjud emas. Sahifani yangilang.'
+    }
   },
-  adminNav: { label: 'Admin menyusi', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari' },
+  staffAdmin: {
+    title: 'Xodimlar',
+    add: 'Xodim qoʻshish',
+    username: 'Login',
+    password: 'Parol',
+    newPassword: 'Yangi parol',
+    passwordHint: 'Kamida 12 ta belgi',
+    roles: 'Rollar',
+    locale: 'Til',
+    status: 'Holati',
+    lastChange: 'Oxirgi oʻzgarish',
+    actions: 'Amallar',
+    active: 'Faol',
+    inactive: 'Faol emas',
+    you: 'siz',
+    role: { owner: 'Ega', admin: 'Admin', operator: 'Operator', picker: 'Teruvchi', courier: 'Kuryer', cashier: 'Kassir' },
+    localeName: { uz: 'Oʻzbekcha', ru: 'Русский' },
+    editRoles: 'Rollarni oʻzgartirish',
+    resetPassword: 'Parolni yangilash',
+    deactivate: 'Oʻchirish',
+    activate: 'Yoqish',
+    createTitle: 'Yangi xodim',
+    rolesTitle: '{name} rollari',
+    passwordTitle: '{name} uchun yangi parol',
+    confirmDeactivate: '{name} oʻchirilsinmi? U qayta kira olmaydi, joriy seanslari esa 15 daqiqa ichida tugaydi.',
+    confirmActivate: '{name} yoqilsinmi? U yana tizimga kira oladi.',
+    confirm: 'Tasdiqlash',
+    create: 'Yaratish',
+    save: 'Saqlash',
+    cancel: 'Bekor qilish',
+    saved: 'Saqlandi',
+    empty: 'Hozircha xodim yoʻq. Birinchisini qoʻshing.',
+    retry: 'Qayta urinish'
+  },
+  adminNav: { label: 'Admin menyusi', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari', staff: 'Xodimlar' },
   flags: {
     title: 'Funksiya flaglari',
     intro: 'Doʻkon uchun funksiyalarni yoqing yoki oʻchiring.',

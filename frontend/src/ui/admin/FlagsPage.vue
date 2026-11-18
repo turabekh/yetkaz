@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AdminPageHeader from './AdminPageHeader.vue'
 import { translateErrorCode } from '../../core/i18n/errors'
 import { useAdminFlagsStore } from '../../core/stores/adminFlags'
 import AppButton from '../base/AppButton.vue'
@@ -19,8 +20,7 @@ onMounted(() => {
 
 <template>
   <q-page class="flags-page">
-    <h1 class="flags-page__title">{{ t('flags.title') }}</h1>
-    <p class="flags-page__intro">{{ t('flags.intro') }}</p>
+    <AdminPageHeader :title="t('flags.title')" :intro="t('flags.intro')" />
 
     <div v-if="flags.state === 'loading' || flags.state === 'idle'" class="flags-page__status" data-test="flags-loading">
       <q-spinner size="24px" />
@@ -49,8 +49,6 @@ onMounted(() => {
 
 <style scoped>
 .flags-page { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
-.flags-page__title { font-size: var(--text-2xl); line-height: 1.2; margin: 0; }
-.flags-page__intro { margin: 0; color: var(--ink-2); font-size: var(--text-sm); }
 .flags-page__status, .flags-page__error { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
 .flags-page__status { color: var(--ink-2); }
 .flags-page__error { color: var(--danger); flex-wrap: wrap; }

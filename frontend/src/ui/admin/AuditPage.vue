@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AdminPageHeader from './AdminPageHeader.vue'
 import type { AuditEntry, AuditFilters } from '../../core/api/types'
 import { auditSummary, formatAuditTime } from '../../core/domain/audit'
 import { translateErrorCode } from '../../core/i18n/errors'
@@ -55,7 +56,7 @@ onMounted(() => {
 
 <template>
   <q-page class="audit-page">
-    <h1 class="audit-page__title">{{ t('audit.title') }}</h1>
+    <AdminPageHeader :title="t('audit.title')" />
 
     <form class="audit-filters" :aria-label="t('audit.filters')" data-test="audit-filters" @submit.prevent="apply">
       <label class="audit-filters__field">
@@ -134,7 +135,6 @@ onMounted(() => {
 
 <style scoped>
 .audit-page { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
-.audit-page__title { font-size: var(--text-2xl); line-height: 1.2; margin: 0; }
 .audit-filters {
   display: flex;
   flex-wrap: wrap;

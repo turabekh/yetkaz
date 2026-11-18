@@ -3,6 +3,7 @@ from typing import Any
 
 from app.core.accounts.ports import AccessTokens, LoginThrottle, PasswordHasher
 from app.core.accounts.service import AuthService
+from app.core.accounts.staff import StaffService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
@@ -67,6 +68,21 @@ def flags_service_factory(clock: Clock) -> Callable[..., FlagsService]:
     def build(session: Any, context: AuditContext | None = None) -> FlagsService:
         return FlagsService(
             SqlFlagRepo(session), SqlStoreRepo(session), clock, audit(session, context)
+        )
+
+    return build
+
+
+def staff_service_factory(hasher: PasswordHasher, clock: Clock) -> Callable[..., StaffService]:
+    audit = audit_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> StaffService:
+        return StaffService(
+            users=SqlUserRepo(session),
+            refresh_tokens=SqlRefreshTokenRepo(session),
+            hasher=hasher,
+            audit=audit(session, context),
+            clock=clock,
         )
 
     return build

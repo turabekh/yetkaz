@@ -127,3 +127,27 @@ export interface AdminFlag {
 export interface AdminFlagList {
   items: AdminFlag[]
 }
+
+export const staffLocales = ['uz', 'ru'] as const
+export type StaffLocale = (typeof staffLocales)[number]
+
+export interface StaffMember {
+  id: string
+  username: string
+  roles: Role[]
+  active: boolean
+  locale: StaffLocale
+  created_at: string
+  updated_at: string
+}
+
+export interface StaffList {
+  items: StaffMember[]
+}
+
+export interface StaffCreateInput {
+  username: string
+  password: string
+  roles: Role[]
+  locale: StaffLocale
+}

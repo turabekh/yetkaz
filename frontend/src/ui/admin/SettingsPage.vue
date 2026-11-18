@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AdminPageHeader from './AdminPageHeader.vue'
 import { hasMessage } from '../../core/i18n/keys'
 import en from '../../core/i18n/en'
 import { translateErrorCode } from '../../core/i18n/errors'
@@ -30,7 +31,7 @@ onMounted(() => {
 
 <template>
   <q-page class="settings-page">
-    <h1 class="settings-page__title">{{ t('settings.title') }}</h1>
+    <AdminPageHeader :title="t('settings.title')" />
 
     <label class="settings-page__search">
       <span class="settings-page__search-label">{{ t('settings.search') }}</span>
@@ -83,7 +84,6 @@ onMounted(() => {
 
 <style scoped>
 .settings-page { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
-.settings-page__title { font-size: var(--text-2xl); line-height: 1.2; margin: 0; }
 .settings-page__search { display: flex; flex-direction: column; gap: var(--space-1); max-width: 480px; }
 .settings-page__search-label { font-size: var(--text-xs); color: var(--ink-2); }
 .settings-page__search input {

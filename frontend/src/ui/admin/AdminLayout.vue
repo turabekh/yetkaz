@@ -71,7 +71,7 @@ const navItems = computed(() => visibleNav(session.roles))
 .admin-nav__item:hover { background: var(--surface-2); }
 .admin-nav__item--active { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
 .admin-shell__content { flex: 1 1 auto; min-width: 0; }
-@media (max-width: 599px) {
+@media (max-width: 600px) {
   .admin-shell { flex-direction: column; }
   .admin-nav {
     flex: 0 0 auto;

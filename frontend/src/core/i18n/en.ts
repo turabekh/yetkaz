@@ -70,7 +70,10 @@ const en: Messages = {
       not_an_option: 'Choose one of the listed options',
       secret_read_only: 'Secrets are set on the server only',
       env_only: 'This value comes from the server environment',
-      unknown_key: 'This setting no longer exists'
+      unknown_key: 'This setting no longer exists',
+      too_short: 'Too short',
+      required: 'Required',
+      taken: 'Already taken'
     },
     settings: {
       invalid_type: 'Wrong kind of value for this setting.',
@@ -80,9 +83,52 @@ const en: Messages = {
       env_only: 'This value comes from the server environment and cannot be changed here.',
       unknown_key: 'This setting no longer exists. Reload the page.'
     },
-    flags: { unknown_key: 'This flag no longer exists. Reload the page.' }
+    flags: { unknown_key: 'This flag no longer exists. Reload the page.' },
+    staff: {
+      username_taken: 'This username is already taken. Choose another.',
+      forbidden_target: 'Only an owner can change owners or give the owner role.',
+      last_owner: 'The store must keep at least one active owner.',
+      self_change: 'You cannot deactivate yourself or remove your own owner or admin role.',
+      no_roles: 'Choose at least one role.',
+      invalid_username: 'Use 3–32 letters a–z, digits, dot, dash or underscore.',
+      not_found: 'This staff member no longer exists. Reload the page.'
+    }
   },
-  adminNav: { label: 'Admin menu', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags' },
+  staffAdmin: {
+    title: 'Staff',
+    add: 'Add staff',
+    username: 'Username',
+    password: 'Password',
+    newPassword: 'New password',
+    passwordHint: 'At least 12 characters',
+    roles: 'Roles',
+    locale: 'Language',
+    status: 'Status',
+    lastChange: 'Last change',
+    actions: 'Actions',
+    active: 'Active',
+    inactive: 'Inactive',
+    you: 'you',
+    role: { owner: 'Owner', admin: 'Admin', operator: 'Operator', picker: 'Picker', courier: 'Courier', cashier: 'Cashier' },
+    localeName: { uz: 'Oʻzbekcha', ru: 'Русский' },
+    editRoles: 'Edit roles',
+    resetPassword: 'Reset password',
+    deactivate: 'Deactivate',
+    activate: 'Activate',
+    createTitle: 'New staff member',
+    rolesTitle: 'Roles for {name}',
+    passwordTitle: 'New password for {name}',
+    confirmDeactivate: 'Deactivate {name}? They cannot sign in again, and their current sessions end within 15 minutes.',
+    confirmActivate: 'Activate {name}? They will be able to sign in again.',
+    confirm: 'Confirm',
+    create: 'Create',
+    save: 'Save',
+    cancel: 'Cancel',
+    saved: 'Saved',
+    empty: 'No staff yet. Add the first one.',
+    retry: 'Try again'
+  },
+  adminNav: { label: 'Admin menu', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags', staff: 'Staff' },
   flags: {
     title: 'Feature flags',
     intro: 'Turn features on or off for the whole store.',

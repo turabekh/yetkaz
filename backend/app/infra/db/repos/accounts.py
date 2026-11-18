@@ -1,9 +1,11 @@
 from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import any_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.accounts.entities import RefreshToken, Role, Store, User
+from app.core.accounts.errors import UsernameTaken
 from app.infra.db.models import RefreshTokenRow, StoreRow, UserRow
 
 
@@ -16,6 +18,8 @@ def user_from_row(row: UserRow) -> User:
         roles=tuple(Role(role) for role in row.roles),
         active=row.active,
         locale=row.locale,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
     )
 
 
@@ -58,18 +62,62 @@ class SqlUserRepo:
         return user_from_row(row) if row else None
 
     async def add(self, user: User) -> None:
-        self.session.add(
-            UserRow(
-                id=user.id,
-                store_id=user.store_id,
-                username=user.username,
-                password_hash=user.password_hash,
-                roles=[str(role) for role in user.roles],
-                active=user.active,
-                locale=user.locale,
-            )
+        row = UserRow(
+            id=user.id,
+            store_id=user.store_id,
+            username=user.username,
+            password_hash=user.password_hash,
+            roles=[str(role) for role in user.roles],
+            active=user.active,
+            locale=user.locale,
         )
-        await self.session.flush()
+        if user.created_at is not None:
+            row.created_at = user.created_at
+        if user.updated_at is not None:
+            row.updated_at = user.updated_at
+        self.session.add(row)
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            if "uq_users_store_id_username" in str(exc.orig):
+                raise UsernameTaken() from exc
+            raise
+
+    async def active_owner_ids(self, store_id: str, lock: bool = False) -> list[str]:
+        query = (
+            select(UserRow.id)
+            .where(
+                UserRow.store_id == store_id,
+                UserRow.active.is_(True),
+                str(Role.OWNER) == any_(UserRow.roles),
+            )
+            .order_by(UserRow.id)
+        )
+        if lock:
+            query = query.with_for_update()
+        return list(await self.session.scalars(query))
+
+    async def list(self, store_id: str) -> list[User]:
+        rows = await self.session.scalars(
+            select(UserRow).where(UserRow.store_id == store_id).order_by(UserRow.username)
+        )
+        return [user_from_row(row) for row in rows]
+
+    async def update(self, user: User) -> None:
+        values = {
+            "password_hash": user.password_hash,
+            "roles": [str(role) for role in user.roles],
+            "active": user.active,
+            "locale": user.locale,
+        }
+        if user.updated_at is not None:
+            values["updated_at"] = user.updated_at
+        await self.session.execute(
+            update(UserRow)
+            .where(UserRow.id == user.id, UserRow.store_id == user.store_id)
+            .values(**values)
+            .execution_options(synchronize_session="fetch")
+        )
 
 
 class SqlRefreshTokenRepo:

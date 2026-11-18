@@ -8,7 +8,11 @@ import type {
   Me,
   PublicFlags,
   Setting,
-  SettingsList
+  SettingsList,
+  StaffCreateInput,
+  StaffList,
+  StaffMember,
+  Role
 } from './types'
 import { ApiError, apiErrorFromResponse, networkError } from './errors'
 
@@ -110,6 +114,18 @@ export function createApiClient(
         headers: { 'Content-Type': 'application/json' }
       }),
     resetFlag: (key: string) => request<AdminFlag>(`/admin/flags/${encodeURIComponent(key)}`, { method: 'DELETE' }),
+    listStaff: () => request<StaffList>('/admin/staff'),
+    createStaff: (input: StaffCreateInput) => postJson<StaffMember>('/admin/staff', input),
+    setStaffRoles: (id: string, roles: Role[]) =>
+      request<StaffMember>(`/admin/staff/${encodeURIComponent(id)}/roles`, {
+        method: 'PUT',
+        body: JSON.stringify({ roles }),
+        headers: { 'Content-Type': 'application/json' }
+      }),
+    resetStaffPassword: (id: string, password: string) =>
+      postJson<StaffMember>(`/admin/staff/${encodeURIComponent(id)}/password`, { password }),
+    setStaffActive: (id: string, active: boolean) =>
+      postJson<StaffMember>(`/admin/staff/${encodeURIComponent(id)}/${active ? 'activate' : 'deactivate'}`, {}),
     setOnSessionLost: (handler: (() => void) | undefined) => {
       onSessionLost = handler
     }

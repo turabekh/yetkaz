@@ -1,7 +1,9 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.core.accounts.entities import Role
 
 
 class AuditEntryOut(BaseModel):
@@ -88,3 +90,32 @@ class FlagIn(BaseModel):
 
 class PublicFlagsOut(BaseModel):
     flags: dict[str, bool]
+
+
+class StaffOut(BaseModel):
+    id: str
+    username: str
+    roles: list[Role]
+    active: bool
+    locale: str
+    created_at: datetime | None
+    updated_at: datetime | None
+
+
+class StaffListOut(BaseModel):
+    items: list[StaffOut]
+
+
+class StaffCreateIn(BaseModel):
+    username: str = Field(max_length=64)
+    password: str = Field(max_length=256)
+    roles: list[Role] = Field(max_length=len(Role))
+    locale: Literal["uz", "ru"] = "uz"
+
+
+class StaffRolesIn(BaseModel):
+    roles: list[Role] = Field(max_length=len(Role))
+
+
+class StaffPasswordIn(BaseModel):
+    password: str = Field(max_length=256)
