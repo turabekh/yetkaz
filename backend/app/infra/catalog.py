@@ -1,8 +1,10 @@
 from collections.abc import Callable
 from typing import Any
 
+from app.core.accounts.ports import LoginThrottle
 from app.core.audit.entities import AuditContext
 from app.core.catalog.categories import CategoryService
+from app.core.catalog.customer_search import CustomerSearch
 from app.core.catalog.photos import PhotoService
 from app.core.catalog.ports import ImageProcessor
 from app.core.catalog.product_import import ProductImportService
@@ -21,7 +23,7 @@ from app.infra.db.repos.catalog import (
     SqlProductPhotoRepo,
     SqlProductRepo,
 )
-from app.infra.db.repos.storefront import SqlStorefrontRepo
+from app.infra.db.repos.storefront import SqlSearchRepo, SqlStorefrontRepo
 from app.infra.inventory import inventory_service_factory
 from app.infra.storage.local import LocalFileStorage
 
@@ -105,6 +107,22 @@ def storefront_service_factory(clock: Clock) -> Callable[..., StorefrontService]
             shelves=SqlStorefrontRepo(session),
             inventory=inventory(session, context),
             settings=settings(session, context),
+        )
+
+    return build
+
+
+def customer_search_factory(clock: Clock, throttle: LoginThrottle) -> Callable[..., CustomerSearch]:
+    storefront = storefront_service_factory(clock)
+    settings = settings_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> CustomerSearch:
+        return CustomerSearch(
+            storefront=storefront(session, context),
+            repo=SqlSearchRepo(session),
+            settings=settings(session, context),
+            throttle=throttle,
+            clock=clock,
         )
 
     return build

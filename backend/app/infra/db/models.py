@@ -6,6 +6,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Computed,
     Date,
     DateTime,
     ForeignKey,
@@ -22,7 +23,10 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.catalog.search import UZ_APOSTROPHE
 from app.infra.db.base import Base, IdMixin, StoreScopedMixin, TimestampMixin
+
+SEARCH_PLAIN_SQL = f"replace(search_text, '{UZ_APOSTROPHE}', '')"
 
 
 class StoreRow(IdMixin, TimestampMixin, Base):
@@ -191,6 +195,12 @@ class ProductRow(IdMixin, StoreScopedMixin, Base):
             postgresql_using="gin",
             postgresql_ops={"search_text": "gin_trgm_ops"},
         ),
+        Index(
+            "ix_products_search_plain_trgm",
+            "search_plain",
+            postgresql_using="gin",
+            postgresql_ops={"search_plain": "gin_trgm_ops"},
+        ),
         Index("ix_products_store_id_active", "store_id", "active"),
     )
 
@@ -212,6 +222,9 @@ class ProductRow(IdMixin, StoreScopedMixin, Base):
     low_stock_threshold: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     search_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    search_plain: Mapped[str | None] = mapped_column(
+        Text, Computed(SEARCH_PLAIN_SQL, persisted=True)
+    )
 
 
 class ProductAliasRow(IdMixin, StoreScopedMixin, Base):

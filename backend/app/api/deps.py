@@ -18,6 +18,7 @@ from app.core.accounts.telegram_link import TelegramLinkService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
 from app.core.catalog.categories import CategoryService
+from app.core.catalog.customer_search import CustomerSearch
 from app.core.catalog.photos import PhotoService
 from app.core.catalog.product_import import ProductImportService
 from app.core.catalog.products import ProductService
@@ -296,3 +297,10 @@ def get_storefront_service(
 
 
 Storefront = Annotated[StorefrontService, Depends(get_storefront_service)]
+
+
+def get_customer_search(request: Request, session: DbSession, context: AuditCtx) -> CustomerSearch:
+    return request.app.state.customer_search(session, context)
+
+
+Search = Annotated[CustomerSearch, Depends(get_customer_search)]

@@ -79,6 +79,28 @@ ENTRIES = (
         default=True,
     ),
     SettingDef(
+        "catalog.search_min_similarity",
+        T.DECIMAL,
+        "inventory",
+        "Search typo tolerance",
+        "Minimum trigram word similarity (0 to 1) for a customer search to match a product"
+        " name or alias that does not contain the typed word. Lower finds more typos.",
+        default=Decimal("0.3"),
+        min=Decimal("0.05"),
+        max=Decimal("1"),
+    ),
+    SettingDef(
+        "catalog.search_max_per_minute",
+        T.INT,
+        "inventory",
+        "Customer searches per minute per IP",
+        "Searches allowed from one IP address per minute before the catalog search answers"
+        " with too many searches.",
+        default=120,
+        min=1,
+        max=10000,
+    ),
+    SettingDef(
         "alerts.daily_time",
         T.ENUM,
         "inventory",

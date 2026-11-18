@@ -49,6 +49,7 @@ from app.infra.auth.tokens import JwtAccessTokens, JwtImpersonationTokens
 from app.infra.catalog import (
     build_file_storage,
     category_service_factory,
+    customer_search_factory,
     photo_service_factory,
     product_import_service_factory,
     product_service_factory,
@@ -135,6 +136,7 @@ def create_app(
     application.state.category_service = category_service_factory(clock)
     application.state.product_service = product_service_factory(clock)
     application.state.storefront_service = storefront_service_factory(clock)
+    application.state.customer_search = customer_search_factory(clock, InMemoryLoginThrottle())
     application.state.inventory_service = inventory_service_factory(clock)
     application.state.receiving_service = receiving_service_factory(clock)
     application.state.stock_adjustment_service = stock_adjustment_service_factory(clock)

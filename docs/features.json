@@ -720,7 +720,9 @@
         "Trigram search over names and aliases in uz and ru, tolerant of typos and missing apostrophes",
         "Results in under 300 ms on the seed catalog; recent searches kept on the device"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T17:47:24Z",
+      "finished_at": "2026-11-18T18:12:23Z"
     },
     {
       "id": "F-206",

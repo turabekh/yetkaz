@@ -54,6 +54,11 @@ export interface ProductDetail extends ProductCardData {
   breadcrumbs: Crumb[]
 }
 
+export interface SearchResult {
+  items: ProductCardData[]
+  query: string
+}
+
 export function catalogApi(client: ApiClient = api) {
   const base = '/catalog'
   return {
@@ -64,7 +69,8 @@ export function catalogApi(client: ApiClient = api) {
       if (cursor) query.set('cursor', cursor)
       return client.request<ProductPage>(`${base}/categories/${encodeURIComponent(id)}/products?${query.toString()}`)
     },
-    product: (id: string) => client.request<{ product: ProductDetail }>(`${base}/products/${encodeURIComponent(id)}`)
+    product: (id: string) => client.request<{ product: ProductDetail }>(`${base}/products/${encodeURIComponent(id)}`),
+    search: (q: string, limit = 20) => client.request<SearchResult>(`${base}/search?${new URLSearchParams({ q, limit: String(limit) }).toString()}`)
   }
 }
 

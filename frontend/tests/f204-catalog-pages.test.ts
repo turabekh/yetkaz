@@ -139,14 +139,14 @@ describe('customer home', () => {
     expect(wrapper.findAll('[data-test="category-tile"]').map((tile) => tile.text())).toEqual(['Овощи', 'Хлеб'])
   })
 
-  it('sends the search to /search?q= and shows the placeholder', async () => {
+  it('sends the search to /search?q= and opens the search page with the query', async () => {
     stubFetch(catalogRoutes)
     const { wrapper, router } = await mountAt('/')
     await wrapper.get('[data-test="search-input"]').setValue(' sut ')
     await wrapper.get('[data-test="search-form"]').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/search?q=sut')
-    expect(wrapper.get('[data-test="search-soon"]').text()).toContain('«sut»')
+    expect((wrapper.get('[data-test="search-page-input"]').element as HTMLInputElement).value).toBe('sut')
   })
 
   it('shows an error with retry when home fails, then recovers', async () => {

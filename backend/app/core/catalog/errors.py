@@ -1,4 +1,4 @@
-from app.core.errors import Conflict, NotFound, ValidationFailed
+from app.core.errors import Conflict, DomainError, NotFound, ValidationFailed
 
 
 class CategoryNotFound(NotFound):
@@ -177,3 +177,14 @@ class CatalogProductNotFound(NotFound):
 class CatalogCursorInvalid(ValidationFailed):
     code = "catalog.cursor_invalid"
     default_message = "The page cursor is invalid."
+
+
+class CatalogTooManySearches(DomainError):
+    code = "catalog.too_many_searches"
+    status = 429
+    default_message = "Too many searches. Try again in a minute."
+
+
+class CatalogSearchQueryTooLong(ValidationFailed):
+    code = "catalog.search_query_too_long"
+    default_message = "The search text is too long."

@@ -1,10 +1,11 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel
 
-from app.api.deps import Storefront
+from app.api.deps import Search, Storefront
+from app.core.catalog.customer_search import SEARCH_DEFAULT_LIMIT, SEARCH_MAX_LIMIT
 from app.core.catalog.entities import Category, PhotoSize, ProductPhoto
 from app.core.catalog.photos import photo_url
 from app.core.catalog.storefront import (
@@ -88,6 +89,11 @@ class ShelfOut(BaseModel):
 
 class ProductPageOut(BaseModel):
     product: ProductDetailOut
+
+
+class SearchOut(BaseModel):
+    items: list[ProductCardOut]
+    query: str
 
 
 def photo_out(photo: ProductPhoto) -> PhotoOut:
@@ -180,3 +186,18 @@ async def product(product_id: UUID, storefront: Storefront, response: Response) 
             breadcrumbs=[crumb_out(c) for c in page.breadcrumbs],
         )
     )
+
+
+@router.get("/search", response_model=SearchOut)
+async def search(
+    search: Search,
+    request: Request,
+    response: Response,
+    q: Annotated[str, Query(max_length=200)] = "",
+    limit: Annotated[int, Query(ge=1, le=SEARCH_MAX_LIMIT)] = SEARCH_DEFAULT_LIMIT,
+) -> SearchOut:
+    ip = request.client.host if request.client else None
+    found = await search.search(q, limit, ip)
+    response.headers["Cache-Control"] = CACHE_CONTROL
+    items = [ProductCardOut(**card_fields(c)) for c in found.items]
+    return SearchOut(items=items, query=found.query)
