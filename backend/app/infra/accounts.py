@@ -1,7 +1,13 @@
 from collections.abc import Callable
 from typing import Any
 
-from app.core.accounts.ports import AccessTokens, LoginThrottle, PasswordHasher
+from app.core.accounts.impersonation import ImpersonationService
+from app.core.accounts.ports import (
+    AccessTokens,
+    ImpersonationTokens,
+    LoginThrottle,
+    PasswordHasher,
+)
 from app.core.accounts.service import AuthService
 from app.core.accounts.staff import StaffService
 from app.core.audit.entities import AuditContext
@@ -82,6 +88,24 @@ def staff_service_factory(hasher: PasswordHasher, clock: Clock) -> Callable[...,
             refresh_tokens=SqlRefreshTokenRepo(session),
             hasher=hasher,
             audit=audit(session, context),
+            clock=clock,
+        )
+
+    return build
+
+
+def impersonation_service_factory(
+    tokens: ImpersonationTokens, clock: Clock, environment: EnvironmentSource | None = None
+) -> Callable[..., ImpersonationService]:
+    audit = audit_service_factory(clock)
+    settings = settings_service_factory(clock, environment)
+
+    def build(session: Any, context: AuditContext | None = None) -> ImpersonationService:
+        return ImpersonationService(
+            users=SqlUserRepo(session),
+            tokens=tokens,
+            audit=audit(session, context),
+            settings=settings(session, context),
             clock=clock,
         )
 

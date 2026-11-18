@@ -10,7 +10,7 @@ from app.api.admin.schemas import (
     StaffPasswordIn,
     StaffRolesIn,
 )
-from app.api.deps import Staff, require_roles
+from app.api.deps import NotImpersonating, Staff, require_roles
 from app.core.accounts.entities import ADMIN_ROLES, AccessClaims, User
 
 router = APIRouter(prefix="/api/admin/staff", tags=["admin"])
@@ -52,7 +52,7 @@ async def set_staff_roles(
     return staff_out(user)
 
 
-@router.post("/{user_id}/password", response_model=StaffOut)
+@router.post("/{user_id}/password", response_model=StaffOut, dependencies=[NotImpersonating])
 async def reset_staff_password(
     user_id: UUID, body: StaffPasswordIn, claims: AdminClaims, staff: Staff
 ) -> StaffOut:

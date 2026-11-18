@@ -1,7 +1,14 @@
 from datetime import datetime
 from typing import Protocol
 
-from app.core.accounts.entities import AccessClaims, RefreshToken, Store, ThrottleLimits, User
+from app.core.accounts.entities import (
+    AccessClaims,
+    ImpersonationClaims,
+    RefreshToken,
+    Store,
+    ThrottleLimits,
+    User,
+)
 
 
 class PasswordHasher(Protocol):
@@ -14,6 +21,12 @@ class AccessTokens(Protocol):
     def issue(self, user: User, expires_at: datetime) -> str: ...
 
     def decode(self, token: str, now: datetime) -> AccessClaims: ...
+
+
+class ImpersonationTokens(Protocol):
+    def issue(self, actor_id: str, target_id: str, store_id: str, expires_at: datetime) -> str: ...
+
+    def decode(self, token: str, now: datetime) -> ImpersonationClaims: ...
 
 
 class StoreRepo(Protocol):

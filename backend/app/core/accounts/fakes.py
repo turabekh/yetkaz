@@ -1,7 +1,14 @@
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from app.core.accounts.entities import AccessClaims, RefreshToken, Role, Store, User
+from app.core.accounts.entities import (
+    AccessClaims,
+    ImpersonationClaims,
+    RefreshToken,
+    Role,
+    Store,
+    User,
+)
 from app.core.accounts.errors import SessionExpired
 
 
@@ -99,3 +106,18 @@ class InMemoryRefreshTokenRepo:
         for token in live:
             self.rows[token.id] = replace(token, revoked_at=at)
         return len(live)
+
+
+class FakeImpersonationTokens:
+    def issue(self, actor_id: str, target_id: str, store_id: str, expires_at: datetime) -> str:
+        return f"imp|{actor_id}|{target_id}|{store_id}|{expires_at.timestamp()}"
+
+    def decode(self, token: str, now: datetime) -> ImpersonationClaims:
+        try:
+            kind, actor_id, target_id, store_id, expires = token.split("|")
+            expires_at = datetime.fromtimestamp(float(expires), UTC)
+        except ValueError as exc:
+            raise SessionExpired() from exc
+        if kind != "imp" or expires_at <= now:
+            raise SessionExpired()
+        return ImpersonationClaims(actor_id, target_id, store_id, expires_at)

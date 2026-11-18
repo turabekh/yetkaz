@@ -13,17 +13,20 @@ from app.api.auth.router import router as auth_router
 from app.api.errors import install_error_handlers
 from app.api.flags import router as flags_router
 from app.api.health import router as health_router
+from app.api.impersonation import ImpersonationAuditMiddleware
+from app.api.impersonation import router as impersonation_router
 from app.core.clock import Clock, SystemClock
 from app.infra.accounts import (
     audit_service_factory,
     auth_service_factory,
     flags_service_factory,
+    impersonation_service_factory,
     settings_service_factory,
     staff_service_factory,
 )
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
-from app.infra.auth.tokens import JwtAccessTokens
+from app.infra.auth.tokens import JwtAccessTokens, JwtImpersonationTokens
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.seed import seed_owner_safely
 from app.settings import AppSettings, get_settings
@@ -59,7 +62,8 @@ def create_app(
     settings = settings or get_settings()
     engine = build_engine(database_url or settings.database_url)
     clock = clock or SystemClock()
-    access_tokens = JwtAccessTokens(resolve_secret_key(settings, secret_key))
+    key = resolve_secret_key(settings, secret_key)
+    access_tokens = JwtAccessTokens(key)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -84,6 +88,10 @@ def create_app(
     application.state.audit_service = audit_service_factory(clock)
     application.state.settings_service = settings_service_factory(clock)
     application.state.flags_service = flags_service_factory(clock)
+    application.state.impersonation_service = impersonation_service_factory(
+        JwtImpersonationTokens(key), clock
+    )
+    application.add_middleware(ImpersonationAuditMiddleware)
     install_error_handlers(application)
     application.include_router(health_router)
     application.include_router(auth_router)
@@ -91,6 +99,7 @@ def create_app(
     application.include_router(settings_router)
     application.include_router(admin_flags_router)
     application.include_router(staff_router)
+    application.include_router(impersonation_router)
     application.include_router(flags_router)
     return application
 

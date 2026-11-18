@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '../../core/stores/session'
 import { visibleNav } from '../../core/domain/adminNav'
+import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
 import SignOutButton from '../base/SignOutButton.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
@@ -17,6 +18,7 @@ const navItems = computed(() => visibleNav(session.roles))
 <template>
   <q-layout view="hHh lpR fFf">
     <q-header class="bg-primary text-white">
+      <ImpersonationBanner />
       <q-toolbar>
         <q-toolbar-title data-test="layout-title">{{ title }}</q-toolbar-title>
         <LocaleSwitch />

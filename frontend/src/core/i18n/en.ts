@@ -34,7 +34,23 @@ const en: Messages = {
     forbiddenText: 'Your account has no role for this section. Sign in with another account.',
     goHome: 'Go to home page'
   },
+  impersonation: {
+    banner: 'Viewing as {name}',
+    stop: 'Stop',
+    ended: 'Viewing as another user has ended. You are back in your own account.',
+    dismiss: 'Close'
+  },
   errors: {
+    impersonation: {
+      not_allowed: 'Only an owner or admin can view as another user.',
+      self: 'You cannot view as yourself.',
+      owner_target: 'Only an owner can view as an owner.',
+      inactive_target: 'This user is inactive. Activate them first.',
+      already_active: 'Stop the current view first.',
+      not_active: 'Viewing as another user has already ended.',
+      ended: 'Viewing as another user has ended.',
+      blocked: 'This action is not allowed while viewing as another user.'
+    },
     auth: {
       invalid_credentials: 'Wrong username or password.',
       not_signed_in: 'Sign in to continue.',
@@ -113,6 +129,7 @@ const en: Messages = {
     localeName: { uz: 'Oʻzbekcha', ru: 'Русский' },
     editRoles: 'Edit roles',
     resetPassword: 'Reset password',
+    viewAs: 'View as',
     deactivate: 'Deactivate',
     activate: 'Activate',
     createTitle: 'New staff member',

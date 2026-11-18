@@ -44,6 +44,7 @@ class AccessClaims:
     store_id: str
     roles: frozenset[Role]
     expires_at: datetime
+    impersonator_id: str | None = None
 
     def has_any(self, roles: frozenset[Role]) -> bool:
         return bool(self.roles & roles)
@@ -74,3 +75,18 @@ class ThrottleLimits:
     max_per_username: int
     max_per_ip: int
     window: timedelta
+
+
+@dataclass(frozen=True)
+class ImpersonationClaims:
+    actor_id: str
+    target_id: str
+    store_id: str
+    expires_at: datetime
+
+
+@dataclass(frozen=True)
+class ImpersonationGrant:
+    token: str
+    expires_at: datetime
+    target: User

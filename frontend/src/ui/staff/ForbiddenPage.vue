@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import SignOutButton from '../base/SignOutButton.vue'
+import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
 import { useSessionStore } from '../../core/stores/session'
@@ -18,6 +19,7 @@ const signedInAs = computed(() => (session.me ? t('auth.signedInAs', { username:
 
 <template>
   <div class="forbidden">
+    <ImpersonationBanner />
     <header class="forbidden__header">
       <span class="forbidden__brand">{{ t('app.name') }}</span>
       <LocaleSwitch />

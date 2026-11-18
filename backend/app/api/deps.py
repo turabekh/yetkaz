@@ -4,7 +4,14 @@ from typing import Annotated, Any
 from fastapi import Depends, Request
 
 from app.core.accounts.entities import AccessClaims, Role
-from app.core.accounts.errors import ForbiddenRole, NotSignedIn
+from app.core.accounts.errors import (
+    ForbiddenRole,
+    ImpersonationBlocked,
+    ImpersonationEnded,
+    NotSignedIn,
+    SessionExpired,
+)
+from app.core.accounts.impersonation import ImpersonationService
 from app.core.accounts.service import AuthService
 from app.core.accounts.staff import StaffService
 from app.core.audit.entities import AuditContext
@@ -15,6 +22,23 @@ from app.core.settings.service import SettingsService
 
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
+IMPERSONATION_COOKIE = "impersonation"
+IMPERSONATION_STATE = "impersonation"
+IMPERSONATION_CLEAR_STATE = "impersonation_clear"
+IMPERSONATION_EXEMPT_PATHS = frozenset(
+    {
+        "/api/auth/login",
+        "/api/auth/logout",
+        "/api/auth/refresh",
+        "/api/admin/impersonate/stop",
+        "/api/health",
+        "/api/flags",
+    }
+)
+
+
+def clear_impersonation(request: Request) -> None:
+    request.scope.setdefault("state", {})[IMPERSONATION_CLEAR_STATE] = True
 
 
 async def get_session(request: Request) -> AsyncIterator[Any]:
@@ -26,7 +50,7 @@ async def get_session(request: Request) -> AsyncIterator[Any]:
 DbSession = Annotated[Any, Depends(get_session, scope="function")]
 
 
-def optional_claims(request: Request) -> AccessClaims | None:
+def actor_claims(request: Request) -> AccessClaims | None:
     token = request.cookies.get(ACCESS_COOKIE)
     if not token:
         return None
@@ -36,11 +60,31 @@ def optional_claims(request: Request) -> AccessClaims | None:
         return None
 
 
-def get_audit_context(request: Request) -> AuditContext:
-    claims = optional_claims(request)
+async def optional_claims(request: Request, session: DbSession) -> AccessClaims | None:
+    actor = actor_claims(request)
+    if actor is None:
+        return None
+    if request.url.path in IMPERSONATION_EXEMPT_PATHS:
+        return actor
+    service: ImpersonationService = request.app.state.impersonation_service(session)
+    try:
+        claims = await service.resolve(actor, request.cookies.get(IMPERSONATION_COOKIE))
+    except ImpersonationEnded:
+        clear_impersonation(request)
+        raise
+    if claims.impersonator_id:
+        request.scope.setdefault("state", {})[IMPERSONATION_STATE] = claims
+    return claims
+
+
+OptionalClaims = Annotated[AccessClaims | None, Depends(optional_claims)]
+
+
+def get_audit_context(request: Request, claims: OptionalClaims) -> AuditContext:
     return AuditContext(
         store_id=claims.store_id if claims else None,
         actor_id=claims.user_id if claims else None,
+        impersonator_id=claims.impersonator_id if claims else None,
         ip=request.client.host if request.client else None,
     )
 
@@ -62,14 +106,44 @@ def get_audit_service(request: Request, session: DbSession, context: AuditCtx) -
 Audit = Annotated[AuditService, Depends(get_audit_service)]
 
 
-def get_current_claims(request: Request) -> AccessClaims:
+def get_actor_claims(request: Request) -> AccessClaims:
     token = request.cookies.get(ACCESS_COOKIE)
     if not token:
         raise NotSignedIn()
     return request.app.state.access_tokens.decode(token, request.app.state.clock.now())
 
 
+ActorClaims = Annotated[AccessClaims, Depends(get_actor_claims)]
+
+
+def get_current_claims(request: Request, claims: OptionalClaims) -> AccessClaims:
+    if claims is not None:
+        return claims
+    if not request.cookies.get(ACCESS_COOKIE):
+        raise NotSignedIn()
+    raise SessionExpired()
+
+
 CurrentClaims = Annotated[AccessClaims, Depends(get_current_claims)]
+
+
+# AI-CONTEXT: routes with /password or /payments in the path must use this; a test scans routes.
+def refuse_while_impersonating(claims: CurrentClaims) -> AccessClaims:
+    if claims.impersonator_id:
+        raise ImpersonationBlocked()
+    return claims
+
+
+NotImpersonating = Depends(refuse_while_impersonating)
+
+
+def get_impersonation_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> ImpersonationService:
+    return request.app.state.impersonation_service(session, context)
+
+
+Impersonation = Annotated[ImpersonationService, Depends(get_impersonation_service)]
 
 
 def require_roles(*roles: Role | Iterable[Role]) -> Any:

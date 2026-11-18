@@ -101,7 +101,9 @@ describe('login page', () => {
     await submit(wrapper, 'wrong-password')
 
     expect(wrapper.get('[data-test="login-error"]').text()).toBe(messages.uz.errors.auth.too_many_attempts)
-    expect(fetchFn).toHaveBeenCalledOnce()
+    const urls = fetchFn.mock.calls.map((call) => String((call as unknown[])[0]))
+    expect(urls.filter((url) => url.endsWith('/api/auth/login'))).toHaveLength(1)
+    expect(urls.some((url) => url.endsWith('/api/auth/refresh'))).toBe(false)
     expect(router.currentRoute.value.path).toBe('/login')
   })
 })

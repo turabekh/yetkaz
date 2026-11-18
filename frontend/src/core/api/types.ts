@@ -14,12 +14,18 @@ export interface ApiErrorBody {
 export const roles = ['owner', 'admin', 'operator', 'picker', 'courier', 'cashier'] as const
 export type Role = (typeof roles)[number]
 
+export interface Impersonator {
+  id: string
+  username: string
+}
+
 export interface Me {
   id: string
   store_id: string
   username: string
   roles: string[]
   locale: string
+  impersonator?: Impersonator | null
 }
 
 export interface LoginInput {

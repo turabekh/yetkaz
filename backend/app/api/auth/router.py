@@ -2,8 +2,15 @@ from datetime import datetime
 
 from fastapi import APIRouter, Request, Response, status
 
-from app.api.auth.schemas import LoginIn, MeOut
-from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, Auth, CurrentClaims
+from app.api.auth.schemas import ImpersonatorOut, LoginIn, MeOut
+from app.api.deps import (
+    ACCESS_COOKIE,
+    IMPERSONATION_COOKIE,
+    REFRESH_COOKIE,
+    Auth,
+    CurrentClaims,
+    clear_impersonation,
+)
 from app.core.accounts.entities import Session, User
 
 ACCESS_PATH = "/api"
@@ -12,13 +19,16 @@ REFRESH_PATH = "/api/auth"
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-def me_out(user: User) -> MeOut:
+def me_out(user: User, impersonator: User | None = None) -> MeOut:
     return MeOut(
         id=user.id,
         store_id=user.store_id,
         username=user.username,
         roles=[str(role) for role in user.roles],
         locale=user.locale,
+        impersonator=ImpersonatorOut(id=impersonator.id, username=impersonator.username)
+        if impersonator
+        else None,
     )
 
 
@@ -51,7 +61,12 @@ def set_session_cookies(request: Request, response: Response, session: Session) 
 
 def clear_session_cookies(request: Request, response: Response) -> None:
     secure = request.app.state.secure_cookies
-    for name, path in ((ACCESS_COOKIE, ACCESS_PATH), (REFRESH_COOKIE, REFRESH_PATH)):
+    cookies = (
+        (ACCESS_COOKIE, ACCESS_PATH),
+        (REFRESH_COOKIE, REFRESH_PATH),
+        (IMPERSONATION_COOKIE, ACCESS_PATH),
+    )
+    for name, path in cookies:
         response.delete_cookie(name, path=path, httponly=True, secure=secure, samesite="lax")
 
 
@@ -59,6 +74,7 @@ def clear_session_cookies(request: Request, response: Response) -> None:
 async def login(body: LoginIn, request: Request, response: Response, auth: Auth) -> MeOut:
     ip = request.client.host if request.client else None
     session = await auth.login(body.username, body.password, ip)
+    clear_impersonation(request)
     set_session_cookies(request, response, session)
     return me_out(session.user)
 
@@ -78,4 +94,6 @@ async def logout(request: Request, response: Response, auth: Auth) -> None:
 
 @router.get("/me", response_model=MeOut)
 async def me(claims: CurrentClaims, auth: Auth) -> MeOut:
-    return me_out(await auth.me(claims.user_id))
+    user = await auth.me(claims.user_id)
+    impersonator = await auth.me(claims.impersonator_id) if claims.impersonator_id else None
+    return me_out(user, impersonator)

@@ -22,6 +22,7 @@ export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>
 
 export interface ApiClientOptions {
   onSessionLost?: () => void
+  onImpersonationEnded?: () => void
 }
 
 interface RequestOptions {
@@ -29,6 +30,7 @@ interface RequestOptions {
 }
 
 const sessionExpired = 'auth.session_expired'
+const impersonationEnded = 'impersonation.ended'
 
 export function createApiClient(
   fetchFn: FetchFn = (input, init) => fetch(input, init),
@@ -37,6 +39,7 @@ export function createApiClient(
 ) {
   let refreshing: Promise<boolean> | null = null
   let onSessionLost = options.onSessionLost
+  let onImpersonationEnded = options.onImpersonationEnded
 
   async function send<T>(path: string, init?: RequestInit): Promise<T> {
     let response: Response
@@ -51,7 +54,9 @@ export function createApiClient(
     }
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null)
-      throw apiErrorFromResponse(response.status, body)
+      const error = apiErrorFromResponse(response.status, body)
+      if (error.status === 409 && error.code === impersonationEnded) onImpersonationEnded?.()
+      throw error
     }
     if (response.status === 204) return undefined as T
     return (await response.json()) as T
@@ -126,8 +131,13 @@ export function createApiClient(
       postJson<StaffMember>(`/admin/staff/${encodeURIComponent(id)}/password`, { password }),
     setStaffActive: (id: string, active: boolean) =>
       postJson<StaffMember>(`/admin/staff/${encodeURIComponent(id)}/${active ? 'activate' : 'deactivate'}`, {}),
+    startImpersonation: (id: string) => postJson<StaffMember>(`/admin/impersonate/${encodeURIComponent(id)}`, {}),
+    stopImpersonation: () => request<void>('/admin/impersonate/stop', { method: 'POST' }),
     setOnSessionLost: (handler: (() => void) | undefined) => {
       onSessionLost = handler
+    },
+    setOnImpersonationEnded: (handler: (() => void) | undefined) => {
+      onImpersonationEnded = handler
     }
   }
 }

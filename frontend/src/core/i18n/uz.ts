@@ -32,7 +32,23 @@ export default {
     forbiddenText: 'Hisobingizda bu boʻlim uchun rol yoʻq. Boshqa hisob bilan kiring.',
     goHome: 'Bosh sahifaga'
   },
+  impersonation: {
+    banner: '{name} sifatida koʻrilmoqda',
+    stop: 'Toʻxtatish',
+    ended: 'Boshqa foydalanuvchi sifatida koʻrish tugadi. Endi oʻz hisobingizdasiz.',
+    dismiss: 'Yopish'
+  },
   errors: {
+    impersonation: {
+      not_allowed: 'Boshqa foydalanuvchi sifatida faqat egasi yoki administrator koʻra oladi.',
+      self: 'Oʻzingiz sifatida koʻrib boʻlmaydi.',
+      owner_target: 'Ega sifatida faqat egasi koʻra oladi.',
+      inactive_target: 'Bu xodim oʻchirilgan. Avval uni yoqing.',
+      already_active: 'Avval joriy koʻrishni toʻxtating.',
+      not_active: 'Boshqa foydalanuvchi sifatida koʻrish allaqachon tugagan.',
+      ended: 'Boshqa foydalanuvchi sifatida koʻrish tugadi.',
+      blocked: 'Boshqa foydalanuvchi sifatida koʻrilayotganda bu amal mumkin emas.'
+    },
     auth: {
       invalid_credentials: 'Login yoki parol notoʻgʻri.',
       not_signed_in: 'Davom etish uchun tizimga kiring.',
@@ -111,6 +127,7 @@ export default {
     localeName: { uz: 'Oʻzbekcha', ru: 'Русский' },
     editRoles: 'Rollarni oʻzgartirish',
     resetPassword: 'Parolni yangilash',
+    viewAs: 'Uning nomidan koʻrish',
     deactivate: 'Oʻchirish',
     activate: 'Yoqish',
     createTitle: 'Yangi xodim',

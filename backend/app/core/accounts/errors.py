@@ -93,3 +93,43 @@ class LastOwner(Conflict):
 class SelfChange(Conflict):
     code = "staff.self_change"
     default_message = "You cannot deactivate yourself or remove your own owner or admin role."
+
+
+class ImpersonationNotAllowed(Forbidden):
+    code = "impersonation.not_allowed"
+    default_message = "Only an owner or an admin can view the app as another user."
+
+
+class ImpersonationSelf(Conflict):
+    code = "impersonation.self"
+    default_message = "You cannot view the app as yourself."
+
+
+class ImpersonationOwnerTarget(Forbidden):
+    code = "impersonation.owner_target"
+    default_message = "Only an owner can view the app as an owner."
+
+
+class ImpersonationInactiveTarget(Conflict):
+    code = "impersonation.inactive_target"
+    default_message = "This user is deactivated."
+
+
+class ImpersonationAlreadyActive(Conflict):
+    code = "impersonation.already_active"
+    default_message = "Stop viewing as the current user first."
+
+
+class ImpersonationNotActive(Conflict):
+    code = "impersonation.not_active"
+    default_message = "You are not viewing the app as another user."
+
+
+class ImpersonationEnded(Conflict):
+    code = "impersonation.ended"
+    default_message = "Viewing as another user has ended."
+
+
+class ImpersonationBlocked(Forbidden):
+    code = "impersonation.blocked"
+    default_message = "This action is not allowed while viewing as another user."

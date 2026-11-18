@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../base/AppButton.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
+import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
 import { useSessionStore } from '../../core/stores/session'
 import { landingAfterLogin } from '../../core/auth/access'
@@ -29,6 +30,7 @@ async function submit() {
 
 <template>
   <div class="login">
+    <ImpersonationBanner />
     <header class="login__header">
       <span class="login__brand">{{ t('app.name') }}</span>
       <LocaleSwitch />

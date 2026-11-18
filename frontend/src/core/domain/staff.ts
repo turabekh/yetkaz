@@ -18,3 +18,14 @@ export function canManage(actorRoles: readonly string[] | null, target: StaffMem
 export function orderRoles(selected: readonly Role[]): Role[] {
   return roles.filter((role) => selected.includes(role))
 }
+
+export interface ImpersonationActor {
+  id: string | null
+  roles: readonly string[] | null
+  impersonating: boolean
+}
+
+export function canImpersonate(actor: ImpersonationActor, target: StaffMember): boolean {
+  if (actor.impersonating || !target.active || target.id === actor.id) return false
+  return canManage(actor.roles, target)
+}

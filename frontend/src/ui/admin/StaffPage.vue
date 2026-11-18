@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { staffLocales, type Role, type StaffLocale, type StaffMember } from '../../core/api/types'
 import { formatAuditTime } from '../../core/domain/audit'
-import { assignableRoles, canManage, minPasswordLength } from '../../core/domain/staff'
+import { assignableRoles, canImpersonate, canManage, minPasswordLength } from '../../core/domain/staff'
 import { translateErrorCode, translateFieldErrors } from '../../core/i18n/errors'
 import { useSessionStore } from '../../core/stores/session'
 import { useStaffStore } from '../../core/stores/staff'
@@ -22,6 +23,8 @@ type Panel =
 const { t, locale } = useI18n()
 const staff = useStaffStore()
 const session = useSessionStore()
+const router = useRouter()
+const viewingId = ref<string | null>(null)
 
 const panel = ref<Panel | null>(null)
 const username = ref('')
@@ -35,6 +38,7 @@ let opener: HTMLElement | null = null
 const roleOptions = computed(() => assignableRoles(session.roles))
 const listError = computed(() => (staff.errorCode ? translateErrorCode(t, staff.errorCode) : ''))
 const actionError = computed(() => (staff.actionError ? translateErrorCode(t, staff.actionError.code) : ''))
+const impersonationError = computed(() => (session.impersonationError ? translateErrorCode(t, session.impersonationError) : ''))
 const fieldErrors = computed(() => translateFieldErrors(t, staff.actionError?.fields ?? null))
 
 const columns = computed<DataColumn[]>(() => [
@@ -110,7 +114,19 @@ function isSelf(member: StaffMember): boolean {
   return member.id === session.me?.id
 }
 
+function impersonable(member: StaffMember): boolean {
+  return canImpersonate({ id: session.me?.id ?? null, roles: session.roles, impersonating: session.impersonator !== null }, member)
+}
+
+async function viewAs(member: StaffMember) {
+  viewingId.value = member.id
+  const landing = await session.startImpersonation(member.id)
+  viewingId.value = null
+  if (landing) await router.push(landing)
+}
+
 onMounted(() => {
+  session.clearImpersonationError()
   void staff.load()
 })
 </script>
@@ -193,6 +209,11 @@ onMounted(() => {
       </div>
     </form>
 
+    <p v-if="impersonationError" class="staff-page__error" role="alert" data-test="impersonation-start-error">
+      <q-icon name="o_error" size="20px" />
+      <span>{{ impersonationError }}</span>
+    </p>
+
     <p class="staff-page__live" role="status" aria-live="polite" data-test="staff-live">{{ staff.savedId ? t('staffAdmin.saved') : '' }}</p>
 
     <div v-if="staff.state === 'loading' || staff.state === 'idle'" class="staff-page__status" data-test="staff-loading">
@@ -229,6 +250,16 @@ onMounted(() => {
         <span v-if="manageable(row)" class="staff-page__actions" :data-test="`staff-actions-${row.username}`">
           <AppButton variant="quiet" icon="o_badge" :label="t('staffAdmin.editRoles')" data-test="staff-edit-roles" @click="open({ kind: 'roles', member: row })" />
           <AppButton variant="quiet" icon="o_key" :label="t('staffAdmin.resetPassword')" data-test="staff-reset-password" @click="open({ kind: 'password', member: row })" />
+          <AppButton
+            v-if="impersonable(row)"
+            variant="quiet"
+            icon="o_visibility"
+            :label="t('staffAdmin.viewAs')"
+            :loading="viewingId === row.id"
+            :disabled="session.impersonationPending && viewingId !== row.id"
+            data-test="staff-view-as"
+            @click="viewAs(row)"
+          />
           <AppButton
             v-if="row.active && !isSelf(row)"
             variant="quiet"

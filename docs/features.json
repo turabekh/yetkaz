@@ -264,7 +264,9 @@
         "Owner and admin can start and stop viewing as any user; a banner shows on every page while active",
         "Payment and password endpoints refuse while impersonating; every impersonated request carries both ids in the audit log"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T05:03:19Z",
+      "finished_at": "2026-11-18T05:39:05Z"
     },
     {
       "id": "F-013",

@@ -97,6 +97,16 @@ ENTRIES = (
         min=1,
         max=1440,
     ),
+    SettingDef(
+        "auth.impersonation_ttl_minutes",
+        T.INT,
+        "auth",
+        "View-as session lifetime (minutes)",
+        "How long an owner or admin can view the app as another user before it stops by itself.",
+        default=60,
+        min=5,
+        max=720,
+    ),
     secret(
         "system.secret_key",
         "system",
