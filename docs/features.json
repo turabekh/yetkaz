@@ -57,7 +57,9 @@
         "ruff, pytest and import-linter configured; layer contracts from ARCH 3 pass and a deliberate violation fails",
         "The py container serves the API on 8042 with reload; `make verify` runs the backend steps"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T02:17:00Z",
+      "finished_at": "2026-11-18T02:21:31Z"
     },
     {
       "id": "F-003",

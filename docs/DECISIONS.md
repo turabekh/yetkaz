@@ -53,3 +53,5 @@ Agents use these instead of asking. Each row has the decision, the reason, and w
 | ID | Decision | Added | Feature |
 |---|---|---|---|
 | A-01 | The repo had no commits at kickoff; F-001's commit on dev is the first commit and contains the kit itself. | 2026-11-18 | F-001 |
+| A-02 | Backend version comes from importlib.metadata of package yetkaz-backend; pyproject version is the single source. | 2026-11-18 | F-002 |
+| A-03 | 'Only infra.db imports SQLAlchemy' is approximated by import-linter: core forbids sqlalchemy/fastapi/alembic/asyncpg and api/bot/worker forbid sqlalchemy; other infra adapters are not restricted. | 2026-11-18 | F-002 |
