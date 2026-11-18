@@ -1,0 +1,224 @@
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from typing import Protocol
+
+from app.core.audit.service import AuditService
+from app.core.clock import Clock
+from app.core.ids import new_id
+from app.core.inventory.service import InventoryService
+from app.core.jobs.registry import ORDER_NOTIFY
+from app.core.jobs.service import JobsService
+from app.core.orders.errors import (
+    OrderIllegalTransition,
+    OrderNotFound,
+    OrderTransitionForbidden,
+)
+from app.core.orders.machine import (
+    OVERRIDE_ACTORS,
+    OVERRIDE_EVENT,
+    Actor,
+    allowed_events,
+    apply,
+    clean_reason,
+    valid_reason,
+)
+from app.core.orders.placement import ORDER_REF, Order, OrderEvent, OrderStatus
+from app.core.timezone import STORE_TIME_ZONE
+
+AUDITED = frozenset({Actor.OPERATOR, Actor.ADMIN})
+CUSTOMER_ONLY = frozenset({Actor.CUSTOMER})
+
+
+@dataclass(frozen=True)
+class OrderActor:
+    store_id: str
+    user_id: str | None
+    actors: frozenset[Actor]
+
+
+@dataclass(frozen=True)
+class PersonRef:
+    id: str
+    name: str | None
+    phone: str | None = None
+    roles: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class TimelineEntry:
+    id: str
+    at: datetime
+    from_status: str | None
+    to_status: str
+    event: str
+    actor: PersonRef | None
+    note: str | None
+
+
+@dataclass(frozen=True)
+class OrderSummary:
+    order: Order
+    customer: PersonRef
+    item_count: int
+
+
+@dataclass(frozen=True)
+class OrderDetail:
+    order: Order
+    customer: PersonRef
+    timeline: list[TimelineEntry]
+    allowed_events: list[str]
+
+
+@dataclass(frozen=True)
+class OrderFilters:
+    statuses: tuple[str, ...] = ()
+    placed_from: datetime | None = None
+    placed_to: datetime | None = None
+    q: str | None = None
+    source: str | None = None
+    payment_method: str | None = None
+    payment_status: str | None = None
+
+
+@dataclass(frozen=True)
+class OrderPage:
+    items: list[OrderSummary]
+    next_cursor: str | None
+    counts_by_status: dict[str, int] = field(default_factory=dict)
+
+
+class OrderAdminRepo(Protocol):
+    async def lock(self, store_id: str, order_id: str) -> Order | None: ...
+
+    async def set_status(self, store_id: str, order_id: str, status: str) -> None: ...
+
+    async def add_event(self, event: OrderEvent) -> None: ...
+
+    async def get(self, store_id: str, order_id: str) -> Order | None: ...
+
+    async def person(self, store_id: str, user_id: str) -> PersonRef | None: ...
+
+    async def timeline(self, store_id: str, order_id: str) -> list[TimelineEntry]: ...
+
+    async def search(
+        self, store_id: str, filters: OrderFilters, limit: int, before: str | None
+    ) -> list[OrderSummary]: ...
+
+    async def counts(self, store_id: str, filters: OrderFilters) -> dict[str, int]: ...
+
+
+def tashkent_range(start: date | None, end: date | None) -> tuple[datetime | None, datetime | None]:
+    low = datetime.combine(start, time.min, STORE_TIME_ZONE) if start else None
+    high = datetime.combine(end + timedelta(days=1), time.min, STORE_TIME_ZONE) if end else None
+    return low, high
+
+
+def owns(order: Order, actor: OrderActor) -> bool:
+    return actor.actors != CUSTOMER_ONLY or order.customer_id == actor.user_id
+
+
+@dataclass
+class OrderStatusService:
+    orders: OrderAdminRepo
+    inventory: InventoryService
+    jobs: JobsService
+    audit: AuditService
+    clock: Clock
+
+    async def transition(
+        self, order_id: str, event: str, actor: OrderActor, reason: str | None = None
+    ) -> Order:
+        order = await self.orders.lock(actor.store_id, order_id)
+        if order is None or not owns(order, actor):
+            raise OrderNotFound()
+        source = order.status
+        target = apply(source, event, actor.actors, reason)
+        await self.move(order, target, event, actor, clean_reason(reason))
+        if actor.actors & AUDITED:
+            await self.audit.record(
+                "order.transition",
+                "order",
+                order.id,
+                {"status": source},
+                {"status": target.value, "event": event, "reason": clean_reason(reason)},
+                store_id=actor.store_id,
+            )
+        return order
+
+    async def override(
+        self, order_id: str, target: OrderStatus, reason: str, actor: OrderActor
+    ) -> Order:
+        if not actor.actors & OVERRIDE_ACTORS:
+            raise OrderTransitionForbidden(fields={"event": OVERRIDE_EVENT})
+        note = valid_reason(reason)
+        order = await self.orders.lock(actor.store_id, order_id)
+        if order is None:
+            raise OrderNotFound()
+        source = order.status
+        # AI-CONTEXT: cancel released the reservations; reviving would leave stock unprotected.
+        if source == target.value or source == OrderStatus.CANCELLED.value:
+            raise OrderIllegalTransition(fields={"from": source, "event": OVERRIDE_EVENT})
+        await self.move(order, target, OVERRIDE_EVENT, actor, note)
+        await self.audit.record(
+            "order.override",
+            "order",
+            order.id,
+            {"status": source},
+            {"from": source, "to": target.value, "reason": note},
+            store_id=actor.store_id,
+        )
+        return order
+
+    async def move(
+        self,
+        order: Order,
+        target: OrderStatus,
+        event: str,
+        actor: OrderActor,
+        note: str | None,
+    ) -> None:
+        source = order.status
+        await self.orders.set_status(order.store_id, order.id, target.value)
+        record = OrderEvent(
+            new_id(),
+            order.store_id,
+            order.id,
+            source,
+            target.value,
+            event,
+            actor.user_id,
+            self.clock.now(),
+            note,
+        )
+        await self.orders.add_event(record)
+        order.status = target.value
+        if target is OrderStatus.CANCELLED:
+            await self.inventory.release(order.store_id, ORDER_REF, order.id)
+        await self.jobs.enqueue(
+            ORDER_NOTIFY, {"order_id": order.id, "event_id": record.id}, order.store_id
+        )
+
+    async def detail(self, order_id: str, actor: OrderActor) -> OrderDetail:
+        order = await self.orders.get(actor.store_id, order_id)
+        if order is None:
+            raise OrderNotFound()
+        customer = await self.orders.person(actor.store_id, order.customer_id)
+        return OrderDetail(
+            order,
+            customer or PersonRef(order.customer_id, None),
+            await self.orders.timeline(actor.store_id, order_id),
+            allowed_events(order.status, actor.actors),
+        )
+
+    async def list(
+        self, store_id: str, filters: OrderFilters, limit: int, before: str | None
+    ) -> OrderPage:
+        rows = await self.orders.search(store_id, filters, limit + 1, before)
+        more = len(rows) > limit
+        rows = rows[:limit]
+        return OrderPage(
+            rows,
+            rows[-1].order.id if more and rows else None,
+            await self.orders.counts(store_id, filters),
+        )

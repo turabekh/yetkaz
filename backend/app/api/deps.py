@@ -34,6 +34,7 @@ from app.core.inventory.receiving import ReceivingService
 from app.core.inventory.stocktake import StocktakeService
 from app.core.orders.cart import CartService
 from app.core.orders.placement import OrderPlacementService
+from app.core.orders.status import OrderStatusService
 from app.core.reports.service import ReportService
 from app.core.sales.quick_sell import SaleService
 from app.core.settings.service import SettingsService
@@ -357,3 +358,12 @@ def get_order_placement_service(
 
 
 OrderPlacement = Annotated[OrderPlacementService, Depends(get_order_placement_service)]
+
+
+def get_order_status_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> OrderStatusService:
+    return request.app.state.order_status_service(session, context)
+
+
+OrderStatuses = Annotated[OrderStatusService, Depends(get_order_status_service)]

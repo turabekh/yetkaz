@@ -41,6 +41,8 @@ export const routes: RouteRecordRaw[] = [
     meta: { area: 'admin' },
     children: [
       { path: '', name: 'admin-home', component: () => import('../ui/admin/AdminHomePage.vue') },
+      { path: 'orders', name: 'admin-orders', component: () => import('../ui/admin/orders/OrdersPage.vue') },
+      { path: 'orders/:id', name: 'admin-order', component: () => import('../ui/admin/orders/OrderPage.vue') },
       { path: 'audit', name: 'admin-audit', component: () => import('../ui/admin/AuditPage.vue') },
       { path: 'settings', name: 'admin-settings', component: () => import('../ui/admin/SettingsPage.vue') },
       { path: 'products', name: 'admin-products', component: () => import('../ui/admin/ProductsPage.vue') },

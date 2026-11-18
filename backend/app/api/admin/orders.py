@@ -1,0 +1,266 @@
+from datetime import date, datetime
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.deps import OrderStatuses, require_roles
+from app.core.accounts.entities import AccessClaims, Role
+from app.core.orders.machine import REASON_MAX, OrderEventKind, actors_for
+from app.core.orders.placement import OrderStatus
+from app.core.orders.status import (
+    OrderActor,
+    OrderDetail,
+    OrderFilters,
+    OrderSummary,
+    PersonRef,
+    tashkent_range,
+)
+
+router = APIRouter(prefix="/api/admin/orders", tags=["admin"])
+
+ORDER_ROLES = frozenset({Role.OWNER, Role.ADMIN, Role.OPERATOR})
+OrderClaims = Annotated[AccessClaims, require_roles(ORDER_ROLES)]
+LIST_DEFAULT = 50
+LIST_MAX = 100
+
+
+class CustomerOut(BaseModel):
+    id: str
+    name: str | None
+    phone: str | None
+
+
+class OrderRowOut(BaseModel):
+    id: str
+    number: int
+    placed_at: datetime
+    status: str
+    customer: CustomerOut
+    total: int
+    payment_method: str
+    payment_status: str
+    item_count: int
+    source: str
+
+
+class OrderListOut(BaseModel):
+    items: list[OrderRowOut]
+    next_cursor: str | None
+    counts_by_status: dict[str, int]
+
+
+class ItemOut(BaseModel):
+    id: str
+    product_id: str
+    name_uz: str
+    name_ru: str
+    unit: str
+    requested_qty: str
+    picked_qty: str | None
+    unit_price: int
+    line_total: int
+    status: str
+
+
+class AddressOut(BaseModel):
+    lat: str | None
+    lng: str | None
+    landmark: str | None
+    street: str | None
+    house: str | None
+    phone: str | None
+    label: str | None
+
+
+class ActorOut(BaseModel):
+    id: str
+    name: str | None
+    roles: list[str]
+
+
+class EventOut(BaseModel):
+    id: str
+    at: datetime
+    from_: str | None = Field(serialization_alias="from")
+    to: str
+    event: str
+    actor: ActorOut | None
+    note: str | None
+
+
+class OrderDetailOut(BaseModel):
+    id: str
+    number: int
+    status: str
+    placed_at: datetime
+    source: str
+    customer: CustomerOut
+    substitution_policy: str
+    payment_method: str
+    payment_status: str
+    address: AddressOut
+    delivery_zone_id: str | None
+    delivery_zone_name: str | None
+    subtotal: int
+    delivery_fee: int
+    total: int
+    note: str | None
+    items: list[ItemOut]
+    events: list[EventOut]
+    allowed_events: list[str]
+
+
+class EventIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    event: OrderEventKind
+    reason: Annotated[str, Field(max_length=REASON_MAX)] | None = None
+
+
+class OverrideIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    to_status: OrderStatus
+    reason: Annotated[str, Field(max_length=REASON_MAX)]
+
+
+def customer_out(person: PersonRef) -> CustomerOut:
+    return CustomerOut(id=person.id, name=person.name, phone=person.phone)
+
+
+def row_out(summary: OrderSummary) -> OrderRowOut:
+    o = summary.order
+    return OrderRowOut(
+        id=o.id,
+        number=o.number,
+        placed_at=o.placed_at,
+        status=o.status,
+        customer=customer_out(summary.customer),
+        total=o.total,
+        payment_method=o.payment_method,
+        payment_status=o.payment_status,
+        item_count=summary.item_count,
+        source=o.source,
+    )
+
+
+def detail_out(detail: OrderDetail) -> OrderDetailOut:
+    o = detail.order
+    a = o.address
+    return OrderDetailOut(
+        id=o.id,
+        number=o.number,
+        status=o.status,
+        placed_at=o.placed_at,
+        source=o.source,
+        customer=customer_out(detail.customer),
+        substitution_policy=o.substitution_policy,
+        payment_method=o.payment_method,
+        payment_status=o.payment_status,
+        address=AddressOut(
+            lat=a.get("lat"),
+            lng=a.get("lng"),
+            landmark=a.get("landmark"),
+            street=a.get("street"),
+            house=a.get("house"),
+            phone=a.get("phone"),
+            label=a.get("label"),
+        ),
+        delivery_zone_id=o.delivery_zone_id,
+        delivery_zone_name=o.delivery_zone_name,
+        subtotal=o.subtotal,
+        delivery_fee=o.delivery_fee,
+        total=o.total,
+        note=o.note,
+        items=[
+            ItemOut(
+                id=i.id,
+                product_id=i.product_id,
+                name_uz=i.name_uz,
+                name_ru=i.name_ru,
+                unit=i.unit,
+                requested_qty=str(i.requested_qty),
+                picked_qty=None if i.picked_qty is None else str(i.picked_qty),
+                unit_price=i.unit_price,
+                line_total=i.line_total,
+                status=i.status,
+            )
+            for i in o.items
+        ],
+        events=[
+            EventOut(
+                id=e.id,
+                at=e.at,
+                from_=e.from_status,
+                to=e.to_status,
+                event=e.event,
+                actor=None
+                if e.actor is None
+                else ActorOut(id=e.actor.id, name=e.actor.name, roles=list(e.actor.roles)),
+                note=e.note,
+            )
+            for e in detail.timeline
+        ],
+        allowed_events=detail.allowed_events,
+    )
+
+
+def actor_of(claims: AccessClaims) -> OrderActor:
+    return OrderActor(claims.store_id, claims.user_id, actors_for(claims.roles))
+
+
+@router.get("", response_model=OrderListOut, response_model_by_alias=True)
+async def list_orders(
+    claims: OrderClaims,
+    service: OrderStatuses,
+    status: Annotated[list[OrderStatus] | None, Query(max_length=8)] = None,
+    from_: Annotated[date | None, Query(alias="from")] = None,
+    to: date | None = None,
+    q: Annotated[str | None, Query(max_length=64)] = None,
+    source: Annotated[str | None, Query(max_length=32)] = None,
+    payment_method: Annotated[str | None, Query(max_length=32)] = None,
+    payment_status: Annotated[str | None, Query(max_length=32)] = None,
+    limit: Annotated[int, Query(ge=1, le=LIST_MAX)] = LIST_DEFAULT,
+    cursor: UUID | None = None,
+) -> OrderListOut:
+    low, high = tashkent_range(from_, to)
+    filters = OrderFilters(
+        tuple(dict.fromkeys(status or [])),
+        low,
+        high,
+        q,
+        source,
+        payment_method,
+        payment_status,
+    )
+    page = await service.list(
+        claims.store_id, filters, limit, str(cursor) if cursor is not None else None
+    )
+    return OrderListOut(
+        items=[row_out(s) for s in page.items],
+        next_cursor=page.next_cursor,
+        counts_by_status={s.value: page.counts_by_status.get(s.value, 0) for s in OrderStatus},
+    )
+
+
+@router.get("/{order_id}", response_model=OrderDetailOut, response_model_by_alias=True)
+async def get_order(order_id: UUID, claims: OrderClaims, service: OrderStatuses) -> OrderDetailOut:
+    return detail_out(await service.detail(str(order_id), actor_of(claims)))
+
+
+@router.post("/{order_id}/events", response_model=OrderDetailOut, response_model_by_alias=True)
+async def post_event(
+    order_id: UUID, body: EventIn, claims: OrderClaims, service: OrderStatuses
+) -> OrderDetailOut:
+    actor = actor_of(claims)
+    await service.transition(str(order_id), body.event, actor, body.reason)
+    return detail_out(await service.detail(str(order_id), actor))
+
+
+@router.post("/{order_id}/override", response_model=OrderDetailOut, response_model_by_alias=True)
+async def override_status(
+    order_id: UUID, body: OverrideIn, claims: OrderClaims, service: OrderStatuses
+) -> OrderDetailOut:
+    actor = actor_of(claims)
+    await service.override(str(order_id), body.to_status, body.reason, actor)
+    return detail_out(await service.detail(str(order_id), actor))

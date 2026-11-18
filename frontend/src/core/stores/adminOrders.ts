@@ -1,0 +1,204 @@
+import { defineStore } from 'pinia'
+import {
+  adminOrdersApi,
+  type AdminOrderDetail,
+  type AdminOrderRow,
+  type AdminOrderStatus,
+  type AdminOrdersApi,
+  type OrderEventKind,
+  type PaymentStatus
+} from '../api/adminOrders'
+import type { PaymentMethod } from '../api/orders'
+import { presetRange, type RangePreset } from '../domain/reportRange'
+import { normalizeReason, reasonValid } from '../domain/adminOrders'
+import { errorCodeOf } from '../i18n/errors'
+
+export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
+export const adminOrdersPageSize = 50
+
+export const useAdminOrdersStore = defineStore('adminOrders', {
+  state: () => ({
+    statuses: [] as AdminOrderStatus[],
+    preset: null as RangePreset | null,
+    from: null as string | null,
+    to: null as string | null,
+    q: '',
+    source: null as string | null,
+    paymentMethod: null as PaymentMethod | null,
+    paymentStatus: null as PaymentStatus | null,
+    items: [] as AdminOrderRow[],
+    counts: {} as Partial<Record<AdminOrderStatus, number>>,
+    nextCursor: null as string | null,
+    state: 'idle' as LoadState,
+    errorCode: null as string | null,
+    seq: 0,
+    loadingMore: false,
+    moreFailed: false
+  }),
+  actions: {
+    refreshRange(now: Date) {
+      if (!this.preset) return
+      const range = presetRange(this.preset, now)
+      this.from = range.from
+      this.to = range.to
+    },
+    query(cursor: string | null) {
+      return {
+        statuses: this.statuses,
+        from: this.from,
+        to: this.to,
+        q: this.q,
+        source: this.source,
+        paymentMethod: this.paymentMethod,
+        paymentStatus: this.paymentStatus,
+        limit: adminOrdersPageSize,
+        cursor
+      }
+    },
+    async load(client: AdminOrdersApi = adminOrdersApi(), now: Date = new Date()) {
+      this.refreshRange(now)
+      const seq = this.seq + 1
+      this.seq = seq
+      this.state = 'loading'
+      this.errorCode = null
+      this.moreFailed = false
+      try {
+        const page = await client.list(this.query(null))
+        if (seq !== this.seq) return
+        this.items = page.items
+        this.counts = page.counts_by_status
+        this.nextCursor = page.next_cursor
+        this.state = 'ready'
+      } catch (error) {
+        if (seq !== this.seq) return
+        this.items = []
+        this.nextCursor = null
+        this.errorCode = errorCodeOf(error)
+        this.state = 'error'
+      }
+    },
+    async loadMore(client: AdminOrdersApi = adminOrdersApi()) {
+      if (this.nextCursor === null || this.loadingMore) return
+      const seq = this.seq
+      this.loadingMore = true
+      this.moreFailed = false
+      try {
+        const page = await client.list(this.query(this.nextCursor))
+        if (seq !== this.seq) return
+        this.items.push(...page.items)
+        this.nextCursor = page.next_cursor
+      } catch {
+        if (seq === this.seq) this.moreFailed = true
+      } finally {
+        this.loadingMore = false
+      }
+    },
+    toggleStatus(status: AdminOrderStatus, client?: AdminOrdersApi) {
+      this.statuses = this.statuses.includes(status) ? this.statuses.filter((item) => item !== status) : [...this.statuses, status]
+      return this.load(client)
+    },
+    clearStatuses(client?: AdminOrdersApi) {
+      this.statuses = []
+      return this.load(client)
+    },
+    setPreset(preset: RangePreset | null, client?: AdminOrdersApi, now: Date = new Date()) {
+      this.preset = preset
+      if (!preset) {
+        this.from = null
+        this.to = null
+      }
+      return this.load(client, now)
+    },
+    setSearch(q: string, client?: AdminOrdersApi) {
+      this.q = q
+      return this.load(client)
+    },
+    setSource(source: string | null, client?: AdminOrdersApi) {
+      this.source = source
+      return this.load(client)
+    },
+    setPaymentMethod(method: PaymentMethod | null, client?: AdminOrdersApi) {
+      this.paymentMethod = method
+      return this.load(client)
+    },
+    setPaymentStatus(status: PaymentStatus | null, client?: AdminOrdersApi) {
+      this.paymentStatus = status
+      return this.load(client)
+    }
+  }
+})
+
+export const useAdminOrderStore = defineStore('adminOrder', {
+  state: () => ({
+    orderId: null as string | null,
+    order: null as AdminOrderDetail | null,
+    state: 'idle' as LoadState,
+    errorCode: null as string | null,
+    pending: false,
+    pendingAction: null as OrderEventKind | 'override' | null,
+    actionErrorCode: null as string | null,
+    actionDone: false
+  }),
+  actions: {
+    async load(id: string, client: AdminOrdersApi = adminOrdersApi()) {
+      this.orderId = id
+      this.order = null
+      this.state = 'loading'
+      this.errorCode = null
+      this.actionErrorCode = null
+      this.actionDone = false
+      try {
+        const order = await client.get(id)
+        if (this.orderId !== id) return
+        this.order = order
+        this.state = 'ready'
+      } catch (error) {
+        if (this.orderId !== id) return
+        this.errorCode = errorCodeOf(error)
+        this.state = 'error'
+      }
+    },
+    async refresh(client: AdminOrdersApi = adminOrdersApi()) {
+      const id = this.orderId
+      if (!id) return
+      try {
+        const order = await client.get(id)
+        if (this.orderId === id) this.order = order
+      } catch {
+        return
+      }
+    },
+    async run(kind: OrderEventKind | 'override', action: (id: string) => Promise<AdminOrderDetail>, client: AdminOrdersApi): Promise<boolean> {
+      const id = this.orderId
+      if (!id || this.pending) return false
+      this.pending = true
+      this.pendingAction = kind
+      this.actionErrorCode = null
+      this.actionDone = false
+      try {
+        const order = await action(id)
+        if (this.orderId === id) this.order = order
+        this.actionDone = true
+        return true
+      } catch (error) {
+        this.actionErrorCode = errorCodeOf(error)
+        await this.refresh(client)
+        return false
+      } finally {
+        this.pending = false
+        this.pendingAction = null
+      }
+    },
+    transition(event: OrderEventKind, reason: string | null = null, client: AdminOrdersApi = adminOrdersApi()) {
+      const cleaned = reason === null ? null : normalizeReason(reason) || null
+      return this.run(event, (id) => client.transition(id, event, cleaned), client)
+    },
+    override(toStatus: AdminOrderStatus, reason: string, client: AdminOrdersApi = adminOrdersApi()) {
+      if (!reasonValid(reason)) {
+        this.actionErrorCode = 'order.reason_required'
+        return Promise.resolve(false)
+      }
+      return this.run('override', (id) => client.override(id, toStatus, normalizeReason(reason)), client)
+    }
+  }
+})

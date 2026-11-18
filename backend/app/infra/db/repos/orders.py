@@ -1,10 +1,18 @@
 from collections import defaultdict
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text, update
 
+from app.core.accounts.phone import SEPARATORS
 from app.core.orders.placement import FIRST_NUMBER, Order, OrderEvent, OrderItem, OrderRepo
-from app.infra.db.models import OrderEventRow, OrderItemRow, OrderRow
+from app.core.orders.status import (
+    OrderAdminRepo,
+    OrderFilters,
+    OrderSummary,
+    PersonRef,
+    TimelineEntry,
+)
+from app.infra.db.models import OrderEventRow, OrderItemRow, OrderRow, UserRow
 
 
 def to_item(row: OrderItemRow) -> OrderItem:
@@ -144,6 +152,7 @@ class SqlOrderRepo(OrderRepo):
                 to_status=event.to_status,
                 event=event.event,
                 actor_id=event.actor_id,
+                note=event.note,
                 created_at=event.created_at,
             )
         )
@@ -171,3 +180,151 @@ class SqlOrderRepo(OrderRepo):
             query = query.where(OrderRow.id < before)
         rows = await self.session.scalars(query.order_by(OrderRow.id.desc()).limit(limit))
         return await self.with_items(list(rows))
+
+
+def like_pattern(text_value: str) -> str:
+    escaped = text_value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def person_ref(user: UserRow | None, with_roles: bool = False) -> PersonRef | None:
+    if user is None:
+        return None
+    return PersonRef(
+        user.id,
+        user.full_name or user.username,
+        user.phone,
+        tuple(user.roles) if with_roles else (),
+    )
+
+
+class SqlOrderAdminRepo(OrderAdminRepo):
+    def __init__(self, session: Any) -> None:
+        self.session = session
+        self.orders = SqlOrderRepo(session)
+
+    async def lock(self, store_id: str, order_id: str) -> Order | None:
+        row = await self.session.scalar(
+            select(OrderRow)
+            .where(OrderRow.store_id == store_id, OrderRow.id == order_id)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
+        return (await self.orders.with_items([row]))[0] if row else None
+
+    async def set_status(self, store_id: str, order_id: str, status: str) -> None:
+        await self.session.execute(
+            update(OrderRow)
+            .where(OrderRow.store_id == store_id, OrderRow.id == order_id)
+            .values(status=status)
+            .execution_options(synchronize_session="fetch")
+        )
+
+    async def add_event(self, event: OrderEvent) -> None:
+        self.session.add(
+            OrderEventRow(
+                id=event.id,
+                store_id=event.store_id,
+                order_id=event.order_id,
+                from_status=event.from_status,
+                to_status=event.to_status,
+                event=event.event,
+                actor_id=event.actor_id,
+                note=event.note,
+                created_at=event.created_at,
+            )
+        )
+        await self.session.flush()
+
+    async def get(self, store_id: str, order_id: str) -> Order | None:
+        row = await self.session.scalar(
+            select(OrderRow)
+            .where(OrderRow.store_id == store_id, OrderRow.id == order_id)
+            .execution_options(populate_existing=True)
+        )
+        return (await self.orders.with_items([row]))[0] if row else None
+
+    async def person(self, store_id: str, user_id: str) -> PersonRef | None:
+        user = await self.session.scalar(
+            select(UserRow).where(UserRow.store_id == store_id, UserRow.id == user_id)
+        )
+        return person_ref(user)
+
+    async def timeline(self, store_id: str, order_id: str) -> list[TimelineEntry]:
+        rows = await self.session.execute(
+            select(OrderEventRow, UserRow)
+            .outerjoin(UserRow, UserRow.id == OrderEventRow.actor_id)
+            .where(OrderEventRow.store_id == store_id, OrderEventRow.order_id == order_id)
+            .order_by(OrderEventRow.created_at.desc(), OrderEventRow.id.desc())
+        )
+        return [
+            TimelineEntry(
+                e.id,
+                e.created_at,
+                e.from_status,
+                e.to_status,
+                e.event,
+                person_ref(u, with_roles=True),
+                e.note,
+            )
+            for e, u in rows
+        ]
+
+    def filtered(self, query: Any, store_id: str, filters: OrderFilters) -> Any:
+        query = query.where(OrderRow.store_id == store_id)
+        if filters.placed_from is not None:
+            query = query.where(OrderRow.placed_at >= filters.placed_from)
+        if filters.placed_to is not None:
+            query = query.where(OrderRow.placed_at < filters.placed_to)
+        if filters.source:
+            query = query.where(OrderRow.source == filters.source)
+        if filters.payment_method:
+            query = query.where(OrderRow.payment_method == filters.payment_method)
+        if filters.payment_status:
+            query = query.where(OrderRow.payment_status == filters.payment_status)
+        q = (filters.q or "").strip()
+        if q:
+            digits = "".join(ch for ch in q if ch.isdigit())
+            if digits and digits == SEPARATORS.sub("", q.lstrip("+#")):
+                matches = [UserRow.phone.like(like_pattern(digits), escape="\\")]
+                if len(digits) <= 12:
+                    matches.append(OrderRow.number == int(digits))
+                query = query.where(or_(*matches))
+            else:
+                query = query.where(UserRow.full_name.ilike(like_pattern(q), escape="\\"))
+        return query
+
+    async def search(
+        self, store_id: str, filters: OrderFilters, limit: int, before: str | None
+    ) -> list[OrderSummary]:
+        item_count = (
+            select(func.count(OrderItemRow.id))
+            .where(OrderItemRow.order_id == OrderRow.id)
+            .correlate(OrderRow)
+            .scalar_subquery()
+        )
+        query = self.filtered(
+            select(OrderRow, UserRow, item_count).join(UserRow, UserRow.id == OrderRow.customer_id),
+            store_id,
+            filters,
+        )
+        if filters.statuses:
+            query = query.where(OrderRow.status.in_(filters.statuses))
+        if before is not None:
+            query = query.where(OrderRow.id < before)
+        rows = await self.session.execute(query.order_by(OrderRow.id.desc()).limit(limit))
+        return [
+            OrderSummary(to_order(o, []), person_ref(u) or PersonRef(o.customer_id, None), int(n))
+            for o, u, n in rows
+        ]
+
+    async def counts(self, store_id: str, filters: OrderFilters) -> dict[str, int]:
+        query = self.filtered(
+            select(OrderRow.status, func.count(OrderRow.id)).join(
+                UserRow, UserRow.id == OrderRow.customer_id
+            ),
+            store_id,
+            filters,
+        ).group_by(OrderRow.status)
+        rows = await self.session.execute(query)
+        return {status: int(n) for status, n in rows}

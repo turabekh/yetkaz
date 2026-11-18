@@ -91,3 +91,18 @@ class OrderingPaused(DomainError):
     code = "order.ordering_paused"
     status = 503
     default_message = "Ordering is paused for now."
+
+
+class OrderIllegalTransition(Conflict):
+    code = "order.illegal_transition"
+    default_message = "This change is not possible from the current status."
+
+
+class OrderTransitionForbidden(Forbidden):
+    code = "order.transition_forbidden"
+    default_message = "Your role cannot make this change."
+
+
+class OrderReasonRequired(ValidationFailed):
+    code = "order.reason_required"
+    default_message = "A reason of 5 to 500 characters is required."

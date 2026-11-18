@@ -1,0 +1,136 @@
+import { api, type ApiClient } from './client'
+import type { OrderStatus, PaymentMethod, SubstitutionPolicy } from './orders'
+import type { ProductUnit } from './products'
+
+export const adminOrderStatuses = ['confirmed', 'picking', 'awaiting_customer', 'packed', 'out_for_delivery', 'delivery_failed', 'delivered', 'cancelled'] as const
+export type AdminOrderStatus = (typeof adminOrderStatuses)[number]
+
+export const orderEventKinds = ['start_picking', 'ask_customer', 'customer_answered', 'pack', 'dispatch', 'deliver', 'fail_delivery', 'redispatch', 'cancel'] as const
+export type OrderEventKind = (typeof orderEventKinds)[number]
+
+export const orderSources = ['catalog', 'voice', 'text', 'operator'] as const
+export const paymentMethods: readonly PaymentMethod[] = ['cash', 'transfer']
+export type PaymentStatus = 'unpaid' | 'paid'
+
+export interface OrderCustomer {
+  id: string
+  name: string | null
+  phone: string | null
+}
+
+export interface AdminOrderRow {
+  id: string
+  number: number
+  placed_at: string
+  status: OrderStatus
+  customer: OrderCustomer
+  total: number
+  payment_method: PaymentMethod
+  payment_status: PaymentStatus
+  item_count: number
+  source: string
+}
+
+export interface AdminOrderPage {
+  items: AdminOrderRow[]
+  next_cursor: string | null
+  counts_by_status: Partial<Record<AdminOrderStatus, number>>
+}
+
+export interface AdminOrderItem {
+  id: string
+  product_id: string
+  name_uz: string
+  name_ru: string
+  unit: ProductUnit
+  requested_qty: string
+  picked_qty: string | null
+  unit_price: number
+  line_total: number
+  status: string
+}
+
+export interface OrderTimelineEvent {
+  id: string
+  at: string
+  from: OrderStatus | null
+  to: OrderStatus
+  event: string
+  actor: { id: string; name: string | null; roles: string[] } | null
+  note: string | null
+}
+
+export interface AdminOrderAddress {
+  lat: string | null
+  lng: string | null
+  landmark: string | null
+  street: string | null
+  house: string | null
+  phone: string | null
+  label: string | null
+}
+
+export interface AdminOrderDetail {
+  id: string
+  number: number
+  status: OrderStatus
+  placed_at: string
+  source: string
+  customer: OrderCustomer
+  substitution_policy: SubstitutionPolicy
+  payment_method: PaymentMethod
+  payment_status: PaymentStatus
+  address: AdminOrderAddress
+  delivery_zone_id: string | null
+  delivery_zone_name: string | null
+  subtotal: number
+  delivery_fee: number
+  total: number
+  note: string | null
+  items: AdminOrderItem[]
+  events: OrderTimelineEvent[]
+  allowed_events: OrderEventKind[]
+}
+
+export interface AdminOrderQuery {
+  statuses: readonly AdminOrderStatus[]
+  from: string | null
+  to: string | null
+  q: string
+  source: string | null
+  paymentMethod: PaymentMethod | null
+  paymentStatus: PaymentStatus | null
+  limit: number
+  cursor: string | null
+}
+
+export function adminOrderQueryString(query: AdminOrderQuery): string {
+  const params = new URLSearchParams()
+  for (const status of query.statuses) params.append('status', status)
+  if (query.from) params.set('from', query.from)
+  if (query.to) params.set('to', query.to)
+  const q = query.q.trim()
+  if (q) params.set('q', q)
+  if (query.source) params.set('source', query.source)
+  if (query.paymentMethod) params.set('payment_method', query.paymentMethod)
+  if (query.paymentStatus) params.set('payment_status', query.paymentStatus)
+  params.set('limit', String(query.limit))
+  if (query.cursor !== null) params.set('cursor', query.cursor)
+  return params.toString()
+}
+
+const jsonHeaders = { 'Content-Type': 'application/json' }
+
+export function adminOrdersApi(client: ApiClient = api) {
+  const path = (id: string) => `/admin/orders/${encodeURIComponent(id)}`
+  return {
+    list: (query: AdminOrderQuery) => client.request<AdminOrderPage>(`/admin/orders?${adminOrderQueryString(query)}`),
+    get: (id: string) => client.request<AdminOrderDetail>(path(id)),
+    transition: (id: string, event: OrderEventKind, reason: string | null) =>
+      client.request<AdminOrderDetail>(`${path(id)}/events`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(reason ? { event, reason } : { event }) }),
+    override: (id: string, toStatus: AdminOrderStatus, reason: string) =>
+      client.request<AdminOrderDetail>(`${path(id)}/override`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ to_status: toStatus, reason }) })
+  }
+}
+
+export type AdminOrdersApi = ReturnType<typeof adminOrdersApi>

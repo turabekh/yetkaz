@@ -13,6 +13,7 @@ const adminRoles: readonly Role[] = ['owner', 'admin']
 
 export const adminNav: readonly AdminNavItem[] = [
   { name: 'admin-home', to: '/admin', labelKey: 'adminNav.home', icon: 'o_home', roles: adminRoles },
+  { name: 'admin-orders', to: '/admin/orders', labelKey: 'adminNav.orders', icon: 'o_receipt_long', roles: adminRoles },
   { name: 'admin-products', to: '/admin/products', labelKey: 'adminNav.products', icon: 'o_inventory_2', roles: adminRoles },
   { name: 'admin-product-import', to: '/admin/products/import', labelKey: 'adminNav.productImport', icon: 'o_upload_file', roles: adminRoles },
   { name: 'admin-scan', to: '/admin/scan', labelKey: 'adminNav.scan', icon: 'o_qr_code_scanner', roles: adminRoles },

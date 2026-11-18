@@ -11,6 +11,7 @@ from app.api.admin.audit import router as audit_router
 from app.api.admin.categories import router as categories_router
 from app.api.admin.dev import router as dev_router
 from app.api.admin.flags import router as admin_flags_router
+from app.api.admin.orders import router as admin_orders_router
 from app.api.admin.product_import import install_import_handlers
 from app.api.admin.product_import import router as product_import_router
 from app.api.admin.products import router as products_router
@@ -79,7 +80,10 @@ from app.infra.inventory import (
 from app.infra.kit.files import RepoKitFiles
 from app.infra.log_redaction import install_token_redaction
 from app.infra.messaging import build_messenger, close_messenger, raw_bot_token, token_state
-from app.infra.order_placement import order_placement_service_factory
+from app.infra.order_placement import (
+    order_placement_service_factory,
+    order_status_service_factory,
+)
 from app.infra.orders import cart_service_factory
 from app.infra.reports import report_service_factory
 from app.infra.sales import sale_service_factory
@@ -161,6 +165,7 @@ def create_app(
     application.state.stock_overview_service = stock_overview_service_factory(clock)
     application.state.sale_service = sale_service_factory(clock)
     application.state.order_placement_service = order_placement_service_factory(clock)
+    application.state.order_status_service = order_status_service_factory(clock)
     application.state.report_service = report_service_factory(clock)
     application.state.messenger = build_messenger()
     application.state.alert_service = alert_service_factory(clock, application.state.messenger)
@@ -232,6 +237,7 @@ def create_app(
     application.include_router(impersonation_router)
     application.include_router(flags_router)
     application.include_router(dev_router)
+    application.include_router(admin_orders_router)
     return application
 
 

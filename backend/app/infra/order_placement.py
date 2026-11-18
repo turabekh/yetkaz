@@ -3,7 +3,9 @@ from typing import Any
 
 from app.core.audit.entities import AuditContext
 from app.core.clock import Clock
+from app.core.jobs.service import JobsService
 from app.core.orders.placement import OrderPlacementService
+from app.core.orders.status import OrderStatusService
 from app.infra.accounts import (
     audit_service_factory,
     flags_service_factory,
@@ -11,7 +13,8 @@ from app.infra.accounts import (
 )
 from app.infra.addresses import address_service_factory
 from app.infra.auth.throttle import InMemoryLoginThrottle
-from app.infra.db.repos.orders import SqlOrderRepo
+from app.infra.db.repos.jobs import SqlJobRepo
+from app.infra.db.repos.orders import SqlOrderAdminRepo, SqlOrderRepo
 from app.infra.delivery import delivery_zone_service_factory
 from app.infra.inventory import inventory_service_factory
 from app.infra.orders import cart_service_factory
@@ -37,6 +40,23 @@ def order_placement_service_factory(clock: Clock) -> Callable[..., OrderPlacemen
             audit=audit(session, context),
             clock=clock,
             flags=flags(session, context),
+            jobs=JobsService(SqlJobRepo(session), clock),
+        )
+
+    return build
+
+
+def order_status_service_factory(clock: Clock) -> Callable[..., OrderStatusService]:
+    inventory = inventory_service_factory(clock)
+    audit = audit_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> OrderStatusService:
+        return OrderStatusService(
+            orders=SqlOrderAdminRepo(session),
+            inventory=inventory(session, context),
+            jobs=JobsService(SqlJobRepo(session), clock),
+            audit=audit(session, context),
+            clock=clock,
         )
 
     return build

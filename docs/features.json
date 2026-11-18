@@ -825,7 +825,9 @@
         "Transition table with role checks; illegal transitions raise; every transition writes an event",
         "Admin order list with filters and an order page with timeline; operator override needs a reason and is audit-logged"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T21:31:53Z",
+      "finished_at": "2026-11-18T23:08:11Z"
     },
     {
       "id": "F-211",

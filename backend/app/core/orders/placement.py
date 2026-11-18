@@ -15,6 +15,8 @@ from app.core.ids import new_id
 from app.core.inventory.entities import ReservationLine
 from app.core.inventory.ports import SettingsReader
 from app.core.inventory.service import InventoryService
+from app.core.jobs.registry import ORDER_NOTIFY
+from app.core.jobs.service import JobsService
 from app.core.orders.cart import CartLine, CartOwner, CartService
 from app.core.orders.errors import (
     OrderBelowMinimum,
@@ -38,6 +40,13 @@ TRANSFER_CARD_KEY = "payment.transfer_card"
 
 class OrderStatus(StrEnum):
     CONFIRMED = "confirmed"
+    PICKING = "picking"
+    AWAITING_CUSTOMER = "awaiting_customer"
+    PACKED = "packed"
+    OUT_FOR_DELIVERY = "out_for_delivery"
+    DELIVERED = "delivered"
+    DELIVERY_FAILED = "delivery_failed"
+    CANCELLED = "cancelled"
 
 
 class SubstitutionPolicy(StrEnum):
@@ -103,6 +112,7 @@ class OrderEvent:
     event: str
     actor_id: str | None
     created_at: datetime
+    note: str | None = None
 
 
 @dataclass(frozen=True)
@@ -198,6 +208,7 @@ class OrderPlacementService:
     audit: AuditService
     clock: Clock
     flags: FlagsService
+    jobs: JobsService
 
     async def transfer_card(self, store_id: str) -> str:
         return str(await self.settings.get(TRANSFER_CARD_KEY, store_id) or "")
@@ -300,6 +311,9 @@ class OrderPlacementService:
             new_id(), store_id, order_id, None, order.status, PLACE_EVENT, user.id, now
         )
         await self.orders.add(order, event)
+        await self.jobs.enqueue(
+            ORDER_NOTIFY, {"order_id": order.id, "event_id": event.id}, store_id
+        )
         if cart_id is not None:
             await self.cart.carts.remove_lines(
                 cart_id, [(i.product_id, i.requested_qty) for i in order.items], now
