@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -17,6 +18,8 @@ class AppSettings(BaseSettings):
     demo_staff_password: str = ""
     seed_on_startup: bool = True
     repo_dir: str = "/repo"
+    file_storage: Literal["local", "memory"] = "local"
+    files_dir: str = "/data"
 
     @property
     def secure_cookies(self) -> bool:

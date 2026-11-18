@@ -14,11 +14,13 @@ from app.api.admin.settings import router as settings_router
 from app.api.admin.staff import router as staff_router
 from app.api.auth.router import router as auth_router
 from app.api.errors import install_error_handlers
+from app.api.files import router as files_router
 from app.api.flags import router as flags_router
 from app.api.health import router as health_router
 from app.api.impersonation import ImpersonationAuditMiddleware
 from app.api.impersonation import router as impersonation_router
 from app.api.staff.barcodes import router as staff_barcodes_router
+from app.api.upload_limit import PhotoUploadLimitMiddleware
 from app.core.clock import Clock, SystemClock
 from app.core.dev.service import DevService
 from app.infra.accounts import (
@@ -32,10 +34,16 @@ from app.infra.accounts import (
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.auth.tokens import JwtAccessTokens, JwtImpersonationTokens
-from app.infra.catalog import category_service_factory, product_service_factory
+from app.infra.catalog import (
+    build_file_storage,
+    category_service_factory,
+    photo_service_factory,
+    product_service_factory,
+)
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.health import SqlHealthProbe
 from app.infra.environment import ProcessEnvironment
+from app.infra.images.pillow import PillowImageProcessor
 from app.infra.kit.files import RepoKitFiles
 from app.seed import seed_owner_safely
 from app.settings import AppSettings, get_settings
@@ -95,6 +103,10 @@ def create_app(
     application.state.staff_service = staff_service_factory(hasher, clock)
     application.state.category_service = category_service_factory(clock)
     application.state.product_service = product_service_factory(clock)
+    file_storage = build_file_storage(settings.file_storage, settings.files_dir)
+    images = PillowImageProcessor()
+    application.state.file_storage = file_storage
+    application.state.photo_service = photo_service_factory(clock, file_storage, images)
     application.state.audit_service = audit_service_factory(clock)
     application.state.settings_service = settings_service_factory(clock)
     application.state.flags_service = flags_service_factory(clock)
@@ -115,9 +127,12 @@ def create_app(
             "login_throttle": type(throttle).__name__,
             "environment": ProcessEnvironment.__name__,
             "kit_files": RepoKitFiles.__name__,
+            "file_storage": type(file_storage).__name__,
+            "image_processor": type(images).__name__,
         },
     )
     application.add_middleware(ImpersonationAuditMiddleware)
+    application.add_middleware(PhotoUploadLimitMiddleware)
     install_error_handlers(application)
     application.include_router(health_router)
     application.include_router(auth_router)
@@ -128,6 +143,7 @@ def create_app(
     application.include_router(categories_router)
     application.include_router(products_router)
     application.include_router(staff_barcodes_router)
+    application.include_router(files_router)
     application.include_router(impersonation_router)
     application.include_router(flags_router)
     application.include_router(dev_router)

@@ -14,6 +14,7 @@ import DataTable, { type DataColumn } from '../base/DataTable.vue'
 import EmptyState from '../base/EmptyState.vue'
 import MoneyText from '../base/MoneyText.vue'
 import StatusPill from '../base/StatusPill.vue'
+import ProductPhoto from '../base/ProductPhoto.vue'
 
 const searchDelayMs = 300
 const allCategories = ''
@@ -35,6 +36,7 @@ const pages = computed(() => pageCount(products.total, products.query.limit))
 const listError = computed(() => (products.errorCode ? translateErrorCode(t, products.errorCode) : ''))
 
 const columns = computed<DataColumn[]>(() => [
+  { key: 'photo', label: t('productsAdmin.colPhoto') },
   { key: 'name', label: t('productsAdmin.colName') },
   { key: 'category', label: t('productsAdmin.colCategory') },
   { key: 'unit', label: t('productsAdmin.colUnit') },
@@ -118,6 +120,9 @@ onBeforeUnmount(() => {
     <EmptyState v-else-if="products.items.length === 0" :text="t('productsAdmin.empty')" icon="o_inventory_2" data-test="product-empty" />
     <template v-else>
       <DataTable :columns="columns" :rows="products.items" @row-click="openProduct">
+        <template #cell-photo="{ row }">
+          <div class="product-thumb" data-test="product-thumb"><ProductPhoto :photo="row.photo" :alt="row.name_uz" /></div>
+        </template>
         <template #cell-name="{ row }">
           <router-link :to="{ name: 'admin-product-edit', params: { id: row.id } }" class="product-link" data-test="product-link" @click.stop>
             {{ row.name_uz }}
@@ -177,5 +182,6 @@ onBeforeUnmount(() => {
   color: var(--ink);
   font: inherit;
 }
+.product-thumb { width: 40px; }
 .product-link { color: var(--primary); font-weight: 600; text-decoration: none; }
 </style>

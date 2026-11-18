@@ -1,7 +1,8 @@
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterator, Sequence
 from contextlib import contextmanager
 
 from sqlalchemy import and_, delete, exists, func, or_, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +12,7 @@ from app.core.catalog.entities import (
     Product,
     ProductAlias,
     ProductBarcode,
+    ProductPhoto,
     Unit,
 )
 from app.core.catalog.errors import (
@@ -23,7 +25,13 @@ from app.core.catalog.errors import (
     ProductNameTaken,
 )
 from app.core.catalog.ports import ProductQuery
-from app.infra.db.models import CategoryRow, ProductAliasRow, ProductBarcodeRow, ProductRow
+from app.infra.db.models import (
+    CategoryRow,
+    ProductAliasRow,
+    ProductBarcodeRow,
+    ProductPhotoRow,
+    ProductRow,
+)
 
 PRODUCT_CONSTRAINT_ERRORS = {
     "uq_products_store_id_name_uz": lambda: ProductNameTaken(fields={"name_uz": "taken"}),
@@ -381,3 +389,87 @@ class SqlProductBarcodeRepo:
                 ProductBarcodeRow.id.in_(list(barcode_ids)),
             )
         )
+
+
+def photo_from_row(row: ProductPhotoRow) -> ProductPhoto:
+    return ProductPhoto(
+        id=row.id,
+        store_id=row.store_id,
+        product_id=row.product_id,
+        full_key=row.full_key,
+        thumb_key=row.thumb_key,
+        width=row.width,
+        height=row.height,
+        sort=row.sort,
+    )
+
+
+class SqlProductPhotoRepo:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def list_for_product(self, store_id: str, product_id: str) -> list[ProductPhoto]:
+        rows = await self.session.scalars(
+            select(ProductPhotoRow)
+            .where(ProductPhotoRow.store_id == store_id, ProductPhotoRow.product_id == product_id)
+            .order_by(ProductPhotoRow.sort, ProductPhotoRow.id)
+        )
+        return [photo_from_row(row) for row in rows]
+
+    async def primaries(
+        self, store_id: str, product_ids: Collection[str]
+    ) -> dict[str, ProductPhoto]:
+        if not product_ids:
+            return {}
+        rows = await self.session.scalars(
+            select(ProductPhotoRow)
+            .where(
+                ProductPhotoRow.store_id == store_id,
+                ProductPhotoRow.product_id.in_(list(product_ids)),
+            )
+            .order_by(ProductPhotoRow.product_id, ProductPhotoRow.sort, ProductPhotoRow.id)
+            .ext(distinct_on(ProductPhotoRow.product_id))
+        )
+        return {row.product_id: photo_from_row(row) for row in rows}
+
+    async def get(self, store_id: str, photo_id: str) -> ProductPhoto | None:
+        row = await self.session.scalar(
+            select(ProductPhotoRow).where(
+                ProductPhotoRow.store_id == store_id, ProductPhotoRow.id == photo_id
+            )
+        )
+        return photo_from_row(row) if row else None
+
+    async def find(self, photo_id: str) -> ProductPhoto | None:
+        row = await self.session.get(ProductPhotoRow, photo_id)
+        return photo_from_row(row) if row else None
+
+    async def add(self, photo: ProductPhoto) -> None:
+        self.session.add(
+            ProductPhotoRow(
+                id=photo.id,
+                store_id=photo.store_id,
+                product_id=photo.product_id,
+                full_key=photo.full_key,
+                thumb_key=photo.thumb_key,
+                width=photo.width,
+                height=photo.height,
+                sort=photo.sort,
+            )
+        )
+        await self.session.flush()
+
+    async def delete(self, store_id: str, photo_id: str) -> None:
+        await self.session.execute(
+            delete(ProductPhotoRow).where(
+                ProductPhotoRow.store_id == store_id, ProductPhotoRow.id == photo_id
+            )
+        )
+
+    async def set_order(self, store_id: str, photo_ids: Sequence[str]) -> None:
+        for index, photo_id in enumerate(photo_ids):
+            await self.session.execute(
+                update(ProductPhotoRow)
+                .where(ProductPhotoRow.store_id == store_id, ProductPhotoRow.id == photo_id)
+                .values(sort=index)
+            )

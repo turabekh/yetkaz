@@ -33,6 +33,8 @@ function detail(overrides: Partial<ProductDetail> = {}): ProductDetail {
     low_stock_threshold: '2.500',
     active: true,
     search_text: 'olma',
+    photo: null,
+    photos: [],
     aliases: [
       { id: 'a1', text: 'apple', source: 'manual', hits: 0 },
       { id: 'a2', text: 'olmacha', source: 'learned', hits: 3 }

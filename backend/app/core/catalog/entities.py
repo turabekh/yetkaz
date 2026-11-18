@@ -66,3 +66,23 @@ class ProductBarcode:
     store_id: str
     product_id: str
     code: str
+
+
+class PhotoSize(StrEnum):
+    THUMB = "thumb"
+    FULL = "full"
+
+
+@dataclass(frozen=True)
+class ProductPhoto:
+    id: str
+    store_id: str
+    product_id: str
+    full_key: str
+    thumb_key: str
+    width: int
+    height: int
+    sort: int = 0
+
+    def key(self, size: PhotoSize) -> str:
+        return self.thumb_key if size == PhotoSize.THUMB else self.full_key

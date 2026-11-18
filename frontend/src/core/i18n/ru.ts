@@ -123,7 +123,12 @@ const ru: Messages = {
       alias_invalid: 'Каждый синоним от 1 до 200 символов, не более 50.',
       barcode_invalid: 'Штрихкод от 1 до 64 символов без пробелов, не более 50.',
       barcode_taken: 'Этот штрихкод уже есть у другого товара.',
-      field_invalid: 'Это поле не может быть пустым.'
+      field_invalid: 'Это поле не может быть пустым.',
+      photo_invalid: 'Этот файл не фото. Загрузите JPEG, PNG или WebP.',
+      photo_too_large: 'Фото больше 10 МБ. Выберите поменьше.',
+      photo_limit: 'У товара может быть не больше 8 фото. Сначала удалите одно.',
+      photo_not_found: 'Этого фото больше нет. Обновите страницу.',
+      photo_reorder_mismatch: 'Фото изменились. Обновите страницу и попробуйте снова.'
     },
     barcode: {
       not_found: 'Нет товара с этим штрихкодом.'
@@ -213,6 +218,17 @@ const ru: Messages = {
     learned: 'Изучено из заказов',
     learnedHits: '{text} ({hits})',
     noAliases: 'Других названий пока нет.',
+    photos: 'Фото',
+    noPhotos: 'Фото пока нет.',
+    photosSaveFirst: 'Сначала сохраните товар, затем добавьте фото.',
+    photoTake: 'Сделать фото',
+    photoChoose: 'Выбрать фото',
+    photoUploading: 'Загружаем фото…',
+    photoRemove: 'Удалить фото {n}',
+    photoMakeFirst: 'Сделать фото {n} главным',
+    photoPrimary: 'Главное фото',
+    photoAlt: '{name}, фото {n}',
+    colPhoto: 'Фото',
     create: 'Создать',
     save: 'Сохранить',
     saved: 'Сохранено'
@@ -467,6 +483,8 @@ const ru: Messages = {
     retry: 'Повторить'
   },
   gallery: {
+    photo: 'Фото товара',
+    photoAlt: 'Пример товара',
     scanner: 'Сканер штрихкодов',
     title: 'Компоненты',
     buttons: 'Кнопки',

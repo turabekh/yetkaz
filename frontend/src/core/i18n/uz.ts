@@ -121,7 +121,12 @@ export default {
       alias_invalid: 'Har bir muqobil nom 1 dan 200 belgigacha, koʻpi bilan 50 ta.',
       barcode_invalid: 'Shtrix-kod 1 dan 64 belgigacha, boʻshliqsiz, koʻpi bilan 50 ta.',
       barcode_taken: 'Bu shtrix-kod boshqa mahsulotda bor.',
-      field_invalid: 'Bu maydon boʻsh boʻlmasligi kerak.'
+      field_invalid: 'Bu maydon boʻsh boʻlmasligi kerak.',
+      photo_invalid: 'Bu fayl rasm emas. JPEG, PNG yoki WebP yuklang.',
+      photo_too_large: 'Rasm 10 MB dan katta. Kichikroq rasm tanlang.',
+      photo_limit: 'Mahsulotda koʻpi bilan 8 ta rasm boʻladi. Avval bittasini oʻchiring.',
+      photo_not_found: 'Bu rasm endi yoʻq. Sahifani yangilang.',
+      photo_reorder_mismatch: 'Rasmlar oʻzgargan. Sahifani yangilab, qayta urinib koʻring.'
     },
     barcode: {
       not_found: 'Bu shtrix-kodli mahsulot yoʻq.'
@@ -211,6 +216,17 @@ export default {
     learned: 'Buyurtmalardan oʻrganilgan',
     learnedHits: '{text} ({hits})',
     noAliases: 'Hozircha boshqa nom yoʻq.',
+    photos: 'Rasmlar',
+    noPhotos: 'Hozircha rasm yoʻq.',
+    photosSaveFirst: 'Avval mahsulotni saqlang, keyin rasm qoʻshing.',
+    photoTake: 'Rasmga olish',
+    photoChoose: 'Rasm tanlash',
+    photoUploading: 'Rasm yuklanmoqda…',
+    photoRemove: '{n}-rasmni oʻchirish',
+    photoMakeFirst: '{n}-rasmni asosiy qilish',
+    photoPrimary: 'Asosiy rasm',
+    photoAlt: '{name}, {n}-rasm',
+    colPhoto: 'Rasm',
     create: 'Yaratish',
     save: 'Saqlash',
     saved: 'Saqlandi'
@@ -465,6 +481,8 @@ export default {
     retry: 'Qayta urinish'
   },
   gallery: {
+    photo: 'Mahsulot rasmi',
+    photoAlt: 'Namuna mahsulot',
     scanner: 'Shtrix-kod skaneri',
     title: 'Komponentlar',
     buttons: 'Tugmalar',

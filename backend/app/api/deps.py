@@ -17,6 +17,7 @@ from app.core.accounts.staff import StaffService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
 from app.core.catalog.categories import CategoryService
+from app.core.catalog.photos import PhotoService
 from app.core.catalog.products import ProductService
 from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
@@ -199,3 +200,10 @@ def get_product_service(request: Request, session: DbSession, context: AuditCtx)
 
 
 Products = Annotated[ProductService, Depends(get_product_service)]
+
+
+def get_photo_service(request: Request, session: DbSession, context: AuditCtx) -> PhotoService:
+    return request.app.state.photo_service(session, context)
+
+
+Photos = Annotated[PhotoService, Depends(get_photo_service)]

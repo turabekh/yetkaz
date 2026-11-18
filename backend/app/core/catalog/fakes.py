@@ -1,7 +1,8 @@
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
+from dataclasses import replace
 
-from app.core.catalog.entities import Category, Product, ProductAlias, ProductBarcode
-from app.core.catalog.ports import ProductQuery
+from app.core.catalog.entities import Category, Product, ProductAlias, ProductBarcode, ProductPhoto
+from app.core.catalog.ports import ProcessedImage, ProductQuery
 
 
 class InMemoryCategoryRepo:
@@ -125,3 +126,51 @@ class InMemoryProductBarcodeRepo:
     async def delete(self, store_id: str, barcode_ids: Collection[str]) -> None:
         for barcode_id in barcode_ids:
             self.rows.pop(barcode_id, None)
+
+
+class InMemoryProductPhotoRepo:
+    def __init__(self) -> None:
+        self.rows: dict[str, ProductPhoto] = {}
+
+    async def list_for_product(self, store_id: str, product_id: str) -> list[ProductPhoto]:
+        found = [
+            p for p in self.rows.values() if p.store_id == store_id and p.product_id == product_id
+        ]
+        return sorted(found, key=lambda p: (p.sort, p.id))
+
+    async def primaries(
+        self, store_id: str, product_ids: Collection[str]
+    ) -> dict[str, ProductPhoto]:
+        result: dict[str, ProductPhoto] = {}
+        for product_id in product_ids:
+            photos = await self.list_for_product(store_id, product_id)
+            if photos:
+                result[product_id] = photos[0]
+        return result
+
+    async def get(self, store_id: str, photo_id: str) -> ProductPhoto | None:
+        found = self.rows.get(photo_id)
+        return found if found and found.store_id == store_id else None
+
+    async def find(self, photo_id: str) -> ProductPhoto | None:
+        return self.rows.get(photo_id)
+
+    async def add(self, photo: ProductPhoto) -> None:
+        self.rows[photo.id] = photo
+
+    async def delete(self, store_id: str, photo_id: str) -> None:
+        if photo_id in self.rows and self.rows[photo_id].store_id == store_id:
+            del self.rows[photo_id]
+
+    async def set_order(self, store_id: str, photo_ids: Sequence[str]) -> None:
+        for index, photo_id in enumerate(photo_ids):
+            self.rows[photo_id] = replace(self.rows[photo_id], sort=index)
+
+
+class FakeImageProcessor:
+    def __init__(self) -> None:
+        self.seen: list[bytes] = []
+
+    async def process(self, data: bytes) -> ProcessedImage:
+        self.seen.append(data)
+        return ProcessedImage(full=b"full:" + data, thumb=b"thumb:" + data, width=10, height=8)

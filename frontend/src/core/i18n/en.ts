@@ -123,7 +123,12 @@ const en: Messages = {
       alias_invalid: 'Each alias is 1 to 200 characters, at most 50.',
       barcode_invalid: 'A barcode is 1 to 64 characters with no spaces, at most 50.',
       barcode_taken: 'This barcode is already on another product.',
-      field_invalid: 'This field cannot be empty.'
+      field_invalid: 'This field cannot be empty.',
+      photo_invalid: 'This file is not a photo. Use JPEG, PNG or WebP.',
+      photo_too_large: 'This photo is larger than 10 MB. Choose a smaller one.',
+      photo_limit: 'A product can have at most 8 photos. Remove one first.',
+      photo_not_found: 'This photo no longer exists. Reload the page.',
+      photo_reorder_mismatch: 'The photos changed. Reload the page and try again.'
     },
     barcode: {
       not_found: 'No product has this barcode.'
@@ -213,6 +218,17 @@ const en: Messages = {
     learned: 'Learned from orders',
     learnedHits: '{text} ({hits})',
     noAliases: 'No other names yet.',
+    photos: 'Photos',
+    noPhotos: 'No photos yet.',
+    photosSaveFirst: 'Save the product first, then add photos.',
+    photoTake: 'Take photo',
+    photoChoose: 'Choose photo',
+    photoUploading: 'Uploading photo…',
+    photoRemove: 'Remove photo {n}',
+    photoMakeFirst: 'Make photo {n} the main one',
+    photoPrimary: 'Main photo',
+    photoAlt: 'Photo {n} of {name}',
+    colPhoto: 'Photo',
     create: 'Create',
     save: 'Save',
     saved: 'Saved'
@@ -467,6 +483,8 @@ const en: Messages = {
     retry: 'Try again'
   },
   gallery: {
+    photo: 'Product photo',
+    photoAlt: 'Sample product',
     scanner: 'Barcode scanner',
     title: 'Components',
     buttons: 'Buttons',

@@ -27,6 +27,8 @@ function detail(barcodes: string[]) {
     track_expiry: false,
     low_stock_threshold: null,
     search_text: 'olma',
+    photo: null,
+    photos: [],
     aliases: [],
     barcodes
   }

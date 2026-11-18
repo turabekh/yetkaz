@@ -2,7 +2,13 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-from app.core.catalog.entities import Category, Product, ProductAlias, ProductBarcode
+from app.core.catalog.entities import (
+    Category,
+    Product,
+    ProductAlias,
+    ProductBarcode,
+    ProductPhoto,
+)
 
 ProductStatus = Literal["active", "inactive", "all"]
 
@@ -65,3 +71,34 @@ class ProductBarcodeRepo(Protocol):
     async def add(self, barcode: ProductBarcode) -> None: ...
 
     async def delete(self, store_id: str, barcode_ids: Collection[str]) -> None: ...
+
+
+class ProductPhotoRepo(Protocol):
+    async def list_for_product(self, store_id: str, product_id: str) -> list[ProductPhoto]: ...
+
+    async def primaries(
+        self, store_id: str, product_ids: Collection[str]
+    ) -> dict[str, ProductPhoto]: ...
+
+    async def get(self, store_id: str, photo_id: str) -> ProductPhoto | None: ...
+
+    async def find(self, photo_id: str) -> ProductPhoto | None: ...
+
+    async def add(self, photo: ProductPhoto) -> None: ...
+
+    async def delete(self, store_id: str, photo_id: str) -> None: ...
+
+    async def set_order(self, store_id: str, photo_ids: Sequence[str]) -> None: ...
+
+
+@dataclass(frozen=True)
+class ProcessedImage:
+    full: bytes
+    thumb: bytes
+    width: int
+    height: int
+    content_type: str = "image/webp"
+
+
+class ImageProcessor(Protocol):
+    async def process(self, data: bytes) -> ProcessedImage: ...

@@ -10,6 +10,7 @@ import MoneyText from '../../base/MoneyText.vue'
 import EmptyState from '../../base/EmptyState.vue'
 import MicButton, { type MicState } from '../../base/MicButton.vue'
 import BarcodeScanner from '../../base/BarcodeScanner.vue'
+import ProductPhoto from '../../base/ProductPhoto.vue'
 
 const { t } = useI18n()
 
@@ -20,6 +21,7 @@ const atMin = ref(1)
 const atMax = ref(5)
 const lastEvent = ref('')
 const micStates: MicState[] = ['idle', 'recording', 'sending', 'error']
+const samplePhoto = { thumb_url: '/api/files/products/sample/thumb', full_url: '/api/files/products/sample/full' }
 const variants = ['primary', 'secondary', 'quiet', 'danger'] as const
 
 function record(event: string) {
@@ -58,6 +60,14 @@ function record(event: string) {
 
     <AppCard :title="t('gallery.scanner')" data-test="gallery-scanner">
       <BarcodeScanner :listen-wedge="false" @scanned="(code) => record(code)" />
+    </AppCard>
+
+    <AppCard :title="t('gallery.photo')" data-test="gallery-photo">
+      <div class="gallery__row">
+        <div class="gallery__photo"><ProductPhoto :photo="null" :alt="t('gallery.photoAlt')" /></div>
+        <div class="gallery__photo"><ProductPhoto :photo="samplePhoto" :alt="t('gallery.photoAlt')" /></div>
+        <div class="gallery__photo gallery__photo--full"><ProductPhoto :photo="null" size="full" :alt="t('gallery.photoAlt')" /></div>
+      </div>
     </AppCard>
 
     <AppCard :title="t('gallery.cards')" data-test="gallery-cards">
@@ -115,5 +125,7 @@ function record(event: string) {
 .gallery__event { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
 .gallery__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .gallery__row--baseline { align-items: baseline; }
+.gallery__photo { width: 64px; }
+.gallery__photo--full { width: 200px; }
 @media (min-width: 768px) { .gallery { padding: var(--space-6); } }
 </style>

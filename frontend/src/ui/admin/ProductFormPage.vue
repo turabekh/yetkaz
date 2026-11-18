@@ -25,6 +25,8 @@ import { useProductsStore } from '../../core/stores/products'
 import AdminPageHeader from './AdminPageHeader.vue'
 import AppButton from '../base/AppButton.vue'
 import BarcodeScanner from '../base/BarcodeScanner.vue'
+import ProductPhoto from '../base/ProductPhoto.vue'
+import { maxProductPhotos } from '../../core/domain/productPhotos'
 
 const noCategory = ''
 
@@ -42,6 +44,12 @@ const barcodeDraft = ref('')
 const barcodeScanOpen = ref(false)
 const barcodeDraftInvalid = ref(false)
 const categoryChoice = ref<string>(noCategory)
+const cameraInput = ref<HTMLInputElement | null>(null)
+const chooserInput = ref<HTMLInputElement | null>(null)
+
+const photos = computed(() => products.current?.photos ?? [])
+const photosFull = computed(() => photos.value.length >= maxProductPhotos)
+const photoError = computed(() => (products.photoErrorCode ? translateErrorCode(t, products.photoErrorCode) : ''))
 
 const options = computed(() => categoryOptions(categories.items))
 const weighedAllowed = computed(() => canBeWeighed(form.value.unit))
@@ -118,6 +126,13 @@ function onScannedBarcode(code: string) {
 
 function onRemoveBarcode(code: string) {
   form.value.barcodes = removeBarcode(form.value.barcodes, code)
+}
+
+async function onPhotoFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) await products.uploadPhoto(file)
 }
 
 async function submit() {
@@ -285,6 +300,58 @@ onMounted(() => {
         <small v-if="fieldErrors.barcodes" class="product-field__error" data-test="product-barcodes-error">{{ fieldErrors.barcodes }}</small>
       </fieldset>
 
+      <fieldset class="product-aliases" data-test="product-photos-section">
+        <legend>{{ t('productsAdmin.photos') }}</legend>
+        <p v-if="!products.current" class="product-field__hint" data-test="product-photos-save-first">{{ t('productsAdmin.photosSaveFirst') }}</p>
+        <template v-else>
+          <ul v-if="photos.length > 0" class="product-photos" data-test="product-photos">
+            <li v-for="(photo, index) in photos" :key="photo.id" class="product-photos__item" data-test="product-photo-item">
+              <ProductPhoto :photo="photo" :alt="t('productsAdmin.photoAlt', { n: index + 1, name: products.current.name_uz })" />
+              <span v-if="index === 0" class="product-photos__primary" data-test="product-photo-primary">
+                <q-icon name="o_star" size="16px" />
+                <span>{{ t('productsAdmin.photoPrimary') }}</span>
+              </span>
+              <div class="product-photos__actions">
+                <button
+                  v-if="index > 0"
+                  type="button"
+                  class="product-chip__remove"
+                  :disabled="products.photoPending"
+                  :aria-label="t('productsAdmin.photoMakeFirst', { n: index + 1 })"
+                  data-test="product-photo-first"
+                  @click="products.makePhotoFirst(photo.id)"
+                >
+                  <q-icon name="o_star_border" size="20px" />
+                </button>
+                <button
+                  type="button"
+                  class="product-chip__remove"
+                  :disabled="products.photoPending"
+                  :aria-label="t('productsAdmin.photoRemove', { n: index + 1 })"
+                  data-test="product-photo-remove"
+                  @click="products.removePhoto(photo.id)"
+                >
+                  <q-icon name="o_delete" size="20px" />
+                </button>
+              </div>
+            </li>
+          </ul>
+          <p v-else class="product-field__hint" data-test="product-photos-empty">{{ t('productsAdmin.noPhotos') }}</p>
+          <input ref="cameraInput" type="file" accept="image/*" capture="environment" class="product-photos__file" tabindex="-1" aria-hidden="true" data-test="product-photo-camera-input" @change="onPhotoFile">
+          <input ref="chooserInput" type="file" accept="image/*" class="product-photos__file" tabindex="-1" aria-hidden="true" data-test="product-photo-choose-input" @change="onPhotoFile">
+          <div class="product-aliases__add">
+            <AppButton icon="o_photo_camera" :label="t('productsAdmin.photoTake')" :loading="products.photoPending" :disabled="photosFull" data-test="product-photo-take" @click="cameraInput?.click()" />
+            <AppButton variant="secondary" icon="o_image" :label="t('productsAdmin.photoChoose')" :disabled="products.photoPending || photosFull" data-test="product-photo-choose" @click="chooserInput?.click()" />
+          </div>
+          <p v-if="photosFull" class="product-field__hint" data-test="product-photos-full">{{ translateErrorCode(t, 'product.photo_limit') }}</p>
+          <p class="product-form-page__live" role="status" aria-live="polite" data-test="product-photo-status">{{ products.photoPending ? t('productsAdmin.photoUploading') : '' }}</p>
+          <p v-if="photoError" class="product-form-page__error" role="alert" data-test="product-photo-error">
+            <q-icon name="o_error" size="20px" />
+            <span>{{ photoError }}</span>
+          </p>
+        </template>
+      </fieldset>
+
       <p v-if="generalError" class="product-form-page__error" role="alert" data-test="product-save-error">
         <q-icon name="o_error" size="20px" />
         <span>{{ generalError }}</span>
@@ -334,5 +401,10 @@ onMounted(() => {
 .product-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .product-chip { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: 0 var(--space-1) 0 var(--space-3); border-radius: var(--radius-pill); background: var(--surface-2); font-size: var(--text-sm); }
 .product-chip--learned { padding-right: var(--space-3); color: var(--ink-2); }
+.product-photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--space-3); }
+.product-photos__item { display: flex; flex-direction: column; gap: var(--space-1); }
+.product-photos__primary { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-size: var(--text-xs); font-weight: 600; }
+.product-photos__actions { display: flex; justify-content: flex-end; }
+.product-photos__file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .product-chip__remove { display: inline-flex; align-items: center; justify-content: center; width: var(--touch); height: var(--touch); margin: calc((36px - var(--touch)) / 2) 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; border-radius: var(--radius-pill); }
 </style>

@@ -214,3 +214,23 @@ class ProductBarcodeRow(IdMixin, StoreScopedMixin, Base):
         index=True,
     )
     code: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class ProductPhotoRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "product_photos"
+    __table_args__ = (
+        CheckConstraint("width > 0 AND height > 0", name="size_positive"),
+        Index("ix_product_photos_product_id_sort", "product_id", "sort"),
+    )
+
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    full_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    thumb_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    sort: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")

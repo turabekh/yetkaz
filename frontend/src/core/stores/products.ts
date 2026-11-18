@@ -10,6 +10,7 @@ import {
 } from '../api/products'
 import type { FieldErrors } from '../api/types'
 import { productInput, productPatch, type ProductForm } from '../domain/productForm'
+import { photoOrderWithFirst } from '../domain/productPhotos'
 
 export type ProductListState = 'idle' | 'loading' | 'ready' | 'error'
 export type ProductEditorState = 'idle' | 'loading' | 'ready' | 'error'
@@ -38,7 +39,9 @@ export const useProductsStore = defineStore('products', {
     editorErrorCode: null as string | null,
     pending: false,
     actionError: null as ProductActionError | null,
-    saved: false
+    saved: false,
+    photoPending: false,
+    photoErrorCode: null as string | null
   }),
   actions: {
     async load(client: ProductsApi = productsApi()) {
@@ -78,6 +81,7 @@ export const useProductsStore = defineStore('products', {
     },
     async open(id: string | null, client: ProductsApi = productsApi()) {
       this.actionError = null
+      this.photoErrorCode = null
       this.saved = false
       this.editorErrorCode = null
       if (id === null) {
@@ -123,6 +127,34 @@ export const useProductsStore = defineStore('products', {
       } finally {
         this.pending = false
       }
+    },
+    async runPhotoAction(action: (id: string) => Promise<ProductDetail>) {
+      const id = this.current?.id
+      if (!id || this.photoPending) return false
+      this.photoPending = true
+      this.photoErrorCode = null
+      try {
+        const result = await action(id)
+        if (this.current?.id === id) this.current = { ...this.current, photo: result.photo, photos: result.photos }
+        this.items = this.items.map((item) => (item.id === id ? { ...item, photo: result.photo } : item))
+        return true
+      } catch (error) {
+        this.photoErrorCode = errorOf(error).code
+        return false
+      } finally {
+        this.photoPending = false
+      }
+    },
+    uploadPhoto(file: Blob, client: ProductsApi = productsApi()) {
+      return this.runPhotoAction((id) => client.uploadPhoto(id, file))
+    },
+    removePhoto(photoId: string, client: ProductsApi = productsApi()) {
+      return this.runPhotoAction((id) => client.deletePhoto(id, photoId))
+    },
+    makePhotoFirst(photoId: string, client: ProductsApi = productsApi()) {
+      const photos = this.current?.photos ?? []
+      if (photos[0]?.id === photoId) return Promise.resolve(true)
+      return this.runPhotoAction((id) => client.reorderPhotos(id, photoOrderWithFirst(photos, photoId)))
     }
   }
 })

@@ -114,3 +114,29 @@ class ProductBarcodeTaken(Conflict):
 class BarcodeNotFound(NotFound):
     code = "barcode.not_found"
     default_message = "No product has this barcode."
+
+
+class ProductPhotoInvalid(ValidationFailed):
+    code = "product.photo_invalid"
+    default_message = "The file must be a JPEG, PNG or WebP image."
+
+
+class ProductPhotoTooLarge(ValidationFailed):
+    code = "product.photo_too_large"
+    status = 413
+    default_message = "The photo can be at most 10 MB."
+
+
+class ProductPhotoLimit(Conflict):
+    code = "product.photo_limit"
+    default_message = "A product can have at most 8 photos."
+
+
+class ProductPhotoNotFound(NotFound):
+    code = "product.photo_not_found"
+    default_message = "Photo not found."
+
+
+class ProductPhotoReorderMismatch(ValidationFailed):
+    code = "product.photo_reorder_mismatch"
+    default_message = "The order must list every photo of this product exactly once."

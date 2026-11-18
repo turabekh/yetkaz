@@ -31,6 +31,7 @@ function product(id: string, overrides: Partial<Product> = {}): Product {
     low_stock_threshold: null,
     active: true,
     search_text: id,
+    photo: null,
     ...overrides
   }
 }
@@ -43,6 +44,7 @@ function detail(overrides: Partial<ProductDetail> = {}): ProductDetail {
       { id: 'a2', text: 'olmacha', source: 'learned', hits: 3 }
     ],
     barcodes: [],
+    photos: [],
     ...overrides
   }
 }

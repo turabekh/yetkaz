@@ -2,12 +2,13 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, File, Path, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
-from app.api.deps import Products, require_roles
+from app.api.deps import Photos, Products, require_roles
 from app.core.accounts.entities import ADMIN_ROLES, AccessClaims
-from app.core.catalog.entities import Product, ProductAlias, Unit
+from app.core.catalog.entities import PhotoSize, Product, ProductAlias, ProductPhoto, Unit
+from app.core.catalog.photos import MAX_PHOTO_BYTES, MAX_PHOTOS, photo_url
 from app.core.catalog.products import ProductDetail
 
 router = APIRouter(prefix="/api/admin/products", tags=["admin"])
@@ -54,6 +55,14 @@ class AliasOut(BaseModel):
     hits: int
 
 
+class PhotoOut(BaseModel):
+    id: str
+    thumb_url: str
+    full_url: str
+    width: int
+    height: int
+
+
 class ProductOut(BaseModel):
     id: str
     category_id: str | None
@@ -69,11 +78,13 @@ class ProductOut(BaseModel):
     low_stock_threshold: str | None
     active: bool
     search_text: str
+    photo: PhotoOut | None = None
 
 
 class ProductDetailOut(ProductOut):
     aliases: list[AliasOut]
     barcodes: list[str]
+    photos: list[PhotoOut]
 
 
 class BarcodeIn(BaseModel):
@@ -109,6 +120,16 @@ def product_fields(product: Product) -> dict[str, Any]:
     }
 
 
+def photo_out(photo: ProductPhoto) -> PhotoOut:
+    return PhotoOut(
+        id=photo.id,
+        thumb_url=photo_url(photo.id, PhotoSize.THUMB),
+        full_url=photo_url(photo.id, PhotoSize.FULL),
+        width=photo.width,
+        height=photo.height,
+    )
+
+
 def alias_out(alias: ProductAlias) -> AliasOut:
     return AliasOut(id=alias.id, text=alias.text, source=alias.source.value, hits=alias.hits)
 
@@ -118,6 +139,8 @@ def detail_out(detail: ProductDetail) -> ProductDetailOut:
         **product_fields(detail.product),
         aliases=[alias_out(a) for a in detail.aliases],
         barcodes=detail.barcodes,
+        photo=photo_out(detail.photos[0]) if detail.photos else None,
+        photos=[photo_out(p) for p in detail.photos],
     )
 
 
@@ -149,7 +172,13 @@ async def list_products(
         offset=offset,
     )
     return ProductPageOut(
-        items=[ProductOut(**product_fields(p)) for p in page.items],
+        items=[
+            ProductOut(
+                **product_fields(p),
+                photo=photo_out(page.photos[p.id]) if p.id in page.photos else None,
+            )
+            for p in page.items
+        ],
         total=page.total,
         limit=limit,
         offset=offset,
@@ -190,3 +219,37 @@ async def remove_barcode(
     product_id: UUID, code: CodePath, claims: AdminClaims, products: Products
 ) -> ProductDetailOut:
     return detail_out(await products.remove_barcode(claims.store_id, str(product_id), code))
+
+
+class PhotoOrderIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ids: Annotated[list[UUID], Field(max_length=MAX_PHOTOS)]
+
+
+@router.post("/{product_id}/photos", response_model=ProductDetailOut, status_code=201)
+async def upload_photo(
+    product_id: UUID,
+    claims: AdminClaims,
+    products: Products,
+    photos: Photos,
+    file: Annotated[UploadFile, File()],
+) -> ProductDetailOut:
+    data = await file.read(MAX_PHOTO_BYTES + 1)
+    await photos.add(claims.store_id, str(product_id), data)
+    return detail_out(await products.get(claims.store_id, str(product_id)))
+
+
+@router.delete("/{product_id}/photos/{photo_id}", response_model=ProductDetailOut)
+async def remove_photo(
+    product_id: UUID, photo_id: UUID, claims: AdminClaims, products: Products, photos: Photos
+) -> ProductDetailOut:
+    await photos.remove(claims.store_id, str(product_id), str(photo_id))
+    return detail_out(await products.get(claims.store_id, str(product_id)))
+
+
+@router.put("/{product_id}/photos/order", response_model=ProductDetailOut)
+async def reorder_photos(
+    product_id: UUID, body: PhotoOrderIn, claims: AdminClaims, products: Products, photos: Photos
+) -> ProductDetailOut:
+    await photos.reorder(claims.store_id, str(product_id), [str(i) for i in body.ids])
+    return detail_out(await products.get(claims.store_id, str(product_id)))

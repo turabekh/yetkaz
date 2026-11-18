@@ -1,0 +1,9 @@
+from typing import Protocol
+
+
+class FileStorage(Protocol):
+    async def put(self, key: str, data: bytes, content_type: str) -> None: ...
+
+    async def get(self, key: str) -> tuple[bytes, str] | None: ...
+
+    async def delete(self, key: str) -> None: ...

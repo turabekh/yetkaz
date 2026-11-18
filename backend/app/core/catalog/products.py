@@ -12,6 +12,7 @@ from app.core.catalog.entities import (
     Product,
     ProductAlias,
     ProductBarcode,
+    ProductPhoto,
     Unit,
     quantity,
 )
@@ -36,6 +37,7 @@ from app.core.catalog.ports import (
     CategoryRepo,
     ProductAliasRepo,
     ProductBarcodeRepo,
+    ProductPhotoRepo,
     ProductQuery,
     ProductRepo,
 )
@@ -74,12 +76,14 @@ class ProductDetail:
     product: Product
     aliases: list[ProductAlias]
     barcodes: list[str] = dataclasses.field(default_factory=list)
+    photos: list[ProductPhoto] = dataclasses.field(default_factory=list)
 
 
 @dataclass(frozen=True)
 class ProductPage:
     items: list[Product]
     total: int
+    photos: dict[str, ProductPhoto] = dataclasses.field(default_factory=dict)
 
 
 def clean_product_name(value: Any, field: str) -> str:
@@ -198,6 +202,7 @@ class ProductService:
     categories: CategoryRepo
     audit: AuditService
     barcodes: ProductBarcodeRepo
+    photos: ProductPhotoRepo | None = None
 
     async def get(self, store_id: str, product_id: str) -> ProductDetail:
         product = await self.products.get(store_id, product_id)
@@ -207,7 +212,13 @@ class ProductService:
             product,
             await self.aliases.list_for_product(store_id, product_id),
             await self.codes(store_id, product_id),
+            await self.photo_list(store_id, product_id),
         )
+
+    async def photo_list(self, store_id: str, product_id: str) -> list[ProductPhoto]:
+        if self.photos is None:
+            return []
+        return await self.photos.list_for_product(store_id, product_id)
 
     async def codes(self, store_id: str, product_id: str) -> list[str]:
         return sorted(b.code for b in await self.barcodes.list_for_product(store_id, product_id))
@@ -248,7 +259,10 @@ class ProductService:
                 offset=max(0, offset),
             ),
         )
-        return ProductPage(items, total)
+        primaries = (
+            await self.photos.primaries(store_id, [p.id for p in items]) if self.photos else {}
+        )
+        return ProductPage(items, total, primaries)
 
     async def create(self, store_id: str, data: Mapping[str, Any]) -> ProductDetail:
         missing = {f: "required" for f in REQUIRED_ON_CREATE if data.get(f) is None}
@@ -337,7 +351,9 @@ class ProductService:
         alias_change = bool(removed or added)
         unchanged = not changed and not alias_change and not barcode_change
         if unchanged and edited.search_text == current.search_text:
-            return ProductDetail(current, existing, old_codes)
+            return ProductDetail(
+                current, existing, old_codes, await self.photo_list(store_id, product_id)
+            )
         await self.products.update(edited)
         if removed:
             await self.aliases.delete(store_id, [a.id for a in removed])
@@ -373,7 +389,9 @@ class ProductService:
                 after={"price": edited.price},
                 store_id=store_id,
             )
-        return ProductDetail(edited, final_aliases, new_codes)
+        return ProductDetail(
+            edited, final_aliases, new_codes, await self.photo_list(store_id, product_id)
+        )
 
     async def attach_barcode(self, store_id: str, product_id: str, code: Any) -> ProductDetail:
         if await self.products.get(store_id, product_id) is None:

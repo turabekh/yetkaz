@@ -6,6 +6,14 @@ export type ProductUnit = (typeof productUnits)[number]
 export const productStatuses = ['all', 'active', 'inactive'] as const
 export type ProductStatus = (typeof productStatuses)[number]
 
+export interface ProductPhoto {
+  id: string
+  thumb_url: string
+  full_url: string
+  width: number
+  height: number
+}
+
 export interface Product {
   id: string
   category_id: string | null
@@ -21,6 +29,7 @@ export interface Product {
   low_stock_threshold: string | null
   active: boolean
   search_text: string
+  photo: ProductPhoto | null
 }
 
 export interface ProductAlias {
@@ -33,6 +42,7 @@ export interface ProductAlias {
 export interface ProductDetail extends Product {
   aliases: ProductAlias[]
   barcodes: string[]
+  photos: ProductPhoto[]
 }
 
 export interface ProductPage {
@@ -92,7 +102,16 @@ export function productsApi(client: ApiClient = api) {
     update: (id: string, patch: ProductPatch) =>
       client.request<ProductDetail>(one(id), { method: 'PATCH', body: JSON.stringify(patch), headers: jsonHeaders }),
     attachBarcode: (id: string, code: string) =>
-      client.request<ProductDetail>(`${one(id)}/barcodes`, { method: 'POST', body: JSON.stringify({ code }), headers: jsonHeaders })
+      client.request<ProductDetail>(`${one(id)}/barcodes`, { method: 'POST', body: JSON.stringify({ code }), headers: jsonHeaders }),
+    uploadPhoto: (id: string, file: Blob) => {
+      const body = new FormData()
+      body.append('file', file)
+      return client.request<ProductDetail>(`${one(id)}/photos`, { method: 'POST', body })
+    },
+    deletePhoto: (id: string, photoId: string) =>
+      client.request<ProductDetail>(`${one(id)}/photos/${encodeURIComponent(photoId)}`, { method: 'DELETE' }),
+    reorderPhotos: (id: string, ids: string[]) =>
+      client.request<ProductDetail>(`${one(id)}/photos/order`, { method: 'PUT', body: JSON.stringify({ ids }), headers: jsonHeaders })
   }
 }
 

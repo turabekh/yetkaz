@@ -13,6 +13,8 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "pyjwt>=2.15.1",
     "tzdata>=2026.6",
+    "pillow==11.3.0",
+    "python-multipart==0.0.20",
 ]
 
 [dependency-groups]
