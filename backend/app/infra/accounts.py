@@ -10,17 +10,25 @@ from app.core.accounts.ports import (
 )
 from app.core.accounts.service import AuthService
 from app.core.accounts.staff import StaffService
+from app.core.accounts.telegram_link import TelegramLinkService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.flags.service import FlagsService
 from app.core.settings.ports import EnvironmentSource
 from app.core.settings.service import SettingsService
-from app.infra.db.repos.accounts import SqlRefreshTokenRepo, SqlStoreRepo, SqlUserRepo
+from app.infra.db.repos.accounts import (
+    SqlRefreshTokenRepo,
+    SqlStoreRepo,
+    SqlTelegramLinkCodeRepo,
+    SqlUserRepo,
+)
 from app.infra.db.repos.audit import SqlAuditRepo
 from app.infra.db.repos.flags import SqlFlagRepo
 from app.infra.db.repos.settings import SqlConfigRepo
+from app.infra.db.repos.telegram import SqlTelegramChatRepo
 from app.infra.environment import ProcessEnvironment
+from app.infra.messaging import bot_token
 
 
 def audit_service_factory(clock: Clock) -> Callable[..., AuditService]:
@@ -48,6 +56,7 @@ def auth_service_factory(
     clock: Clock,
     throttle: LoginThrottle,
     environment: EnvironmentSource | None = None,
+    bot_token: Callable[[], str] = bot_token,
 ) -> Callable[..., AuthService]:
     audit = audit_service_factory(clock)
     settings = settings_service_factory(clock, environment)
@@ -62,6 +71,28 @@ def auth_service_factory(
             clock=clock,
             throttle=throttle,
             audit=audit(session, context),
+            settings=settings(session, context),
+            bot_token=bot_token,
+            telegram_chats=SqlTelegramChatRepo(session),
+        )
+
+    return build
+
+
+def telegram_link_service_factory(
+    clock: Clock, throttle: LoginThrottle, environment: EnvironmentSource | None = None
+) -> Callable[..., TelegramLinkService]:
+    audit = audit_service_factory(clock)
+    settings = settings_service_factory(clock, environment)
+
+    def build(session: Any, context: AuditContext | None = None) -> TelegramLinkService:
+        return TelegramLinkService(
+            users=SqlUserRepo(session),
+            codes=SqlTelegramLinkCodeRepo(session),
+            chats=SqlTelegramChatRepo(session),
+            throttle=throttle,
+            audit=audit(session, context),
+            clock=clock,
             settings=settings(session, context),
         )
 

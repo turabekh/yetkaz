@@ -260,6 +260,39 @@ ENTRIES = (
         default="",
         format=HTTPS_URL,
     ),
+    SettingDef(
+        "telegram.init_data_max_age_minutes",
+        T.INT,
+        "telegram",
+        "Mini App sign-in lifetime (minutes)",
+        "Telegram Mini App sign-in data older than this is refused and the customer must reopen "
+        "the Mini App.",
+        default=1440,
+        min=5,
+        max=1440,
+    ),
+    SettingDef(
+        "telegram.signin_max_failures_per_ip",
+        T.INT,
+        "telegram",
+        "Refused Mini App sign-ins per IP address",
+        "Refused (invalid or expired) Telegram Mini App sign-ins allowed from one IP address "
+        "inside the failure window before that address is blocked. Successful sign-ins are not "
+        "counted.",
+        default=30,
+        min=1,
+        max=1000,
+    ),
+    SettingDef(
+        "telegram.signin_failure_window_minutes",
+        T.INT,
+        "telegram",
+        "Mini App sign-in failure window (minutes)",
+        "Period over which refused Telegram Mini App sign-ins per IP address are counted.",
+        default=15,
+        min=1,
+        max=1440,
+    ),
     secret(
         "voice.elevenlabs_api_key",
         "voice",

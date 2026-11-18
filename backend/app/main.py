@@ -19,6 +19,7 @@ from app.api.admin.staff import router as staff_router
 from app.api.admin.stock import stock_router
 from app.api.admin.stock_alerts import stock_alerts_router
 from app.api.admin.stocktakes import stocktakes_router
+from app.api.auth.router import public_router as public_telegram_router
 from app.api.auth.router import router as auth_router
 from app.api.errors import install_error_handlers
 from app.api.files import router as files_router
@@ -39,6 +40,7 @@ from app.infra.accounts import (
     impersonation_service_factory,
     settings_service_factory,
     staff_service_factory,
+    telegram_link_service_factory,
 )
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
@@ -127,6 +129,7 @@ def create_app(
     throttle = InMemoryLoginThrottle()
     application.state.auth_service = auth_service_factory(hasher, access_tokens, clock, throttle)
     application.state.staff_service = staff_service_factory(hasher, clock)
+    application.state.telegram_link_service = telegram_link_service_factory(clock, throttle)
     application.state.category_service = category_service_factory(clock)
     application.state.product_service = product_service_factory(clock)
     application.state.inventory_service = inventory_service_factory(clock)
@@ -176,6 +179,7 @@ def create_app(
     install_import_handlers(application)
     application.include_router(health_router)
     application.include_router(auth_router)
+    application.include_router(public_telegram_router)
     application.include_router(audit_router)
     application.include_router(settings_router)
     application.include_router(admin_flags_router)

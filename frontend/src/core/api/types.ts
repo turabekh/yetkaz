@@ -49,6 +49,13 @@ export interface Me {
   roles: string[]
   locale: string
   impersonator?: Impersonator | null
+  telegram_linked?: boolean
+}
+
+export interface TelegramLinkCode {
+  code: string
+  expires_at: string
+  deep_link: string | null
 }
 
 export interface LoginInput {

@@ -29,6 +29,9 @@ watch(
       <q-toolbar>
         <q-toolbar-title data-test="layout-title">{{ title }}</q-toolbar-title>
         <LocaleSwitch />
+        <router-link to="/staff/profile" class="layout-profile-link" data-test="staff-profile-link" :aria-label="t('staffProfile.open')">
+          <q-icon name="account_circle" size="24px" />
+        </router-link>
         <SignOutButton class="q-ml-sm" />
       </q-toolbar>
     </q-header>
@@ -56,6 +59,8 @@ watch(
 </template>
 
 <style scoped>
+.layout-profile-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch); min-height: var(--touch); margin-left: var(--space-2); color: var(--ink-inverse); border-radius: var(--radius-pill); }
+.layout-profile-link:focus-visible { outline: 2px solid var(--ink-inverse); }
 .admin-shell { display: flex; align-items: stretch; min-height: 100%; background: var(--ground); }
 .admin-nav {
   flex: 0 0 220px;

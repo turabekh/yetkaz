@@ -2,12 +2,14 @@ import logging
 
 from aiogram import F, Router
 from aiogram.enums import ChatType
-from aiogram.filters import Command, CommandStart
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import CallbackQuery, Message
 
 from app.bot.keyboards import language_picker, main_menu
+from app.bot.routers.link import link_and_reply
 from app.bot.services import BotServices
 from app.bot.texts import menu_labels, t
+from app.core.accounts.telegram_link import LINK_START_PREFIX
 from app.core.messaging.ports import Keyboard
 from app.core.settings.entities import is_https_url
 from app.core.telegram.service import SET_LANGUAGE, CallbackOutcome, ChatView, TelegramChatService
@@ -28,7 +30,10 @@ async def show_menu(services: BotServices, chat_id: int, view: ChatView, key: st
     await services.messenger.send(chat_id, text, main_menu(view.locale, view.webapp_url))
 
 
-async def start(message: Message, services: BotServices) -> None:
+async def start(message: Message, command: CommandObject, services: BotServices) -> None:
+    args = (command.args or "").strip()
+    if args.startswith(LINK_START_PREFIX) and await link_and_reply(services, message, args):
+        return
     keyboard = None
     async with services.chats() as chats:
         view = await chats.start(message.chat.id)

@@ -9,6 +9,9 @@ from app.api.auth.schemas import (
     LoginIn,
     MeOut,
     ProfileIn,
+    TelegramLinkCodeOut,
+    TelegramPublicOut,
+    TelegramWebAppIn,
 )
 from app.api.deps import (
     ACCESS_COOKIE,
@@ -17,14 +20,17 @@ from app.api.deps import (
     Auth,
     CurrentClaims,
     NotImpersonating,
+    TelegramLink,
     clear_impersonation,
+    require_roles,
 )
-from app.core.accounts.entities import Session, User
+from app.core.accounts.entities import STAFF_ROLES, Session, User
 
 ACCESS_PATH = "/api"
 REFRESH_PATH = "/api/auth"
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+public_router = APIRouter(prefix="/api/public", tags=["public"])
 
 
 def me_out(user: User, impersonator: User | None = None) -> MeOut:
@@ -39,6 +45,7 @@ def me_out(user: User, impersonator: User | None = None) -> MeOut:
         impersonator=ImpersonatorOut(id=impersonator.id, username=impersonator.username)
         if impersonator
         else None,
+        telegram_linked=user.telegram_id is not None,
     )
 
 
@@ -137,3 +144,43 @@ async def login_customer(
 async def update_profile(body: ProfileIn, claims: CurrentClaims, auth: Auth) -> MeOut:
     user = await auth.update_profile(claims.user_id, body.full_name, body.locale)
     return me_out(user)
+
+
+@router.post("/telegram-webapp", response_model=MeOut)
+async def signin_telegram(
+    body: TelegramWebAppIn, request: Request, response: Response, auth: Auth
+) -> MeOut:
+    ip = request.client.host if request.client else None
+    session = await auth.signin_telegram(body.init_data, ip)
+    clear_impersonation(request)
+    set_session_cookies(request, response, session)
+    return me_out(session.user)
+
+
+@router.post(
+    "/me/telegram/link-code",
+    response_model=TelegramLinkCodeOut,
+    dependencies=[NotImpersonating, require_roles(STAFF_ROLES)],
+)
+async def issue_telegram_link_code(
+    claims: CurrentClaims, links: TelegramLink
+) -> TelegramLinkCodeOut:
+    issued = await links.issue_code(claims.user_id)
+    return TelegramLinkCodeOut(
+        code=issued.code, expires_at=issued.expires_at, deep_link=issued.deep_link
+    )
+
+
+@router.delete(
+    "/me/telegram",
+    response_model=MeOut,
+    dependencies=[NotImpersonating, require_roles(STAFF_ROLES)],
+)
+async def unlink_telegram(claims: CurrentClaims, links: TelegramLink) -> MeOut:
+    return me_out(await links.unlink(claims.user_id))
+
+
+@public_router.get("/telegram", response_model=TelegramPublicOut)
+async def telegram_public(auth: Auth) -> TelegramPublicOut:
+    info = await auth.telegram_public()
+    return TelegramPublicOut(bot_username=info.bot_username, webapp_enabled=info.webapp_enabled)

@@ -32,7 +32,10 @@ class StoreRow(IdMixin, TimestampMixin, Base):
     slug: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
 
 
-USER_CUSTOMER_HAS_PHONE = "NOT ('customer' = ANY(roles)) OR phone IS NOT NULL"
+USER_CUSTOMER_HAS_CONTACT = (
+    "NOT ('customer' = ANY(roles)) OR phone IS NOT NULL OR telegram_id IS NOT NULL"
+)
+USER_IS_CUSTOMER = "'customer' = ANY(roles)"
 # AI-CONTEXT: mirrors STAFF_ROLES; a new staff role needs a migration updating this check.
 USER_STAFF_HAS_USERNAME = (
     "NOT (roles && ARRAY['owner','admin','operator','picker','courier','cashier']"
@@ -45,7 +48,14 @@ class UserRow(IdMixin, StoreScopedMixin, Base):
     __table_args__ = (
         UniqueConstraint("store_id", "username"),
         UniqueConstraint("store_id", "phone"),
-        CheckConstraint(USER_CUSTOMER_HAS_PHONE, name="customer_has_phone"),
+        CheckConstraint(USER_CUSTOMER_HAS_CONTACT, name="customer_has_contact"),
+        Index(
+            "uq_users_customer_telegram_id",
+            "store_id",
+            "telegram_id",
+            unique=True,
+            postgresql_where=literal_column(USER_IS_CUSTOMER),
+        ),
         CheckConstraint(USER_STAFF_HAS_USERNAME, name="staff_has_username"),
     )
 
@@ -656,5 +666,16 @@ class BotCallbackRow(StoreScopedMixin, Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     action: Mapped[str] = mapped_column(String(32), nullable=False)
     payload: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class TelegramLinkCodeRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "telegram_link_codes"
+
+    user_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -21,6 +21,7 @@ export const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'staff-home', component: () => import('../ui/staff/StaffHomePage.vue') },
       { path: 'quick-sell', name: 'staff-quick-sell', meta: { roles: sellRoles }, component: () => import('../ui/staff/sales/QuickSellPage.vue') },
+      { path: 'profile', name: 'staff-profile', component: () => import('../ui/staff/StaffProfilePage.vue') },
       { path: 'sales', name: 'staff-sales', meta: { roles: sellRoles }, component: () => import('../ui/staff/sales/SalesPage.vue') }
     ]
   },

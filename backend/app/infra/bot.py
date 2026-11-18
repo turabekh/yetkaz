@@ -9,10 +9,13 @@ from aiogram.exceptions import TelegramNetworkError, TelegramServerError, Telegr
 
 from app.bot.dispatcher import build_dispatcher
 from app.bot.services import BotServices
+from app.core.accounts.ports import LoginThrottle
+from app.core.accounts.telegram_link import TelegramLinkService
 from app.core.clock import Clock, SystemClock
 from app.core.messaging.ports import Messenger
 from app.core.telegram.service import CallbackService, TelegramChatService
-from app.infra.accounts import settings_service_factory
+from app.infra.accounts import settings_service_factory, telegram_link_service_factory
+from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.telegram import SqlCallbackRepo, SqlTelegramChatRepo, SqlTelegramUsers
 from app.infra.messaging import (
@@ -58,10 +61,29 @@ def chat_scope(unit_of_work: Any, clock: Clock) -> Any:
     return scope
 
 
+def link_scope(unit_of_work: Any, clock: Clock, throttle: LoginThrottle) -> Any:
+    build = telegram_link_service_factory(clock, throttle)
+
+    @asynccontextmanager
+    async def scope() -> AsyncIterator[TelegramLinkService]:
+        async with unit_of_work() as session:
+            yield build(session)
+
+    return scope
+
+
 def bot_services(
-    unit_of_work: Any, messenger: Messenger, clock: Clock | None = None
+    unit_of_work: Any,
+    messenger: Messenger,
+    clock: Clock | None = None,
+    throttle: LoginThrottle | None = None,
 ) -> BotServices:
-    return BotServices(chat_scope(unit_of_work, clock or SystemClock()), messenger)
+    clock = clock or SystemClock()
+    return BotServices(
+        chat_scope(unit_of_work, clock),
+        messenger,
+        link_scope(unit_of_work, clock, throttle or InMemoryLoginThrottle()),
+    )
 
 
 def should_poll(token: str) -> bool:

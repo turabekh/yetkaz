@@ -256,7 +256,10 @@ const ru: Messages = {
     ended: 'Просмотр от имени другого завершён. Вы снова в своём аккаунте.',
     dismiss: 'Закрыть'
   },
+  telegram: { signingIn: 'Входим через Telegram…', signInFailed: 'Не удалось войти через Telegram. {reason}', usePhone: 'Войти по номеру телефона' },
+  staffProfile: { title: 'Профиль', open: 'Профиль', telegram: 'Telegram', linked: 'Telegram привязан', notLinked: 'Telegram не привязан', link: 'Привязать Telegram', codeLabel: 'Ваш код', expiresIn: 'Код действует ещё {minutes}:{seconds}', expired: 'Срок кода истёк. Получите новый.', openBot: 'Открыть бота', instructions: 'Отправьте это сообщение боту магазина:', command: '/link {code}', checked: 'Я отправил', newCode: 'Новый код', unlink: 'Отвязать Telegram', unlinkConfirm: 'Отвязать Telegram от аккаунта? Уведомления перестанут приходить.', unlinkYes: 'Да, отвязать', cancel: 'Отмена', unlinked: 'Telegram отвязан.' },
   errors: {
+    telegram: { init_data_invalid: 'Telegram не подтвердил вашу личность. Откройте приложение из бота ещё раз.', not_configured: 'Вход через Telegram сейчас недоступен.', account_taken: 'Этот аккаунт Telegram уже используется. Попробуйте ещё раз.', link_invalid: 'Код недействителен.', link_expired: 'Срок действия кода истёк.' },
     report: { range_invalid: 'Проверьте даты: начало не позже конца, период не больше 366 дней.', cursor_invalid: 'Список изменился. Загрузите отчёт заново.' },
     sale: {
       empty: 'Корзина пуста.',

@@ -14,6 +14,7 @@ from app.core.accounts.errors import (
 from app.core.accounts.impersonation import ImpersonationService
 from app.core.accounts.service import AuthService
 from app.core.accounts.staff import StaffService
+from app.core.accounts.telegram_link import TelegramLinkService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
 from app.core.catalog.categories import CategoryService
@@ -40,6 +41,7 @@ IMPERSONATION_EXEMPT_PATHS = frozenset(
         "/api/auth/login",
         "/api/auth/customer/login",
         "/api/auth/customer/register",
+        "/api/auth/telegram-webapp",
         "/api/auth/logout",
         "/api/auth/refresh",
         "/api/admin/impersonate/stop",
@@ -109,6 +111,15 @@ def get_auth_service(request: Request, session: DbSession, context: AuditCtx) ->
 
 
 Auth = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def get_telegram_link_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> TelegramLinkService:
+    return request.app.state.telegram_link_service(session, context)
+
+
+TelegramLink = Annotated[TelegramLinkService, Depends(get_telegram_link_service)]
 
 
 def get_audit_service(request: Request, session: DbSession, context: AuditCtx) -> AuditService:

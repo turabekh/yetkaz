@@ -157,3 +157,32 @@ class PasswordWeak(ValidationFailed):
 
     def __init__(self) -> None:
         super().__init__(fields={"password": "weak"})
+
+
+class TelegramInitDataInvalid(DomainError):
+    code = "telegram.init_data_invalid"
+    status = 401
+    default_message = "Telegram sign-in data is invalid or expired."
+
+
+class TelegramNotConfigured(DomainError):
+    code = "telegram.not_configured"
+    status = 503
+    default_message = "Telegram is not configured for this store."
+
+
+class TelegramLinkInvalid(DomainError):
+    code = "telegram.link_invalid"
+    status = 400
+    default_message = "This link code is not valid."
+
+
+class TelegramLinkExpired(DomainError):
+    code = "telegram.link_expired"
+    status = 400
+    default_message = "This link code has expired. Ask for a new one."
+
+
+class TelegramAccountTaken(Conflict):
+    code = "telegram.account_taken"
+    default_message = "This Telegram account is already signed up. Try again."

@@ -5,6 +5,7 @@ import { canonicalPhone } from '../domain/phone'
 import { homeFor } from '../auth/access'
 import { useQuickSellStore } from './quickSell'
 import { useSalesStore } from './sales'
+import { useTelegramLinkStore } from './telegramLink'
 
 export type SessionStatus = 'unknown' | 'signed_in' | 'signed_out'
 
@@ -24,6 +25,7 @@ async function fetchMe(client: ApiClient): Promise<Me> {
 function resetSessionScopedStores() {
   useQuickSellStore().$reset()
   useSalesStore().$reset()
+  useTelegramLinkStore().$reset()
 }
 
 const sessionScopedMessages = {
@@ -48,7 +50,9 @@ export const useSessionStore = defineStore('session', {
     impersonationNotice: null as string | null,
     loadingMe: false,
     profilePending: false,
-    profileError: null as string | null
+    profileError: null as string | null,
+    telegramAttempted: false,
+    telegramError: null as string | null
   }),
   getters: {
     roles: (state): string[] | null => (state.status === 'signed_in' && state.me ? state.me.roles : null),
@@ -116,6 +120,28 @@ export const useSessionStore = defineStore('session', {
       } finally {
         this.pending = false
       }
+    },
+    async signInWithTelegram(initData: string, client: ApiClient = api): Promise<boolean> {
+      if (this.telegramAttempted || this.pending) return false
+      this.telegramAttempted = true
+      this.telegramError = null
+      this.pending = true
+      resetSessionScopedStores()
+      try {
+        this.me = await client.telegramWebAppSignIn(initData)
+        this.status = 'signed_in'
+        return true
+      } catch (error) {
+        this.me = null
+        this.status = 'signed_out'
+        this.telegramError = codeOf(error)
+        return false
+      } finally {
+        this.pending = false
+      }
+    },
+    setMe(me: Me) {
+      this.me = me
     },
     async updateProfile(input: ProfileUpdateInput, client: ApiClient = api): Promise<boolean> {
       if (this.profilePending) return false

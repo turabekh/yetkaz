@@ -40,6 +40,7 @@ class User:
     locale: str = "uz"
     phone: str | None = None
     full_name: str | None = None
+    telegram_id: int | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -104,3 +105,35 @@ def is_staff(user: User) -> bool:
 
 def is_customer(user: User) -> bool:
     return Role.CUSTOMER in user.roles
+
+
+@dataclass(frozen=True)
+class TelegramIdentity:
+    telegram_id: int
+    first_name: str
+    last_name: str
+    language_code: str
+
+
+@dataclass
+class TelegramLinkCode:
+    id: str
+    store_id: str
+    user_id: str
+    code_hash: str
+    expires_at: datetime
+    created_at: datetime
+    used_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class IssuedLinkCode:
+    code: str
+    expires_at: datetime
+    deep_link: str | None
+
+
+@dataclass(frozen=True)
+class TelegramPublicInfo:
+    bot_username: str | None
+    webapp_enabled: bool

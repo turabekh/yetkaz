@@ -677,7 +677,9 @@
         "Staff link Telegram with a one-time code from their profile page",
         "`src/core/telegram.ts` wraps the Mini App API; outside Telegram it is a no-op"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T16:33:44Z",
+      "finished_at": "2026-11-18T17:17:47Z"
     },
     {
       "id": "F-204",

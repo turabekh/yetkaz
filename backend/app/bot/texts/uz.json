@@ -13,5 +13,11 @@
   "unknown": "Tushunmadim. Iltimos, menyudan foydalaning yoki «Yordam» tugmasini bosing.",
   "language_set": "Til saqlandi: o‘zbekcha.",
   "already_done": "Bu allaqachon bajarilgan.",
-  "expired": "Bu tugma eskirgan. Iltimos, /start ni bosing."
+  "expired": "Bu tugma eskirgan. Iltimos, /start ni bosing.",
+  "link_done": "Telegram hisobingiz {username} xodim hisobiga ulandi. Endi xabarnomalar shu yerga keladi.",
+  "link_invalid": "Bu kod yaroqsiz. Iltimos, profil sahifasidan yangi kod oling.",
+  "link_expired": "Bu kodning muddati tugagan. Iltimos, profil sahifasidan yangi kod oling.",
+  "link_throttled": "Urinishlar juda ko‘p. Iltimos, 15 daqiqadan keyin qayta urinib ko‘ring.",
+  "link_usage": "Hisobni ulash uchun profil sahifasidagi kodni yuboring: /link KOD",
+  "link_unavailable": "Hisobni ulash hozircha ishlamayapti. Iltimos, keyinroq urinib ko‘ring."
 }

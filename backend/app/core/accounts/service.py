@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import NoReturn
@@ -9,6 +10,7 @@ from app.core.accounts.entities import (
     Role,
     Session,
     Store,
+    TelegramPublicInfo,
     ThrottleLimits,
     User,
     is_customer,
@@ -24,6 +26,7 @@ from app.core.accounts.errors import (
     RefreshTokenReplayed,
     SessionExpired,
     StoreNotConfigured,
+    TelegramInitDataInvalid,
     TooManyAttempts,
 )
 from app.core.accounts.phone import mask_phone, normalise_phone
@@ -35,11 +38,13 @@ from app.core.accounts.ports import (
     StoreRepo,
     UserRepo,
 )
+from app.core.accounts.telegram_auth import verify_init_data
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.errors import ValidationFailed
 from app.core.ids import new_id
 from app.core.settings.service import SettingsService
+from app.core.telegram.ports import TelegramChatRepo
 
 MIN_PASSWORD_LENGTH = 12
 CUSTOMER_PASSWORD_MIN = 8
@@ -48,6 +53,7 @@ FULL_NAME_MAX = 100
 PHONE_THROTTLE_PREFIX = "phone:"
 CUSTOMER_IP_PREFIX = "customer-ip:"
 REGISTER_THROTTLE_PREFIX = "register:"
+TELEGRAM_THROTTLE_PREFIX = "telegram-signin:"
 UNKNOWN_IP = "unknown"
 DEFAULT_STORE_SLUG = "main"
 DEFAULT_STORE_NAME = "Yetkaz"
@@ -99,6 +105,8 @@ class AuthService:
     audit: AuditService
     settings: SettingsService
     store_slug: str = DEFAULT_STORE_SLUG
+    bot_token: Callable[[], str] = str
+    telegram_chats: TelegramChatRepo | None = None
 
     async def login(self, username: str, password: str, ip: str | None = None) -> Session:
         store = await self.stores.get_by_slug(self.store_slug)
@@ -248,13 +256,15 @@ class AuthService:
         )
         return await self.open_session(user)
 
-    async def count_register_attempt(self, store_id: str, ip: str | None) -> None:
+    async def count_register_attempt(
+        self, store_id: str, ip: str | None, prefix: str = REGISTER_THROTTLE_PREFIX
+    ) -> None:
         now = self.clock.now()
         limit = await self.settings.get("auth.register_max_per_ip", store_id)
         window = timedelta(
             minutes=await self.settings.get("auth.register_window_minutes", store_id)
         )
-        key = REGISTER_THROTTLE_PREFIX + (ip or UNKNOWN_IP)
+        key = prefix + (ip or UNKNOWN_IP)
         limits = ThrottleLimits(max_per_username=limit, max_per_ip=limit, window=window)
         if await self.throttle.blocked(key, None, now, limits):
             raise TooManyAttempts()
@@ -370,3 +380,69 @@ class AuthService:
         )
         await self.users.add(owner)
         return owner
+
+    async def telegram_locale(self, store_id: str, telegram_id: int, language_code: str) -> str:
+        if self.telegram_chats is not None:
+            chat = await self.telegram_chats.get(store_id, telegram_id)
+            if chat is not None and chat.locale in STAFF_LOCALES:
+                return chat.locale
+        return "ru" if language_code.lower().startswith("ru") else "uz"
+
+    async def signin_telegram(self, init_data: str, ip: str | None = None) -> Session:
+        store = await self.stores.get_by_slug(self.store_slug)
+        if store is None:
+            raise StoreNotConfigured()
+        now = self.clock.now()
+        key = TELEGRAM_THROTTLE_PREFIX + (ip or UNKNOWN_IP)
+        limit = await self.settings.get("telegram.signin_max_failures_per_ip", store.id)
+        window = timedelta(
+            minutes=await self.settings.get("telegram.signin_failure_window_minutes", store.id)
+        )
+        limits = ThrottleLimits(max_per_username=limit, max_per_ip=limit, window=window)
+        if await self.throttle.blocked(key, None, now, limits):
+            raise TooManyAttempts()
+        max_age = await self.settings.get("telegram.init_data_max_age_minutes", store.id)
+        try:
+            identity = verify_init_data(
+                init_data, self.bot_token(), now, timedelta(minutes=max_age)
+            )
+        except TelegramInitDataInvalid:
+            await self.throttle.record_failure(key, None, now)
+            raise
+        user = await self.users.get_customer_by_telegram_id(store.id, identity.telegram_id)
+        created = user is None
+        if user is None:
+            now = self.clock.now()
+            name = " ".join(f"{identity.first_name} {identity.last_name}".split())
+            user = User(
+                id=new_id(),
+                store_id=store.id,
+                username=None,
+                password_hash="",
+                roles=(Role.CUSTOMER,),
+                locale=await self.telegram_locale(
+                    store.id, identity.telegram_id, identity.language_code
+                ),
+                full_name=name[:FULL_NAME_MAX] or None,
+                telegram_id=identity.telegram_id,
+                created_at=now,
+                updated_at=now,
+            )
+            await self.users.add(user)
+        elif not user.active:
+            raise InvalidCredentials()
+        await self.audit.record(
+            "account.telegram_signin",
+            "user",
+            user.id,
+            after={"telegram_id": identity.telegram_id, "created": created},
+            store_id=store.id,
+            actor_id=user.id,
+        )
+        return await self.open_session(user)
+
+    async def telegram_public(self) -> TelegramPublicInfo:
+        store = await self.stores.get_by_slug(self.store_slug)
+        store_id = store.id if store else None
+        username = str(await self.settings.get("telegram.bot_username", store_id) or "").strip()
+        return TelegramPublicInfo(username.removeprefix("@") or None, bool(self.bot_token()))

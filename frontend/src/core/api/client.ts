@@ -13,6 +13,7 @@ import type {
   ProfileUpdateInput,
   Me,
   PublicFlags,
+  TelegramLinkCode,
   Setting,
   SettingsList,
   StaffCreateInput,
@@ -161,6 +162,10 @@ export function createApiClient(
     registerCustomer: (input: CustomerRegisterInput) =>
       postJson<Me>('/auth/customer/register', input, { retryOnExpiry: false }),
     loginCustomer: (input: CustomerLoginInput) => postJson<Me>('/auth/customer/login', input, { retryOnExpiry: false }),
+    telegramWebAppSignIn: (initData: string) =>
+      postJson<Me>('/auth/telegram-webapp', { init_data: initData }, { retryOnExpiry: false }),
+    createTelegramLinkCode: () => postJson<TelegramLinkCode>('/auth/me/telegram/link-code', {}),
+    unlinkTelegram: () => request<Me>('/auth/me/telegram', { method: 'DELETE' }),
     updateProfile: (input: ProfileUpdateInput) =>
       request<Me>('/auth/me/profile', {
         method: 'PATCH',

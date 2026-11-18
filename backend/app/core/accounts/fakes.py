@@ -7,6 +7,7 @@ from app.core.accounts.entities import (
     RefreshToken,
     Role,
     Store,
+    TelegramLinkCode,
     User,
 )
 from app.core.accounts.errors import PhoneTaken, SessionExpired
@@ -88,6 +89,33 @@ class InMemoryUserRepo:
     async def update(self, user: User) -> None:
         self.rows[user.id] = user
 
+    async def get_customer_by_telegram_id(self, store_id: str, telegram_id: int) -> User | None:
+        return next(
+            (
+                u
+                for u in self.rows.values()
+                if u.store_id == store_id
+                and u.telegram_id == telegram_id
+                and Role.CUSTOMER in u.roles
+            ),
+            None,
+        )
+
+    async def set_telegram_id(self, user: User, telegram_id: int | None) -> None:
+        self.rows[user.id] = replace(self.rows[user.id], telegram_id=telegram_id)
+
+    async def clear_staff_telegram_id(self, store_id: str, telegram_id: int) -> tuple[str, ...]:
+        cleared = [
+            u.id
+            for u in self.rows.values()
+            if u.store_id == store_id
+            and u.telegram_id == telegram_id
+            and Role.CUSTOMER not in u.roles
+        ]
+        for user_id in cleared:
+            self.rows[user_id] = replace(self.rows[user_id], telegram_id=None)
+        return tuple(cleared)
+
 
 class InMemoryRefreshTokenRepo:
     def __init__(self) -> None:
@@ -130,3 +158,26 @@ class FakeImpersonationTokens:
         if kind != "imp" or expires_at <= now:
             raise SessionExpired()
         return ImpersonationClaims(actor_id, target_id, store_id, expires_at)
+
+
+class InMemoryTelegramLinkCodeRepo:
+    def __init__(self) -> None:
+        self.rows: dict[str, TelegramLinkCode] = {}
+
+    async def add(self, code: TelegramLinkCode) -> None:
+        self.rows[code.id] = code
+
+    async def discard_unused(self, store_id: str, user_id: str) -> None:
+        for key, code in list(self.rows.items()):
+            if code.store_id == store_id and code.user_id == user_id and code.used_at is None:
+                del self.rows[key]
+
+    async def get_by_hash(self, code_hash: str) -> TelegramLinkCode | None:
+        return next((c for c in self.rows.values() if c.code_hash == code_hash), None)
+
+    async def mark_used(self, code_id: str, at: datetime) -> bool:
+        code = self.rows.get(code_id)
+        if code is None or code.used_at is not None:
+            return False
+        self.rows[code_id] = replace(code, used_at=at)
+        return True

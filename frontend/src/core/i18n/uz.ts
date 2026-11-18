@@ -254,7 +254,10 @@ export default {
     ended: 'Boshqa foydalanuvchi sifatida koʻrish tugadi. Endi oʻz hisobingizdasiz.',
     dismiss: 'Yopish'
   },
+  telegram: { signingIn: 'Telegram orqali kirilmoqda…', signInFailed: 'Telegram orqali kirib boʻlmadi. {reason}', usePhone: 'Telefon raqami bilan kirish' },
+  staffProfile: { title: 'Profil', open: 'Profil', telegram: 'Telegram', linked: 'Telegram ulangan', notLinked: 'Telegram ulanmagan', link: 'Telegramni ulash', codeLabel: 'Kodingiz', expiresIn: 'Kod yana {minutes}:{seconds} amal qiladi', expired: 'Kodning muddati tugadi. Yangisini oling.', openBot: 'Botni ochish', instructions: 'Doʻkon botiga shu xabarni yuboring:', command: '/link {code}', checked: 'Yubordim', newCode: 'Yangi kod', unlink: 'Telegramni uzish', unlinkConfirm: 'Telegram hisobingizdan uzilsinmi? Bildirishnomalar kelmay qoladi.', unlinkYes: 'Ha, uzish', cancel: 'Bekor qilish', unlinked: 'Telegram uzildi.' },
   errors: {
+    telegram: { init_data_invalid: 'Telegram shaxsingizni tasdiqlamadi. Ilovani botdan qayta oching.', not_configured: 'Telegram orqali kirish hozir ishlamayapti.', account_taken: 'Bu Telegram hisobi allaqachon band. Qayta urinib koʻring.', link_invalid: 'Bu kod yaroqsiz.', link_expired: 'Bu kodning muddati tugagan.' },
     report: { range_invalid: 'Sanalarni tekshiring: boshlanish oxiridan keyin boʻlmasin, davr 366 kundan oshmasin.', cursor_invalid: 'Roʻyxat oʻzgardi. Hisobotni qayta yuklang.' },
     sale: {
       empty: 'Savat boʻsh.',

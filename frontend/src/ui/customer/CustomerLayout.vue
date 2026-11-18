@@ -1,26 +1,95 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
 import { useSessionStore } from '../../core/stores/session'
 import { accountPath, customerSignInPath, isCustomer } from '../../core/auth/access'
+import { translateErrorCode } from '../../core/i18n/errors'
+import * as telegram from '../../core/telegram'
 
 useSurfaceLocale('customer')
 const { t } = useI18n()
 const session = useSessionStore()
+const route = useRoute()
+const router = useRouter()
 const title = computed(() => t('layout.title', { app: t('app.name'), section: t('customer.title') }))
 const signedInCustomer = computed(() => isCustomer(session.roles))
+const inTelegram = telegram.isInTelegram()
+const colorScheme = ref<telegram.ColorScheme | null>(null)
+const surfaceVars = ref<Record<string, string>>({})
+const telegramErrorText = computed(() =>
+  session.telegramError ? t('telegram.signInFailed', { reason: translateErrorCode(t, session.telegramError) }) : ''
+)
+const cleanups: (() => void)[] = []
+
+function hasPreviousPage(): boolean {
+  const state: unknown = window.history.state
+  return typeof state === 'object' && state !== null && typeof (state as { back?: unknown }).back === 'string'
+}
+
+function goBack() {
+  if (hasPreviousPage()) router.back()
+  else void router.push({ name: 'customer-home' })
+}
+
+async function signInWithTelegram() {
+  await session.ensureLoaded()
+  const initData = telegram.initData()
+  if (initData && session.status !== 'signed_in') await session.signInWithTelegram(initData)
+}
 
 onMounted(() => {
-  void session.ensureLoaded()
+  if (!inTelegram) {
+    void session.ensureLoaded()
+    return
+  }
+  telegram.ready()
+  telegram.expand()
+  cleanups.push(
+    telegram.onThemeChange((value) => {
+      colorScheme.value = value.colorScheme
+      surfaceVars.value = { ...surfaceVars.value, ...telegram.themeCssVars(value) }
+    }),
+    telegram.onSafeAreaChange((value) => {
+      surfaceVars.value = { ...surfaceVars.value, ...telegram.insetCssVars(value) }
+    })
+  )
+  telegram.backButton.onClick(goBack)
+  cleanups.push(() => {
+    telegram.backButton.offClick(goBack)
+    telegram.backButton.hide()
+  })
+  void signInWithTelegram()
+})
+
+watch(
+  () => route.name,
+  (name) => {
+    if (!inTelegram) return
+    if (name === 'customer-home') telegram.backButton.hide()
+    else telegram.backButton.show()
+  },
+  { immediate: true }
+)
+
+onUnmounted(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup()
 })
 </script>
 
 <template>
-  <q-layout view="hHh lpR fFf">
-    <q-header class="bg-primary text-white">
+  <q-layout
+    view="hHh lpR fFf"
+    class="customer-surface"
+    :class="{ 'customer-surface--telegram': inTelegram }"
+    :data-theme="colorScheme ?? undefined"
+    :style="surfaceVars"
+    data-test="customer-surface"
+  >
+    <q-header v-if="!inTelegram" class="bg-primary text-white">
       <ImpersonationBanner />
       <q-toolbar>
         <q-toolbar-title data-test="layout-title">{{ title }}</q-toolbar-title>
@@ -36,12 +105,23 @@ onMounted(() => {
       </q-toolbar>
     </q-header>
     <q-page-container>
+      <p v-if="inTelegram && session.pending && !session.telegramError" class="customer-telegram-note" role="status" data-test="telegram-signing-in">
+        {{ t('telegram.signingIn') }}
+      </p>
+      <div v-if="telegramErrorText" class="customer-telegram-note customer-telegram-note--error" role="alert" data-test="telegram-error">
+        <q-icon name="error_outline" size="20px" />
+        <span>{{ telegramErrorText }}</span>
+        <router-link data-test="telegram-phone-link" class="customer-telegram-note__link" :to="customerSignInPath">{{ t('telegram.usePhone') }}</router-link>
+      </div>
       <router-view />
     </q-page-container>
   </q-layout>
 </template>
 
 <style scoped>
+.customer-surface--telegram {
+  padding: var(--tg-inset-top, 0) var(--tg-inset-right, 0) var(--tg-inset-bottom, 0) var(--tg-inset-left, 0);
+}
 .customer-header__link {
   display: inline-flex;
   align-items: center;
@@ -55,4 +135,23 @@ onMounted(() => {
   text-decoration: none;
 }
 .customer-header__link:focus-visible { outline: 2px solid var(--ink-inverse); }
+.customer-telegram-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+}
+.customer-telegram-note--error { color: var(--danger); }
+.customer-telegram-note__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--primary);
+  font-weight: 600;
+}
 </style>

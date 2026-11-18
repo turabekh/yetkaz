@@ -1,12 +1,12 @@
 from datetime import datetime
 
-from sqlalchemy import any_, select, update
+from sqlalchemy import any_, delete, not_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.accounts.entities import RefreshToken, Role, Store, User
-from app.core.accounts.errors import PhoneTaken, UsernameTaken
-from app.infra.db.models import RefreshTokenRow, StoreRow, UserRow
+from app.core.accounts.entities import RefreshToken, Role, Store, TelegramLinkCode, User
+from app.core.accounts.errors import PhoneTaken, TelegramAccountTaken, UsernameTaken
+from app.infra.db.models import RefreshTokenRow, StoreRow, TelegramLinkCodeRow, UserRow
 
 
 def user_from_row(row: UserRow) -> User:
@@ -20,6 +20,7 @@ def user_from_row(row: UserRow) -> User:
         locale=row.locale,
         phone=row.phone,
         full_name=row.full_name,
+        telegram_id=row.telegram_id,
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
@@ -80,6 +81,7 @@ class SqlUserRepo:
             locale=user.locale,
             phone=user.phone,
             full_name=user.full_name,
+            telegram_id=user.telegram_id,
         )
         if user.created_at is not None:
             row.created_at = user.created_at
@@ -93,6 +95,8 @@ class SqlUserRepo:
                 raise UsernameTaken() from exc
             if "uq_users_store_id_phone" in str(exc.orig):
                 raise PhoneTaken() from exc
+            if "uq_users_customer_telegram_id" in str(exc.orig):
+                raise TelegramAccountTaken() from exc
             raise
 
     async def active_owner_ids(self, store_id: str, lock: bool = False) -> list[str]:
@@ -133,6 +137,38 @@ class SqlUserRepo:
             .values(**values)
             .execution_options(synchronize_session="fetch")
         )
+
+    async def get_customer_by_telegram_id(self, store_id: str, telegram_id: int) -> User | None:
+        row = await self.session.scalar(
+            select(UserRow).where(
+                UserRow.store_id == store_id,
+                UserRow.telegram_id == telegram_id,
+                str(Role.CUSTOMER) == any_(UserRow.roles),
+            )
+        )
+        return user_from_row(row) if row else None
+
+    async def set_telegram_id(self, user: User, telegram_id: int | None) -> None:
+        await self.session.execute(
+            update(UserRow)
+            .where(UserRow.id == user.id, UserRow.store_id == user.store_id)
+            .values(telegram_id=telegram_id)
+            .execution_options(synchronize_session="fetch")
+        )
+
+    async def clear_staff_telegram_id(self, store_id: str, telegram_id: int) -> tuple[str, ...]:
+        cleared = await self.session.scalars(
+            update(UserRow)
+            .where(
+                UserRow.store_id == store_id,
+                UserRow.telegram_id == telegram_id,
+                not_(str(Role.CUSTOMER) == any_(UserRow.roles)),
+            )
+            .values(telegram_id=None)
+            .returning(UserRow.id)
+            .execution_options(synchronize_session="fetch")
+        )
+        return tuple(cleared)
 
 
 class SqlRefreshTokenRepo:
@@ -179,3 +215,56 @@ class SqlRefreshTokenRepo:
             .returning(RefreshTokenRow.id)
         )
         return len(revoked.all())
+
+
+class SqlTelegramLinkCodeRepo:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def add(self, code: TelegramLinkCode) -> None:
+        self.session.add(
+            TelegramLinkCodeRow(
+                id=code.id,
+                store_id=code.store_id,
+                user_id=code.user_id,
+                code_hash=code.code_hash,
+                expires_at=code.expires_at,
+                created_at=code.created_at,
+                used_at=code.used_at,
+            )
+        )
+        await self.session.flush()
+
+    async def discard_unused(self, store_id: str, user_id: str) -> None:
+        await self.session.execute(
+            delete(TelegramLinkCodeRow).where(
+                TelegramLinkCodeRow.store_id == store_id,
+                TelegramLinkCodeRow.user_id == user_id,
+                TelegramLinkCodeRow.used_at.is_(None),
+            )
+        )
+
+    async def get_by_hash(self, code_hash: str) -> TelegramLinkCode | None:
+        row = await self.session.scalar(
+            select(TelegramLinkCodeRow).where(TelegramLinkCodeRow.code_hash == code_hash)
+        )
+        if row is None:
+            return None
+        return TelegramLinkCode(
+            row.id,
+            row.store_id,
+            row.user_id,
+            row.code_hash,
+            row.expires_at,
+            row.created_at,
+            row.used_at,
+        )
+
+    async def mark_used(self, code_id: str, at: datetime) -> bool:
+        used = await self.session.scalar(
+            update(TelegramLinkCodeRow)
+            .where(TelegramLinkCodeRow.id == code_id, TelegramLinkCodeRow.used_at.is_(None))
+            .values(used_at=at)
+            .returning(TelegramLinkCodeRow.id)
+        )
+        return used is not None
