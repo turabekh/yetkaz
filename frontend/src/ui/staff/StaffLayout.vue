@@ -5,10 +5,21 @@ import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
 import SignOutButton from '../base/SignOutButton.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
+import { hasAnyRole, sellRoles } from '../../core/auth/access'
+import { useSessionStore } from '../../core/stores/session'
 
 useSurfaceLocale('staff')
 const { t } = useI18n()
+const session = useSessionStore()
 const title = computed(() => t('layout.title', { app: t('app.name'), section: t('staff.title') }))
+const canSell = computed(() => hasAnyRole(session.roles ?? null, sellRoles))
+const navItems = computed(() =>
+  [
+    { to: '/staff', icon: 'home', label: t('staffNav.home'), test: 'nav-home', show: true },
+    { to: '/staff/quick-sell', icon: 'point_of_sale', label: t('staffNav.quickSell'), test: 'nav-quick-sell', show: canSell.value },
+    { to: '/staff/sales', icon: 'receipt_long', label: t('staffNav.sales'), test: 'nav-sales', show: canSell.value }
+  ].filter((item) => item.show)
+)
 </script>
 
 <template>
@@ -20,9 +31,24 @@ const title = computed(() => t('layout.title', { app: t('app.name'), section: t(
         <LocaleSwitch />
         <SignOutButton class="q-ml-sm" />
       </q-toolbar>
+      <nav class="staff-nav" :aria-label="t('staffHome.label')">
+        <router-link v-for="item in navItems" :key="item.to" :to="item.to" class="staff-nav__link" :data-test="item.test">
+          <q-icon :name="item.icon" size="20px" />
+          <span>{{ item.label }}</span>
+        </router-link>
+      </nav>
     </q-header>
     <q-page-container>
       <router-view />
     </q-page-container>
   </q-layout>
 </template>
+
+<style scoped>
+.staff-nav { display: flex; gap: var(--space-1); padding: 0 var(--space-2) var(--space-1); }
+.staff-nav__link {
+  flex: 1; min-height: var(--touch); display: flex; align-items: center; justify-content: center; gap: var(--space-1);
+  color: inherit; text-decoration: none; font-size: var(--text-sm); border-radius: var(--radius-sm);
+}
+.staff-nav__link.router-link-exact-active { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
+</style>

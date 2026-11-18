@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
+import { sellRoles } from '../core/auth/access'
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -12,7 +13,11 @@ export const routes: RouteRecordRaw[] = [
     path: '/staff',
     component: () => import('../ui/staff/StaffLayout.vue'),
     meta: { area: 'staff' },
-    children: [{ path: '', name: 'staff-home', component: () => import('../ui/staff/StaffHomePage.vue') }]
+    children: [
+      { path: '', name: 'staff-home', component: () => import('../ui/staff/StaffHomePage.vue') },
+      { path: 'quick-sell', name: 'staff-quick-sell', meta: { roles: sellRoles }, component: () => import('../ui/staff/sales/QuickSellPage.vue') },
+      { path: 'sales', name: 'staff-sales', meta: { roles: sellRoles }, component: () => import('../ui/staff/sales/SalesPage.vue') }
+    ]
   },
   {
     path: '/admin',

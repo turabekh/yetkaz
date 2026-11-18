@@ -176,7 +176,7 @@ const en: Messages = {
     units: { piece: 'pcs', kg: 'kg', l: 'l', pack: 'pack' }
   },
   customer: { title: 'Shop', placeholder: 'The catalogue will be here soon.' },
-  staff: { title: 'Staff', placeholder: 'Picking, delivery and checkout will be here.' },
+  staff: { title: 'Staff' },
   stockAlerts: {
     title: 'Stock alerts',
     low: 'Low stock',
@@ -236,6 +236,20 @@ const en: Messages = {
     dismiss: 'Close'
   },
   errors: {
+    sale: {
+      empty: 'The cart is empty.',
+      too_many_lines: 'A sale can have at most 200 lines.',
+      qty_invalid: 'The quantity is not valid.',
+      qty_step: 'The quantity does not match the product step.',
+      product_inactive: 'This product is not on sale.',
+      payment_invalid: 'Choose a payment method.',
+      total_too_large: 'The total is too large.',
+      reason_invalid: 'Write a reason of 3 to 500 characters.',
+      not_found: 'Sale not found.',
+      not_completed: 'This sale is already voided.',
+      void_too_late: 'A sale can be voided only on the same day.',
+      client_id_taken: 'This sale was already sent. Check the list.'
+    },
     stocktake: {
       not_found: 'Stocktake not found.',
       category_not_found: 'Category not found.',
@@ -883,6 +897,61 @@ const en: Messages = {
     emptyAction: 'Go to catalogue',
     lastEvent: 'Last event: {event}',
     none: 'none'
+  },
+  staffNav: { home: 'Home', quickSell: 'Quick sell', sales: 'Sales' },
+  staffHome: { label: 'Staff menu', quickSell: 'Quick sell', sales: 'Today’s sales', empty: 'There are no sections for your role yet.' },
+  quickSell: {
+    title: 'Quick sell',
+    camera: 'Camera',
+    closeCamera: 'Close camera',
+    search: 'Search by name',
+    searching: 'Searching…',
+    searchEmpty: 'Nothing found.',
+    searchError: 'Search failed. Try again.',
+    add: 'Add {name}',
+    empty: 'The cart is empty. Scan a barcode or search by name.',
+    unknown: 'No product has barcode {code}.',
+    weight: 'Weight, {unit}',
+    remove: 'Remove',
+    linePrice: '{qty} × {price}',
+    total: 'Total',
+    payment: 'Payment',
+    cash: 'Cash',
+    card: 'Card',
+    received: 'Received',
+    change: 'Change',
+    short: 'Short by',
+    complete: 'Complete sale',
+    retry: 'You can send it again: it will not create a second sale.',
+    done: 'Sale No. {number} completed',
+    doneVoided: 'Sale No. {number} was voided',
+    replayed: 'This sale was already recorded. These are its details.',
+    needsWeight: 'Enter the weight for each weighed item.',
+    weightPlaceholder: 'Weight',
+    newSale: 'New sale',
+    units: { piece: 'pcs', kg: 'kg', l: 'l', pack: 'pack' }
+  },
+  salesDay: {
+    deletedUser: 'Deleted user',
+    title: 'Today’s sales',
+    cash: 'Cash',
+    card: 'Card',
+    count: 'Sales: {count}',
+    empty: 'No sales yet today.',
+    loadError: 'Could not load sales.',
+    retry: 'Retry',
+    number: 'Sale No. {number}',
+    meta: '{time} · {cashier}',
+    completed: 'Completed',
+    voided: 'Voided',
+    voidReasonShown: 'Reason: {reason}',
+    back: 'Back to the list',
+    void: 'Void sale',
+    reason: 'Reason for voiding',
+    confirm: 'Void sale No. {number}? The goods go back to stock.',
+    confirmYes: 'Yes, void',
+    cancel: 'Close',
+    voidedOk: 'The sale was voided.'
   }
 }
 

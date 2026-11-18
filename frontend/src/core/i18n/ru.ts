@@ -176,7 +176,7 @@ const ru: Messages = {
     units: { piece: 'шт', kg: 'кг', l: 'л', pack: 'уп' }
   },
   customer: { title: 'Магазин', placeholder: 'Скоро здесь будет каталог.' },
-  staff: { title: 'Сотрудники', placeholder: 'Здесь будут сборка, доставка и касса.' },
+  staff: { title: 'Сотрудники' },
   stockAlerts: {
     title: 'Оповещения склада',
     low: 'Заканчивается',
@@ -236,6 +236,20 @@ const ru: Messages = {
     dismiss: 'Закрыть'
   },
   errors: {
+    sale: {
+      empty: 'Корзина пуста.',
+      too_many_lines: 'В одной продаже не больше 200 строк.',
+      qty_invalid: 'Неверное количество.',
+      qty_step: 'Количество не соответствует шагу товара.',
+      product_inactive: 'Этот товар не продаётся.',
+      payment_invalid: 'Выберите способ оплаты.',
+      total_too_large: 'Слишком большая сумма.',
+      reason_invalid: 'Укажите причину: от 3 до 500 символов.',
+      not_found: 'Продажа не найдена.',
+      not_completed: 'Эта продажа уже отменена.',
+      void_too_late: 'Отменить продажу можно только в тот же день.',
+      client_id_taken: 'Эта продажа уже отправлена. Проверьте список.'
+    },
     stocktake: {
       not_found: 'Инвентаризация не найдена.',
       category_not_found: 'Категория не найдена.',
@@ -883,6 +897,61 @@ const ru: Messages = {
     emptyAction: 'Перейти в каталог',
     lastEvent: 'Последнее событие: {event}',
     none: 'нет'
+  },
+  staffNav: { home: 'Главная', quickSell: 'Быстрая продажа', sales: 'Продажи' },
+  staffHome: { label: 'Меню сотрудника', quickSell: 'Быстрая продажа', sales: 'Продажи за сегодня', empty: 'Для вашей роли разделов пока нет.' },
+  quickSell: {
+    title: 'Быстрая продажа',
+    camera: 'Камера',
+    closeCamera: 'Закрыть камеру',
+    search: 'Поиск по названию',
+    searching: 'Ищем…',
+    searchEmpty: 'Ничего не найдено.',
+    searchError: 'Не удалось выполнить поиск. Попробуйте ещё раз.',
+    add: 'Добавить {name}',
+    empty: 'Корзина пуста. Отсканируйте штрихкод или найдите товар по названию.',
+    unknown: 'Товара со штрихкодом {code} нет.',
+    weight: 'Вес, {unit}',
+    remove: 'Убрать',
+    linePrice: '{qty} × {price}',
+    total: 'Итого',
+    payment: 'Способ оплаты',
+    cash: 'Наличные',
+    card: 'Карта',
+    received: 'Получено',
+    change: 'Сдача',
+    short: 'Не хватает',
+    complete: 'Завершить продажу',
+    retry: 'Можно отправить ещё раз: повторной продажи не будет.',
+    done: 'Продажа № {number} завершена',
+    doneVoided: 'Продажа № {number} отменена',
+    replayed: 'Эта продажа уже была записана. Вот её данные.',
+    needsWeight: 'Введите вес для каждого весового товара.',
+    weightPlaceholder: 'Вес',
+    newSale: 'Новая продажа',
+    units: { piece: 'шт', kg: 'кг', l: 'л', pack: 'уп.' }
+  },
+  salesDay: {
+    deletedUser: 'Удалённый пользователь',
+    title: 'Продажи за сегодня',
+    cash: 'Наличные',
+    card: 'Карта',
+    count: 'Продаж: {count}',
+    empty: 'Сегодня продаж пока нет.',
+    loadError: 'Не удалось загрузить продажи.',
+    retry: 'Повторить',
+    number: 'Продажа № {number}',
+    meta: '{time} · {cashier}',
+    completed: 'Завершена',
+    voided: 'Отменена',
+    voidReasonShown: 'Причина: {reason}',
+    back: 'К списку',
+    void: 'Отменить продажу',
+    reason: 'Причина отмены',
+    confirm: 'Отменить продажу № {number}? Товары вернутся на склад.',
+    confirmYes: 'Да, отменить',
+    cancel: 'Закрыть',
+    voidedOk: 'Продажа отменена.'
   }
 }
 

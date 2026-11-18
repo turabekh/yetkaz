@@ -44,3 +44,11 @@ export function safeNext(next: unknown): string | null {
 export function landingAfterLogin(next: unknown, userRoles: readonly string[]): string {
   return safeNext(next) ?? homeFor(userRoles)
 }
+
+export const sellRoles: readonly Role[] = ['cashier', 'admin', 'owner']
+export const voidRoles: readonly Role[] = ['admin', 'owner']
+
+export function hasAnyRole(userRoles: readonly string[] | null, required: readonly Role[] | undefined): boolean {
+  if (!required) return true
+  return userRoles !== null && required.some((role) => userRoles.includes(role))
+}

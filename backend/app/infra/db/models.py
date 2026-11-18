@@ -565,3 +565,58 @@ class StockAlertRunRow(IdMixin, StoreScopedMixin, Base):
     )
     low: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list)
     expiring: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list)
+
+
+class SaleRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "sales"
+    __table_args__ = (
+        UniqueConstraint("store_id", "number"),
+        UniqueConstraint("store_id", "client_id"),
+        CheckConstraint("status IN ('completed', 'voided')", name="status"),
+        CheckConstraint("payment_method IN ('cash', 'card')", name="payment_method"),
+        CheckConstraint("number > 0", name="number_positive"),
+        CheckConstraint("total >= 0", name="total_not_negative"),
+        Index("ix_sales_store_id_completed_at", "store_id", "completed_at"),
+        Index(
+            "ix_sales_store_id_cashier_id_completed_at", "store_id", "cashier_id", "completed_at"
+        ),
+    )
+
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    client_id: Mapped[str] = mapped_column(UUID(as_uuid=False), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="completed")
+    payment_method: Mapped[str] = mapped_column(String(8), nullable=False)
+    total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    cashier_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    voided_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    void_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+
+class SaleLineRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "sale_lines"
+    __table_args__ = (
+        CheckConstraint("qty > 0", name="qty_positive"),
+        CheckConstraint("unit_price >= 0", name="unit_price_not_negative"),
+        CheckConstraint("line_total >= 0", name="line_total_not_negative"),
+    )
+
+    sale_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("sales.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    unit_price: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    line_total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    unit_cost: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    sort: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { api, ApiError, type ApiClient } from '../api/client'
 import type { Impersonator, LoginInput, Me } from '../api/types'
 import { homeFor } from '../auth/access'
+import { useQuickSellStore } from './quickSell'
+import { useSalesStore } from './sales'
 
 export type SessionStatus = 'unknown' | 'signed_in' | 'signed_out'
 
@@ -16,6 +18,11 @@ async function fetchMe(client: ApiClient): Promise<Me> {
     if (codeOf(error) !== impersonationEndedCode) throw error
     return client.me()
   }
+}
+
+function resetSessionScopedStores() {
+  useQuickSellStore().$reset()
+  useSalesStore().$reset()
 }
 
 function codeOf(error: unknown): string {
@@ -59,6 +66,7 @@ export const useSessionStore = defineStore('session', {
       this.pending = true
       this.errorCode = null
       try {
+        resetSessionScopedStores()
         this.me = await client.login({ username: input.username.trim(), password: input.password })
         this.status = 'signed_in'
         return true
@@ -74,6 +82,7 @@ export const useSessionStore = defineStore('session', {
       this.impersonationPending = true
       this.impersonationError = null
       this.impersonationNotice = null
+      resetSessionScopedStores()
       try {
         await client.startImpersonation(userId)
         await this.loadMe(client)
@@ -90,6 +99,7 @@ export const useSessionStore = defineStore('session', {
       if (this.impersonationPending) return false
       this.impersonationPending = true
       this.impersonationError = null
+      resetSessionScopedStores()
       let ok = true
       try {
         await client.stopImpersonation()
@@ -115,6 +125,7 @@ export const useSessionStore = defineStore('session', {
     },
     sessionLost(): boolean {
       const wasSignedIn = this.status === 'signed_in'
+      resetSessionScopedStores()
       this.me = null
       this.status = 'signed_out'
       return wasSignedIn
@@ -122,6 +133,7 @@ export const useSessionStore = defineStore('session', {
     async logout(client: ApiClient = api) {
       this.pending = true
       await client.logout().catch(() => undefined)
+      resetSessionScopedStores()
       this.me = null
       this.status = 'signed_out'
       this.errorCode = null

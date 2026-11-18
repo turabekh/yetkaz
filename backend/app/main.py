@@ -26,6 +26,8 @@ from app.api.health import router as health_router
 from app.api.impersonation import ImpersonationAuditMiddleware
 from app.api.impersonation import router as impersonation_router
 from app.api.staff.barcodes import router as staff_barcodes_router
+from app.api.staff.products import router as staff_products_router
+from app.api.staff.sales import router as staff_sales_router
 from app.api.upload_limit import UploadLimitMiddleware
 from app.core.clock import Clock, SystemClock
 from app.core.dev.service import DevService
@@ -60,6 +62,7 @@ from app.infra.inventory import (
 )
 from app.infra.kit.files import RepoKitFiles
 from app.infra.messaging import build_messenger
+from app.infra.sales import sale_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
 from app.seed import seed_owner_safely
 from app.settings import AppSettings, get_settings
@@ -124,6 +127,7 @@ def create_app(
     application.state.stock_adjustment_service = stock_adjustment_service_factory(clock)
     application.state.stocktake_service = stocktake_service_factory(clock)
     application.state.stock_overview_service = stock_overview_service_factory(clock)
+    application.state.sale_service = sale_service_factory(clock)
     application.state.messenger = build_messenger()
     application.state.alert_service = alert_service_factory(clock, application.state.messenger)
     application.state.alert_requests = alert_requests_factory(clock)
@@ -175,6 +179,8 @@ def create_app(
     application.include_router(stock_router)
     application.include_router(stocktakes_router)
     application.include_router(staff_barcodes_router)
+    application.include_router(staff_products_router)
+    application.include_router(staff_sales_router)
     application.include_router(files_router)
     application.include_router(impersonation_router)
     application.include_router(flags_router)

@@ -594,7 +594,9 @@
         "Completion posts in-store sale movements and stores the sale; admin can void a sale the same day with a reason",
         "Usable one-handed on a phone and with a USB scanner on a tablet"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T14:04:02Z",
+      "finished_at": "2026-11-18T14:47:13Z"
     },
     {
       "id": "F-113",

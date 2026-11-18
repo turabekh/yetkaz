@@ -45,6 +45,10 @@ export function createApiClient(
   let onImpersonationEnded = options.onImpersonationEnded
 
   async function send<T>(path: string, init?: RequestInit): Promise<T> {
+    return (await sendWithStatus<T>(path, init)).data
+  }
+
+  async function sendWithStatus<T>(path: string, init?: RequestInit): Promise<{ status: number; data: T }> {
     let response: Response
     try {
       response = await fetchFn(`${baseUrl}${path}`, {
@@ -61,8 +65,8 @@ export function createApiClient(
       if (error.status === 409 && error.code === impersonationEnded) onImpersonationEnded?.()
       throw error
     }
-    if (response.status === 204) return undefined as T
-    return (await response.json()) as T
+    if (response.status === 204) return { status: 204, data: undefined as T }
+    return { status: response.status, data: (await response.json()) as T }
   }
 
   function refreshOnce(): Promise<boolean> {
@@ -79,14 +83,18 @@ export function createApiClient(
   }
 
   async function request<T>(path: string, init?: RequestInit, options: RequestOptions = {}): Promise<T> {
+    return (await requestWithStatus<T>(path, init, options)).data
+  }
+
+  async function requestWithStatus<T>(path: string, init?: RequestInit, options: RequestOptions = {}): Promise<{ status: number; data: T }> {
     const retryOnExpiry = options.retryOnExpiry ?? true
     try {
-      return await send<T>(path, init)
+      return await sendWithStatus<T>(path, init)
     } catch (error) {
       if (!retryOnExpiry || !(error instanceof ApiError) || error.status !== 401 || error.code !== sessionExpired)
         throw error
       if (!(await refreshOnce())) throw error
-      return send<T>(path, init)
+      return sendWithStatus<T>(path, init)
     }
   }
 
@@ -100,6 +108,7 @@ export function createApiClient(
 
   return {
     request,
+    requestWithStatus,
     getHealth: () => request<Health>('/health'),
     login: (input: LoginInput) => postJson<Me>('/auth/login', input, { retryOnExpiry: false }),
     logout: () => request<void>('/auth/logout', { method: 'POST' }, { retryOnExpiry: false }),

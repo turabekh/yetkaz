@@ -26,6 +26,7 @@ from app.core.inventory.adjustments import StockAdjustmentService
 from app.core.inventory.overview import StockOverviewService
 from app.core.inventory.receiving import ReceivingService
 from app.core.inventory.stocktake import StocktakeService
+from app.core.sales.quick_sell import SaleService
 from app.core.settings.service import SettingsService
 
 ACCESS_COOKIE = "access_token"
@@ -257,3 +258,10 @@ def get_stock_overview_service(
 
 
 StockOverview = Annotated[StockOverviewService, Depends(get_stock_overview_service)]
+
+
+def get_sale_service(request: Request, session: DbSession, context: AuditCtx) -> SaleService:
+    return request.app.state.sale_service(session, context)
+
+
+Sales = Annotated[SaleService, Depends(get_sale_service)]
