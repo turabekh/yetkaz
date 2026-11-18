@@ -3,9 +3,11 @@ from typing import Any
 
 from app.core.audit.entities import AuditContext
 from app.core.clock import Clock
+from app.core.inventory.receiving import ReceivingService
 from app.core.inventory.service import InventoryService
-from app.infra.accounts import settings_service_factory
+from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.db.repos.inventory import SqlInventoryRepo
+from app.infra.db.repos.receiving import SqlReceivingRepo
 
 
 def inventory_service_factory(clock: Clock) -> Callable[..., InventoryService]:
@@ -13,5 +15,17 @@ def inventory_service_factory(clock: Clock) -> Callable[..., InventoryService]:
 
     def build(session: Any, context: AuditContext | None = None) -> InventoryService:
         return InventoryService(SqlInventoryRepo(session), settings(session, context), clock)
+
+    return build
+
+
+def receiving_service_factory(clock: Clock) -> Callable[..., ReceivingService]:
+    audit = audit_service_factory(clock)
+    inventory = inventory_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> ReceivingService:
+        return ReceivingService(
+            SqlReceivingRepo(session), inventory(session, context), audit(session, context), clock
+        )
 
     return build

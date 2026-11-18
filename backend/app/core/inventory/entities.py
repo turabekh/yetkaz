@@ -91,3 +91,71 @@ class Reservation:
 class PostResult:
     movements: list[Movement] = field(default_factory=list)
     levels: dict[str, StockLevel] = field(default_factory=dict)
+
+
+class ReceiptStatus(StrEnum):
+    DRAFT = "draft"
+    POSTED = "posted"
+    REVERSED = "reversed"
+
+
+@dataclass
+class Supplier:
+    id: str
+    store_id: str
+    name: str
+    phone: str | None = None
+    note: str | None = None
+    active: bool = True
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+@dataclass
+class Receipt:
+    id: str
+    store_id: str
+    number: int
+    status: ReceiptStatus = ReceiptStatus.DRAFT
+    supplier_id: str | None = None
+    note: str | None = None
+    posted_at: datetime | None = None
+    posted_by: str | None = None
+    reverses_id: str | None = None
+    reversed_by_id: str | None = None
+    created_by: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+@dataclass
+class ReceiptLine:
+    id: str
+    store_id: str
+    receipt_id: str
+    product_id: str
+    qty: Decimal
+    unit_cost: int
+    expiry_date: date | None = None
+    sort: int = 0
+
+
+@dataclass(frozen=True)
+class ReceiptFilters:
+    status: ReceiptStatus | None = None
+    supplier_id: str | None = None
+    start: datetime | None = None
+    end: datetime | None = None
+
+
+@dataclass(frozen=True)
+class ReceiptView:
+    receipt: Receipt
+    lines: list[ReceiptLine]
+    total: int
+
+
+@dataclass(frozen=True)
+class ReceiptTotals:
+    total: int
+    line_count: int

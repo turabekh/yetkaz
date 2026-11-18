@@ -351,3 +351,85 @@ class ProductImportRow(IdMixin, StoreScopedMixin, Base):
     created: Mapped[int] = mapped_column(Integer, nullable=False)
     updated: Mapped[int] = mapped_column(Integer, nullable=False)
     opening_lines: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class SupplierRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "suppliers"
+    __table_args__ = (
+        Index(
+            "uq_suppliers_store_id_lower_name",
+            "store_id",
+            func.lower(literal_column("name")),
+            unique=True,
+        ),
+    )
+
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class ReceiptRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "receipts"
+    __table_args__ = (
+        UniqueConstraint("store_id", "number"),
+        CheckConstraint("status IN ('draft', 'posted', 'reversed')", name="status"),
+        CheckConstraint("number > 0", name="number_positive"),
+        Index("ix_receipts_store_id_created_at", "store_id", "created_at"),
+        Index("ix_receipts_store_id_status", "store_id", "status"),
+    )
+
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    supplier_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("suppliers.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    posted_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    reverses_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("receipts.id", ondelete="RESTRICT"),
+        nullable=True,
+        unique=True,
+    )
+    reversed_by_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("receipts.id", ondelete="RESTRICT"),
+        nullable=True,
+        unique=True,
+    )
+    created_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
+
+class ReceiptLineRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "receipt_lines"
+    __table_args__ = (
+        CheckConstraint("qty > 0", name="qty_positive"),
+        CheckConstraint("unit_cost >= 0", name="unit_cost_not_negative"),
+    )
+
+    receipt_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("receipts.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    unit_cost: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    sort: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

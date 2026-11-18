@@ -22,6 +22,7 @@ from app.core.catalog.product_import import ProductImportService
 from app.core.catalog.products import ProductService
 from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
+from app.core.inventory.receiving import ReceivingService
 from app.core.settings.service import SettingsService
 
 ACCESS_COOKIE = "access_token"
@@ -217,3 +218,12 @@ def get_product_import_service(
 
 
 ProductImports = Annotated[ProductImportService, Depends(get_product_import_service)]
+
+
+def get_receiving_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> ReceivingService:
+    return request.app.state.receiving_service(session, context)
+
+
+Receiving = Annotated[ReceivingService, Depends(get_receiving_service)]

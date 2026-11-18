@@ -34,3 +34,88 @@ class InventoryProductNotFound(NotFound):
 class InventoryNegativeNotAllowed(Conflict):
     code = "inventory.negative_not_allowed"
     default_message = "This would take stock below zero, which the store settings forbid."
+
+
+class SupplierNotFound(NotFound):
+    code = "supplier.not_found"
+    default_message = "Supplier not found."
+
+
+class SupplierNameInvalid(ValidationFailed):
+    code = "supplier.name_invalid"
+    default_message = "Supplier name must be 1 to 200 characters."
+
+
+class SupplierNameTaken(Conflict):
+    code = "supplier.name_taken"
+    default_message = "A supplier with this name already exists."
+
+
+class ReceiptNotFound(NotFound):
+    code = "receipt.not_found"
+    default_message = "Receipt not found."
+
+
+class ReceiptLineNotFound(NotFound):
+    code = "receipt.line_not_found"
+    default_message = "Receipt line not found."
+
+
+class ReceiptNotDraft(Conflict):
+    code = "receipt.not_draft"
+    default_message = "Only a draft receipt can be changed or posted."
+
+
+class ReceiptEmpty(ValidationFailed):
+    code = "receipt.empty"
+    default_message = "Add at least one line before posting."
+
+
+class ReceiptNotReversible(Conflict):
+    code = "receipt.not_reversible"
+    default_message = "Only a posted receipt that is not yet reversed can be reversed."
+
+
+class ReceiptQtyInvalid(ValidationFailed):
+    code = "receipt.qty_invalid"
+    default_message = "Quantity must be above zero with at most three decimal places."
+
+
+class ReceiptCostInvalid(ValidationFailed):
+    code = "receipt.cost_invalid"
+    default_message = "Unit cost must be a whole, non-negative amount in so'm."
+
+
+class ReceiptReasonInvalid(ValidationFailed):
+    code = "receipt.reason_invalid"
+    default_message = "A reason of 1 to 500 characters is required."
+
+
+class ReceiptInvalidCursor(ValidationFailed):
+    code = "receipt.invalid_cursor"
+    default_message = "The page cursor is not valid."
+
+
+class ReceiptInvalidDateRange(ValidationFailed):
+    code = "receipt.invalid_date_range"
+    default_message = "The start date is after the end date."
+
+
+class SupplierFieldInvalid(ValidationFailed):
+    code = "supplier.field_invalid"
+    default_message = "A supplier field is too long."
+
+
+class SupplierInactive(Conflict):
+    code = "supplier.inactive"
+    default_message = "This supplier is inactive and cannot be chosen."
+
+
+class ReceiptFieldInvalid(ValidationFailed):
+    code = "receipt.field_invalid"
+    default_message = "A receipt field is too long."
+
+
+class ReceiptProductInactive(Conflict):
+    code = "receipt.product_inactive"
+    default_message = "This product is archived and cannot be received."

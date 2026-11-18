@@ -3,7 +3,16 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Protocol
 
-from app.core.inventory.entities import Movement, Reservation, StockLevel
+from app.core.inventory.entities import (
+    Movement,
+    Receipt,
+    ReceiptFilters,
+    ReceiptLine,
+    ReceiptTotals,
+    Reservation,
+    StockLevel,
+    Supplier,
+)
 
 
 class InventoryRepo(Protocol):
@@ -38,3 +47,47 @@ class InventoryRepo(Protocol):
 
 class SettingsReader(Protocol):
     async def get(self, key: str, store_id: str | None = None) -> Any: ...
+
+
+class ReceivingRepo(Protocol):
+    async def add_supplier(self, supplier: Supplier) -> None: ...
+
+    async def save_supplier(self, supplier: Supplier) -> None: ...
+
+    async def get_supplier(self, store_id: str, supplier_id: str) -> Supplier | None: ...
+
+    async def supplier_named(self, store_id: str, name: str) -> Supplier | None: ...
+
+    async def list_suppliers(
+        self, store_id: str, q: str | None, active: bool | None
+    ) -> list[Supplier]: ...
+
+    async def next_receipt_number(self, store_id: str) -> int: ...
+
+    async def add_receipt(self, receipt: Receipt) -> None: ...
+
+    async def save_receipt(self, receipt: Receipt) -> None: ...
+
+    async def delete_receipt(self, store_id: str, receipt_id: str) -> None: ...
+
+    async def get_receipt(
+        self, store_id: str, receipt_id: str, lock: bool = False
+    ) -> Receipt | None: ...
+
+    async def list_receipts(
+        self, store_id: str, filters: ReceiptFilters, before_number: int | None, limit: int
+    ) -> list[Receipt]: ...
+
+    async def totals(
+        self, store_id: str, receipt_ids: Sequence[str]
+    ) -> dict[str, ReceiptTotals]: ...
+
+    async def product_active(self, store_id: str, product_id: str) -> bool | None: ...
+
+    async def lines(self, store_id: str, receipt_id: str) -> list[ReceiptLine]: ...
+
+    async def add_lines(self, lines: Sequence[ReceiptLine]) -> None: ...
+
+    async def save_line(self, line: ReceiptLine) -> None: ...
+
+    async def delete_line(self, store_id: str, line_id: str) -> None: ...
