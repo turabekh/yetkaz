@@ -467,7 +467,9 @@
         "Reserve and release operations; availability states in, low, out",
         "Property test: for any sequence of posts, level on_hand equals the sum of movements; concurrent posts do not lose updates"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T10:21:03Z",
+      "finished_at": "2026-11-18T10:37:35Z"
     },
     {
       "id": "F-107",

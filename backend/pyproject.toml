@@ -24,6 +24,7 @@ dev = [
     "pytest-asyncio",
     "httpx",
     "import-linter",
+    "hypothesis==6.122.3",
 ]
 
 [build-system]

@@ -30,6 +30,10 @@ You build the frontend part of one feature for Yetkaz. You are given the feature
 - Copy, font sizes, tones and states come verbatim from DESIGN.md. Re-read the section for every component you touch; do not invent tone names or sizes.
 - No string building in templates or components (no `": "`, `" · "`, `"v" + x`). Punctuation and format live in i18n interpolation.
 - Touch event order is pointerdown, pointerup, pointerleave, click. Test long-press and cancel with that sequence.
+- After a create that replaces the route, reset form state and the diff baseline from the server response; test that the next save sends only changed fields.
+- Never render a component that has its own `<form>` inside another form; use `@keydown.enter.prevent` and `type="button"`.
+- Any async start (camera, media, polling) needs a `stopped` flag checked after every await, and a test for stop/unmount while the start is pending.
+- Tick in HANDOFF only acceptance lines your slice fully proves.
 - Run through the container only: `docker compose exec -T web npm run lint`, `npm run typecheck`, `npm run test`.
 - No comments. One `AI-CONTEXT:` line only where a future change would otherwise break something non-obvious.
 

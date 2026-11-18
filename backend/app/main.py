@@ -44,6 +44,7 @@ from app.infra.db.engine import build_engine, build_session_factory, unit_of_wor
 from app.infra.db.repos.health import SqlHealthProbe
 from app.infra.environment import ProcessEnvironment
 from app.infra.images.pillow import PillowImageProcessor
+from app.infra.inventory import inventory_service_factory
 from app.infra.kit.files import RepoKitFiles
 from app.seed import seed_owner_safely
 from app.settings import AppSettings, get_settings
@@ -103,6 +104,7 @@ def create_app(
     application.state.staff_service = staff_service_factory(hasher, clock)
     application.state.category_service = category_service_factory(clock)
     application.state.product_service = product_service_factory(clock)
+    application.state.inventory_service = inventory_service_factory(clock)
     file_storage = build_file_storage(settings.file_storage, settings.files_dir)
     images = PillowImageProcessor()
     application.state.file_storage = file_storage

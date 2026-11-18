@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -6,6 +6,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -234,3 +235,106 @@ class ProductPhotoRow(IdMixin, StoreScopedMixin, Base):
     width: Mapped[int] = mapped_column(Integer, nullable=False)
     height: Mapped[int] = mapped_column(Integer, nullable=False)
     sort: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+
+
+MOVEMENT_TYPES = "'receipt', 'sale_online', 'sale_instore', 'writeoff', 'return', 'adjust'"
+
+
+class StockMovementRow(IdMixin, Base):
+    __tablename__ = "stock_movements"
+    __table_args__ = (
+        CheckConstraint(f"type IN ({MOVEMENT_TYPES})", name="type"),
+        CheckConstraint(
+            "(type IN ('receipt', 'return') AND qty > 0)"
+            " OR (type IN ('sale_online', 'sale_instore', 'writeoff') AND qty < 0)"
+            " OR (type = 'adjust' AND qty <> 0)",
+            name="qty_sign",
+        ),
+        CheckConstraint("unit_cost IS NULL OR unit_cost >= 0", name="unit_cost_not_negative"),
+        Index(
+            "ix_stock_movements_store_id_product_id_created_at",
+            "store_id",
+            "product_id",
+            "created_at",
+        ),
+        Index("ix_stock_movements_ref_type_ref_id", "ref_type", "ref_id"),
+    )
+
+    store_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("stores.id", ondelete="RESTRICT"), nullable=False
+    )
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    type: Mapped[str] = mapped_column(String(16), nullable=False)
+    ref_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    ref_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), nullable=True)
+    unit_cost: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    user_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class StockLevelRow(Base):
+    __tablename__ = "stock_levels"
+    __table_args__ = (CheckConstraint("reserved >= 0", name="reserved_not_negative"),)
+
+    store_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("stores.id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        primary_key=True,
+        index=True,
+    )
+    on_hand: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False, server_default="0")
+    reserved: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class StockReservationRow(IdMixin, Base):
+    __tablename__ = "stock_reservations"
+    __table_args__ = (
+        CheckConstraint("qty > 0", name="qty_positive"),
+        Index("ix_stock_reservations_store_id_ref_type_ref_id", "store_id", "ref_type", "ref_id"),
+        Index(
+            "uq_stock_reservations_open_ref_product",
+            "store_id",
+            "ref_type",
+            "ref_id",
+            "product_id",
+            unique=True,
+            postgresql_where=literal_column("released_at IS NULL"),
+        ),
+    )
+
+    store_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("stores.id", ondelete="RESTRICT"), nullable=False
+    )
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    ref_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    ref_id: Mapped[str] = mapped_column(UUID(as_uuid=False), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

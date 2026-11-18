@@ -27,6 +27,8 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - FastAPI yield dependencies default to scope='request' (teardown after response is sent); DB sessions must use DbSession with scope='function' or a failed commit returns 200. (2026-11-18)
 - Tests that swap app.state.unit_of_work for a flush-only fake cannot prove commit/rollback behaviour; add one test through the real unit_of_work_factory for any feature that depends on it. (2026-11-18)
 - Every date filter or day boundary uses Asia/Tashkent (D-42) via app.core.timezone.STORE_TIME_ZONE; UTC days shift results by 5 hours. (2026-11-18)
+- Starlette spools whole multipart file parts to disk with no cap before the handler runs; upload limits must be enforced in an ASGI middleware (Content-Length + counting receive), not by file.read(N). (2026-11-18)
+- InventoryService.post writes no audit rows (A-89), so every document that posts movements (receipts, write-offs, quick sell, stocktake, picking) must write its own audit row; reservations are keyed by (ref_type, ref_id, product_id), so orders should reserve per order item or sum lines per product. (2026-11-18)
 
 ## frontend
 

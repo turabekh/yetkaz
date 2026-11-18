@@ -1,0 +1,93 @@
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from decimal import Decimal
+from enum import StrEnum
+
+QTY_PLACES = Decimal("0.001")
+ZERO = Decimal("0.000")
+
+
+class MovementType(StrEnum):
+    RECEIPT = "receipt"
+    SALE_ONLINE = "sale_online"
+    SALE_INSTORE = "sale_instore"
+    WRITEOFF = "writeoff"
+    RETURN = "return"
+    ADJUST = "adjust"
+
+
+POSITIVE_TYPES = frozenset({MovementType.RECEIPT, MovementType.RETURN})
+NEGATIVE_TYPES = frozenset(
+    {MovementType.SALE_ONLINE, MovementType.SALE_INSTORE, MovementType.WRITEOFF}
+)
+
+
+class Availability(StrEnum):
+    IN = "in"
+    LOW = "low"
+    OUT = "out"
+
+
+@dataclass(frozen=True)
+class MovementDraft:
+    product_id: str
+    qty: Decimal
+    type: MovementType
+    ref_type: str
+    ref_id: str | None = None
+    unit_cost: int | None = None
+    expiry_date: date | None = None
+    note: str | None = None
+
+
+@dataclass(frozen=True)
+class Movement:
+    id: str
+    store_id: str
+    product_id: str
+    qty: Decimal
+    type: MovementType
+    ref_type: str
+    ref_id: str | None
+    unit_cost: int | None
+    expiry_date: date | None
+    user_id: str | None
+    note: str | None
+    created_at: datetime
+
+
+@dataclass
+class StockLevel:
+    store_id: str
+    product_id: str
+    on_hand: Decimal = ZERO
+    reserved: Decimal = ZERO
+    updated_at: datetime | None = None
+
+    @property
+    def available(self) -> Decimal:
+        return self.on_hand - self.reserved
+
+
+@dataclass(frozen=True)
+class ReservationLine:
+    product_id: str
+    qty: Decimal
+
+
+@dataclass
+class Reservation:
+    id: str
+    store_id: str
+    product_id: str
+    qty: Decimal
+    ref_type: str
+    ref_id: str
+    created_at: datetime
+    released_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class PostResult:
+    movements: list[Movement] = field(default_factory=list)
+    levels: dict[str, StockLevel] = field(default_factory=dict)

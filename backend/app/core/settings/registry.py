@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from app.core.settings.entities import SettingDef, SettingType
 
 T = SettingType
@@ -46,6 +48,26 @@ ENTRIES = (
         default=0,
         min=0,
         max=100_000_000,
+    ),
+    SettingDef(
+        "inventory.allow_negative",
+        T.BOOL,
+        "inventory",
+        "Allow negative stock",
+        "When on, sales and write-offs may take on-hand below zero;"
+        " such products are listed under negative on the stock page.",
+        default=True,
+    ),
+    SettingDef(
+        "inventory.low_default",
+        T.DECIMAL,
+        "inventory",
+        "Default low-stock threshold",
+        "Customers see low stock when available quantity is at or below this,"
+        " unless the product has its own threshold.",
+        default=Decimal("0"),
+        min=Decimal("0"),
+        max=Decimal("999999.999"),
     ),
     SettingDef(
         "auth.access_ttl_minutes",
