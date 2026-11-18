@@ -1,0 +1,32 @@
+import type { Router } from 'vue-router'
+import { api, type ApiClient } from '../core/api/client'
+import { decideAccess, forbiddenPath, loginPath, type Area } from '../core/auth/access'
+import { useSessionStore } from '../core/stores/session'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    area?: Area
+  }
+}
+
+export function installGuards(router: Router) {
+  router.beforeEach(async (to) => {
+    const area = to.meta.area ?? 'public'
+    if (area === 'public') return true
+    const session = useSessionStore()
+    await session.ensureLoaded()
+    const decision = decideAccess(area, to.fullPath, session.roles)
+    if (decision.kind === 'login') return { path: loginPath, query: { next: decision.next } }
+    if (decision.kind === 'forbidden') return { path: forbiddenPath, query: { from: to.fullPath } }
+    return true
+  })
+}
+
+export function installSessionLoss(router: Router, client: ApiClient = api) {
+  client.setOnSessionLost(() => {
+    const wasSignedIn = useSessionStore().sessionLost()
+    const current = router.currentRoute.value
+    if (!wasSignedIn || (current.meta.area ?? 'public') === 'public') return
+    void router.replace({ path: loginPath, query: { next: current.fullPath } })
+  })
+}

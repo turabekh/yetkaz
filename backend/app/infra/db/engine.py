@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from app.core.errors import DomainError
+
 
 def build_engine(url: str, **kwargs: object) -> AsyncEngine:
     return create_async_engine(url, pool_pre_ping=True, **kwargs)
@@ -26,6 +28,12 @@ def unit_of_work_factory(
             try:
                 yield session
                 await session.commit()
+            except DomainError as error:
+                if error.keep_changes:
+                    await session.commit()
+                else:
+                    await session.rollback()
+                raise
             except BaseException:
                 await session.rollback()
                 raise

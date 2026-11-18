@@ -161,7 +161,9 @@
         "A role dependency guards endpoints; tests cover allowed and denied roles",
         "Login page and route guards for `/staff` and `/admin`"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T03:16:18Z",
+      "finished_at": "2026-11-18T03:44:22Z"
     },
     {
       "id": "F-008",

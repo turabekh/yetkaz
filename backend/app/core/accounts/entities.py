@@ -1,0 +1,65 @@
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    OWNER = "owner"
+    ADMIN = "admin"
+    OPERATOR = "operator"
+    PICKER = "picker"
+    COURIER = "courier"
+    CASHIER = "cashier"
+
+
+STAFF_ROLES = frozenset(Role)
+ADMIN_ROLES = frozenset({Role.OWNER, Role.ADMIN})
+
+
+@dataclass(frozen=True)
+class Store:
+    id: str
+    name: str
+    slug: str
+
+
+@dataclass
+class User:
+    id: str
+    store_id: str
+    username: str
+    password_hash: str
+    roles: tuple[Role, ...]
+    active: bool = True
+    locale: str = "uz"
+
+
+@dataclass(frozen=True)
+class AccessClaims:
+    user_id: str
+    store_id: str
+    roles: frozenset[Role]
+    expires_at: datetime
+
+    def has_any(self, roles: frozenset[Role]) -> bool:
+        return bool(self.roles & roles)
+
+
+@dataclass
+class RefreshToken:
+    id: str
+    store_id: str
+    user_id: str
+    token_hash: str
+    expires_at: datetime
+    revoked_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class Session:
+    user: User
+    access_token: str
+    refresh_token: str
+    access_expires_at: datetime
+    refresh_expires_at: datetime
+    roles: frozenset[Role] = field(default_factory=frozenset)

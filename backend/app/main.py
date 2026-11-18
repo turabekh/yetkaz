@@ -1,28 +1,76 @@
+import logging
+import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.auth.router import router as auth_router
 from app.api.errors import install_error_handlers
 from app.api.health import router as health_router
+from app.core.clock import Clock, SystemClock
+from app.infra.accounts import auth_service_factory
+from app.infra.auth.passwords import Argon2Hasher
+from app.infra.auth.throttle import InMemoryLoginThrottle
+from app.infra.auth.tokens import JwtAccessTokens
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
-from app.settings import get_settings
+from app.seed import seed_owner_safely
+from app.settings import AppSettings, get_settings
 from app.version import app_version
 
+logger = logging.getLogger("app.main")
 
-def create_app(database_url: str | None = None) -> FastAPI:
-    engine = build_engine(database_url or get_settings().database_url)
+
+PLACEHOLDER_SECRET_KEY = "change-me-to-a-long-random-string"
+MIN_SECRET_KEY_BYTES = 32
+
+
+def resolve_secret_key(settings: AppSettings, secret_key: str | None) -> str:
+    key = secret_key or settings.secret_key
+    if settings.secure_cookies:
+        if not key:
+            raise RuntimeError("SECRET_KEY must be set outside dev and test")
+        if key == PLACEHOLDER_SECRET_KEY or len(key.encode()) < MIN_SECRET_KEY_BYTES:
+            raise RuntimeError("SECRET_KEY must be a random string of at least 32 bytes")
+        return key
+    if key:
+        return key
+    logger.warning("SECRET_KEY is not set; using a random key, sessions end on restart")
+    return secrets.token_urlsafe(32)
+
+
+def create_app(
+    database_url: str | None = None,
+    secret_key: str | None = None,
+    clock: Clock | None = None,
+    settings: AppSettings | None = None,
+) -> FastAPI:
+    settings = settings or get_settings()
+    engine = build_engine(database_url or settings.database_url)
+    clock = clock or SystemClock()
+    access_tokens = JwtAccessTokens(resolve_secret_key(settings, secret_key))
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        if settings.seed_on_startup:
+            await seed_owner_safely(
+                application.state.unit_of_work, application.state.auth_service, settings
+            )
         yield
         await engine.dispose()
 
     application = FastAPI(title="Yetkaz", version=app_version(), lifespan=lifespan)
     application.state.engine = engine
     application.state.unit_of_work = unit_of_work_factory(build_session_factory(engine))
+    application.state.clock = clock
+    application.state.access_tokens = access_tokens
+    application.state.secure_cookies = settings.secure_cookies
+    application.state.auth_service = auth_service_factory(
+        Argon2Hasher(), access_tokens, clock, InMemoryLoginThrottle()
+    )
     install_error_handlers(application)
     application.include_router(health_router)
+    application.include_router(auth_router)
     return application
 
 

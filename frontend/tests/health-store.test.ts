@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { ApiError, type ApiClient } from '../src/core/api/client'
+import { ApiError, createApiClient, type ApiClient } from '../src/core/api/client'
 import { useHealthStore } from '../src/core/stores/health'
 
 function clientReturning(getHealth: ApiClient['getHealth']): ApiClient {
-  return { getHealth }
+  return { ...createApiClient(), getHealth }
 }
 
 describe('health store', () => {

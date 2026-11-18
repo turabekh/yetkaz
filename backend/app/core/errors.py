@@ -5,6 +5,7 @@ class DomainError(Exception):
     code = "domain.error"
     status = 400
     default_message = "The request could not be completed."
+    keep_changes = False
 
     def __init__(
         self,

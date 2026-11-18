@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
+import SignOutButton from '../base/SignOutButton.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
 
 useSurfaceLocale('staff')
@@ -15,6 +16,7 @@ const title = computed(() => t('layout.title', { app: t('app.name'), section: t(
       <q-toolbar>
         <q-toolbar-title data-test="layout-title">{{ title }}</q-toolbar-title>
         <LocaleSwitch />
+        <SignOutButton class="q-ml-sm" />
       </q-toolbar>
     </q-header>
     <q-page-container>

@@ -1,0 +1,81 @@
+from datetime import datetime
+
+from fastapi import APIRouter, Request, Response, status
+
+from app.api.auth.schemas import LoginIn, MeOut
+from app.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, Auth, CurrentClaims
+from app.core.accounts.entities import Session, User
+
+ACCESS_PATH = "/api"
+REFRESH_PATH = "/api/auth"
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+def me_out(user: User) -> MeOut:
+    return MeOut(
+        id=user.id,
+        store_id=user.store_id,
+        username=user.username,
+        roles=[str(role) for role in user.roles],
+        locale=user.locale,
+    )
+
+
+def max_age(expires_at: datetime, now: datetime) -> int:
+    return max(int((expires_at - now).total_seconds()), 0)
+
+
+def set_session_cookies(request: Request, response: Response, session: Session) -> None:
+    now = request.app.state.clock.now()
+    secure = request.app.state.secure_cookies
+    response.set_cookie(
+        ACCESS_COOKIE,
+        session.access_token,
+        max_age=max_age(session.access_expires_at, now),
+        path=ACCESS_PATH,
+        httponly=True,
+        secure=secure,
+        samesite="lax",
+    )
+    response.set_cookie(
+        REFRESH_COOKIE,
+        session.refresh_token,
+        max_age=max_age(session.refresh_expires_at, now),
+        path=REFRESH_PATH,
+        httponly=True,
+        secure=secure,
+        samesite="lax",
+    )
+
+
+def clear_session_cookies(request: Request, response: Response) -> None:
+    secure = request.app.state.secure_cookies
+    for name, path in ((ACCESS_COOKIE, ACCESS_PATH), (REFRESH_COOKIE, REFRESH_PATH)):
+        response.delete_cookie(name, path=path, httponly=True, secure=secure, samesite="lax")
+
+
+@router.post("/login", response_model=MeOut)
+async def login(body: LoginIn, request: Request, response: Response, auth: Auth) -> MeOut:
+    ip = request.client.host if request.client else None
+    session = await auth.login(body.username, body.password, ip)
+    set_session_cookies(request, response, session)
+    return me_out(session.user)
+
+
+@router.post("/refresh", response_model=MeOut)
+async def refresh(request: Request, response: Response, auth: Auth) -> MeOut:
+    session = await auth.refresh(request.cookies.get(REFRESH_COOKIE))
+    set_session_cookies(request, response, session)
+    return me_out(session.user)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(request: Request, response: Response, auth: Auth) -> None:
+    await auth.logout(request.cookies.get(REFRESH_COOKIE))
+    clear_session_cookies(request, response)
+
+
+@router.get("/me", response_model=MeOut)
+async def me(claims: CurrentClaims, auth: Auth) -> MeOut:
+    return me_out(await auth.me(claims.user_id))

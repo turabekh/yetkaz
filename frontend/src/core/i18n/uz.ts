@@ -21,7 +21,27 @@ export default {
     short: { uz: 'UZ', ru: 'RU', en: 'EN' },
     names: { uz: 'Oʻzbekcha', ru: 'Ruscha', en: 'Inglizcha' }
   },
+  auth: {
+    title: 'Xodimlar uchun kirish',
+    username: 'Login',
+    password: 'Parol',
+    submit: 'Kirish',
+    signOut: 'Chiqish',
+    signedInAs: 'Siz {username} sifatida kirdingiz',
+    forbiddenTitle: 'Bu boʻlimga ruxsat yoʻq',
+    forbiddenText: 'Hisobingizda bu boʻlim uchun rol yoʻq. Boshqa hisob bilan kiring.',
+    goHome: 'Bosh sahifaga'
+  },
   errors: {
+    auth: {
+      invalid_credentials: 'Login yoki parol notoʻgʻri.',
+      not_signed_in: 'Davom etish uchun tizimga kiring.',
+      session_expired: 'Seans tugadi. Qaytadan kiring.',
+      forbidden_role: 'Bu amal uchun ruxsatingiz yoʻq.',
+      password_too_short: 'Parol kamida 12 belgidan iborat boʻlishi kerak.',
+      too_many_attempts: 'Juda koʻp urinish. 15 daqiqadan keyin qaytadan urinib koʻring.',
+      store_not_configured: 'Doʻkon hali sozlanmagan. Administratorga murojaat qiling.'
+    },
     unknown: 'Nimadir xato ketdi. Qaytadan urinib koʻring.',
     network: 'Internet aloqasi yoʻq. Aloqani tekshirib, qaytadan urinib koʻring.',
     internal: 'Serverda xatolik. Birozdan keyin qaytadan urinib koʻring.',

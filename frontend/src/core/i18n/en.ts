@@ -23,7 +23,27 @@ const en: Messages = {
     short: { uz: 'UZ', ru: 'RU', en: 'EN' },
     names: { uz: 'Uzbek', ru: 'Russian', en: 'English' }
   },
+  auth: {
+    title: 'Staff sign-in',
+    username: 'Username',
+    password: 'Password',
+    submit: 'Sign in',
+    signOut: 'Sign out',
+    signedInAs: 'Signed in as {username}',
+    forbiddenTitle: 'No access to this section',
+    forbiddenText: 'Your account has no role for this section. Sign in with another account.',
+    goHome: 'Go to home page'
+  },
   errors: {
+    auth: {
+      invalid_credentials: 'Wrong username or password.',
+      not_signed_in: 'Sign in to continue.',
+      session_expired: 'Your session has ended. Please sign in again.',
+      forbidden_role: 'You are not allowed to do this.',
+      password_too_short: 'Password must be at least 12 characters.',
+      too_many_attempts: 'Too many attempts. Try again in 15 minutes.',
+      store_not_configured: 'The store is not set up yet. Contact the administrator.'
+    },
     unknown: 'Something went wrong. Please try again.',
     network: 'No internet connection. Check it and try again.',
     internal: 'Server error. Please try again in a moment.',
