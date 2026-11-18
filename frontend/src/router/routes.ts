@@ -5,7 +5,12 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/',
     component: () => import('../ui/customer/CustomerLayout.vue'),
-    children: [{ path: '', name: 'customer-home', component: () => import('../ui/customer/HomePage.vue') }]
+    children: [
+      { path: '', name: 'customer-home', component: () => import('../ui/customer/HomePage.vue') },
+      { path: 'account/sign-in', name: 'customer-sign-in', component: () => import('../ui/customer/account/SignInPage.vue') },
+      { path: 'account/register', name: 'customer-register', component: () => import('../ui/customer/account/RegisterPage.vue') },
+      { path: 'account', name: 'customer-account', meta: { area: 'account' }, component: () => import('../ui/customer/account/AccountPage.vue') }
+    ]
   },
   { path: '/login', name: 'login', component: () => import('../ui/staff/LoginPage.vue') },
   { path: '/forbidden', name: 'forbidden', component: () => import('../ui/staff/ForbiddenPage.vue') },

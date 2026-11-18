@@ -1,19 +1,32 @@
 import hashlib
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import NoReturn
 
+from app.core.accounts.entities import (
+    STAFF_LOCALES,
+    Role,
+    Session,
+    Store,
+    ThrottleLimits,
+    User,
+    is_customer,
+    is_staff,
+)
 from app.core.accounts.entities import RefreshToken as RefreshTokenEntity
-from app.core.accounts.entities import Role, Session, Store, ThrottleLimits, User
 from app.core.accounts.errors import (
     InvalidCredentials,
     PasswordTooShort,
+    PasswordWeak,
+    PhoneInvalid,
+    PhoneTaken,
     RefreshTokenReplayed,
     SessionExpired,
     StoreNotConfigured,
     TooManyAttempts,
 )
+from app.core.accounts.phone import mask_phone, normalise_phone
 from app.core.accounts.ports import (
     AccessTokens,
     LoginThrottle,
@@ -24,10 +37,18 @@ from app.core.accounts.ports import (
 )
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
+from app.core.errors import ValidationFailed
 from app.core.ids import new_id
 from app.core.settings.service import SettingsService
 
 MIN_PASSWORD_LENGTH = 12
+CUSTOMER_PASSWORD_MIN = 8
+CUSTOMER_PASSWORD_MAX = 128
+FULL_NAME_MAX = 100
+PHONE_THROTTLE_PREFIX = "phone:"
+CUSTOMER_IP_PREFIX = "customer-ip:"
+REGISTER_THROTTLE_PREFIX = "register:"
+UNKNOWN_IP = "unknown"
 DEFAULT_STORE_SLUG = "main"
 DEFAULT_STORE_NAME = "Yetkaz"
 
@@ -41,8 +62,29 @@ def check_password_rule(password: str) -> None:
         raise PasswordTooShort()
 
 
+def check_customer_password(password: str) -> None:
+    if not CUSTOMER_PASSWORD_MIN <= len(password) <= CUSTOMER_PASSWORD_MAX:
+        raise PasswordWeak()
+
+
+def clean_full_name(full_name: str) -> str:
+    name = " ".join(full_name.split())
+    if not name or len(name) > FULL_NAME_MAX or not name.isprintable():
+        raise ValidationFailed(fields={"full_name": "invalid"})
+    return name
+
+
+def check_locale(locale: str) -> None:
+    if locale not in STAFF_LOCALES:
+        raise ValidationFailed(fields={"locale": "invalid"})
+
+
 def normalise_username(username: str) -> str:
     return username.strip().lower()
+
+
+def customer_ip_key(ip: str | None) -> str | None:
+    return None if ip is None else CUSTOMER_IP_PREFIX + ip
 
 
 @dataclass
@@ -64,6 +106,8 @@ class AuthService:
             raise StoreNotConfigured()
         name = normalise_username(username)
         now = self.clock.now()
+        if ":" in name:
+            raise InvalidCredentials()
         if await self.throttle.blocked(name, ip, now, await self.throttle_limits(store.id)):
             raise TooManyAttempts()
         user = await self.users.get_by_username(store.id, name)
@@ -74,6 +118,8 @@ class AuthService:
             await self.fail_login(store.id, user.id, name, ip, now, "wrong_password")
         elif not user.active:
             await self.fail_login(store.id, user.id, name, ip, now, "inactive")
+        elif not is_staff(user):
+            await self.fail_login(store.id, user.id, name, ip, now, "not_staff")
         await self.throttle.reset(name)
         session = await self.open_session(user)
         await self.audit.record(
@@ -107,11 +153,16 @@ class AuthService:
         reason: str,
     ) -> NoReturn:
         await self.throttle.record_failure(username, ip, now)
+        subject = (
+            {"phone": mask_phone(username.removeprefix(PHONE_THROTTLE_PREFIX))}
+            if username.startswith(PHONE_THROTTLE_PREFIX)
+            else {"username": username}
+        )
         await self.audit.record(
             "auth.login_failed",
             "user",
             user_id,
-            after={"username": username, "reason": reason},
+            after={**subject, "reason": reason},
             store_id=store_id,
             actor_id=user_id,
         )
@@ -154,6 +205,126 @@ class AuthService:
         if user is None or not user.active:
             raise SessionExpired()
         return user
+
+    async def register_customer(
+        self,
+        phone: str,
+        password: str,
+        full_name: str,
+        locale: str = "uz",
+        ip: str | None = None,
+    ) -> Session:
+        store = await self.stores.get_by_slug(self.store_slug)
+        if store is None:
+            raise StoreNotConfigured()
+        await self.count_register_attempt(store.id, ip)
+        canonical = normalise_phone(phone)
+        name = clean_full_name(full_name)
+        check_locale(locale)
+        check_customer_password(password)
+        if await self.users.get_by_phone(store.id, canonical) is not None:
+            raise PhoneTaken()
+        now = self.clock.now()
+        user = User(
+            id=new_id(),
+            store_id=store.id,
+            username=None,
+            password_hash=await self.hasher.hash(password),
+            roles=(Role.CUSTOMER,),
+            locale=locale,
+            phone=canonical,
+            full_name=name,
+            created_at=now,
+            updated_at=now,
+        )
+        await self.users.add(user)
+        await self.audit.record(
+            "account.register",
+            "user",
+            user.id,
+            after={"phone": mask_phone(canonical), "full_name": name, "locale": locale},
+            store_id=store.id,
+            actor_id=user.id,
+        )
+        return await self.open_session(user)
+
+    async def count_register_attempt(self, store_id: str, ip: str | None) -> None:
+        now = self.clock.now()
+        limit = await self.settings.get("auth.register_max_per_ip", store_id)
+        window = timedelta(
+            minutes=await self.settings.get("auth.register_window_minutes", store_id)
+        )
+        key = REGISTER_THROTTLE_PREFIX + (ip or UNKNOWN_IP)
+        limits = ThrottleLimits(max_per_username=limit, max_per_ip=limit, window=window)
+        if await self.throttle.blocked(key, None, now, limits):
+            raise TooManyAttempts()
+        await self.throttle.record_failure(key, None, now)
+
+    async def login_customer(self, phone: str, password: str, ip: str | None = None) -> Session:
+        store = await self.stores.get_by_slug(self.store_slug)
+        if store is None:
+            raise StoreNotConfigured()
+        now = self.clock.now()
+        ip = customer_ip_key(ip)
+        limits = await self.throttle_limits(store.id)
+        try:
+            canonical = normalise_phone(phone)
+        except PhoneInvalid:
+            if await self.throttle.blocked(PHONE_THROTTLE_PREFIX, ip, now, limits):
+                raise TooManyAttempts() from None
+            await self.hasher.hash(password)
+            await self.fail_login(store.id, None, PHONE_THROTTLE_PREFIX, ip, now, "bad_phone")
+        key = PHONE_THROTTLE_PREFIX + canonical
+        if await self.throttle.blocked(key, ip, now, limits):
+            raise TooManyAttempts()
+        user = await self.users.get_by_phone(store.id, canonical)
+        if user is None:
+            await self.hasher.hash(password)
+            await self.fail_login(store.id, None, key, ip, now, "unknown_user")
+        elif not await self.hasher.verify(user.password_hash, password):
+            await self.fail_login(store.id, user.id, key, ip, now, "wrong_password")
+        elif not user.active:
+            await self.fail_login(store.id, user.id, key, ip, now, "inactive")
+        elif not is_customer(user):
+            await self.fail_login(store.id, user.id, key, ip, now, "not_customer")
+        await self.throttle.reset(key)
+        session = await self.open_session(user)
+        await self.audit.record(
+            "auth.login",
+            "user",
+            user.id,
+            after={"phone": mask_phone(canonical), "roles": user.roles},
+            store_id=user.store_id,
+            actor_id=user.id,
+        )
+        return session
+
+    async def update_profile(
+        self, user_id: str, full_name: str | None = None, locale: str | None = None
+    ) -> User:
+        user = await self.me(user_id)
+        changed = user
+        if full_name is not None:
+            if not is_customer(user):
+                raise ValidationFailed(fields={"full_name": "not_allowed"})
+            changed = replace(changed, full_name=clean_full_name(full_name))
+        if locale is not None:
+            check_locale(locale)
+            changed = replace(changed, locale=locale)
+        if changed == user:
+            return user
+        changed = replace(changed, updated_at=self.clock.now())
+        await self.users.update(changed)
+        await self.audit.record(
+            "account.profile",
+            "user",
+            user.id,
+            before={"full_name": user.full_name, "locale": user.locale},
+            after={"full_name": changed.full_name, "locale": changed.locale},
+            store_id=user.store_id,
+            actor_id=user.id,
+        )
+        return changed
 
     async def open_session(self, user: User) -> Session:
         now = self.clock.now()

@@ -2,7 +2,15 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
-from app.core.accounts.entities import ADMIN_ROLES, ROLE_ORDER, STAFF_LOCALES, Role, User
+from app.core.accounts.entities import (
+    ADMIN_ROLES,
+    ROLE_ORDER,
+    STAFF_LOCALES,
+    STAFF_ROLES,
+    Role,
+    User,
+    is_staff,
+)
 from app.core.accounts.errors import (
     ForbiddenRole,
     ForbiddenTarget,
@@ -28,6 +36,8 @@ def ordered_roles(roles: Iterable[Role]) -> tuple[Role, ...]:
     wanted = {Role(role) for role in roles}
     if not wanted:
         raise NoRoles()
+    if not wanted <= STAFF_ROLES:
+        raise ValidationFailed(fields={"roles": "invalid"})
     return tuple(role for role in ROLE_ORDER if role in wanted)
 
 
@@ -49,7 +59,7 @@ class StaffService:
 
     async def list(self, store_id: str, actor_id: str) -> list[User]:
         await self.load_actor(store_id, actor_id)
-        return await self.users.list(store_id)
+        return [user for user in await self.users.list(store_id) if is_staff(user)]
 
     async def create(
         self,
@@ -161,7 +171,7 @@ class StaffService:
 
     async def load_target(self, store_id: str, user_id: str) -> User:
         target = await self.users.get(user_id)
-        if target is None or target.store_id != store_id:
+        if target is None or target.store_id != store_id or not is_staff(target):
             raise StaffNotFound()
         return target
 

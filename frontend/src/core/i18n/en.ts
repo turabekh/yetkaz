@@ -218,6 +218,27 @@ const en: Messages = {
     short: { uz: 'UZ', ru: 'RU', en: 'EN' },
     names: { uz: 'Uzbek', ru: 'Russian', en: 'English' }
   },
+  account: {
+    signIn: 'Sign in',
+    signInTitle: 'Sign in to your account',
+    registerTitle: 'Create an account',
+    register: 'Create account',
+    noAccount: 'No account yet?',
+    haveAccount: 'Already have an account?',
+    fullName: 'Your name',
+    phone: 'Phone number',
+    phoneHint: 'For example, 90 123 45 67',
+    password: 'Password',
+    passwordHint: 'At least 8 characters',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    language: 'Language',
+    profile: 'Profile',
+    profileTitle: 'My account',
+    save: 'Save',
+    saved: 'Saved.',
+    signOut: 'Sign out'
+  },
   auth: {
     title: 'Staff sign-in',
     username: 'Username',
@@ -306,6 +327,12 @@ const en: Messages = {
       not_active: 'Viewing as another user has already ended.',
       ended: 'Viewing as another user has ended.',
       blocked: 'This action is not allowed while viewing as another user.'
+    },
+    account: {
+      phone_taken: 'An account with this number already exists. Try signing in.',
+      phone_invalid: 'Enter the full number: 9 digits.',
+      password_weak: 'The password must be at least 8 characters.',
+      invalid_credentials: 'Wrong phone number or password.'
     },
     auth: {
       invalid_credentials: 'Wrong username or password.',

@@ -1,0 +1,39 @@
+.account { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 420px; margin: 0 auto; padding: var(--space-6) var(--space-4) 0; min-height: calc(100vh - 64px); }
+.account__title { font-size: var(--text-2xl); line-height: 1.2; margin: 0 0 var(--space-2); }
+.account-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.account-field__label { font-size: var(--text-md); font-weight: 600; color: var(--ink-2); }
+.account__input, .account__select {
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-lg);
+}
+.account__input:focus-visible, .account__select:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+.account__readonly { min-height: var(--touch); display: flex; align-items: center; font-size: var(--text-lg); }
+.account__error, .account__notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+}
+.account__error { background: var(--danger-tint); color: var(--danger); }
+.account__notice { background: var(--primary-tint); color: var(--primary); }
+.account__switch { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); }
+.account__link { display: inline-flex; align-items: center; min-height: var(--touch); color: var(--primary); font-weight: 600; }
+.account__actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-4) 0 calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: var(--ground);
+}

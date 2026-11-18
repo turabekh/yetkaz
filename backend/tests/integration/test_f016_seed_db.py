@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.core.accounts.entities import Role
+from app.core.accounts.entities import STAFF_ROLES, Role
 from app.core.ids import new_id
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.db.engine import build_session_factory, unit_of_work_factory
@@ -83,7 +83,7 @@ async def test_make_seed_creates_store_owner_staff_per_role_categories_and_produ
     assert users["zara"].roles == [Role.OWNER.value]
     for role in DEMO_STAFF_ROLES:
         assert users[demo_staff_username(role)].roles == [role.value]
-    assert {role for row in users.values() for role in row.roles} == {r.value for r in Role}
+    assert {role for row in users.values() for role in row.roles} == {r.value for r in STAFF_ROLES}
     assert result.categories_created == await count(db_session, CategoryRow) >= 7
     assert result.products_created == await count(db_session, ProductRow) >= 36
     names = (await db_session.execute(select(ProductRow.name_uz, ProductRow.name_ru))).all()

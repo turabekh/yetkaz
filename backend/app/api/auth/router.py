@@ -2,13 +2,21 @@ from datetime import datetime
 
 from fastapi import APIRouter, Request, Response, status
 
-from app.api.auth.schemas import ImpersonatorOut, LoginIn, MeOut
+from app.api.auth.schemas import (
+    CustomerLoginIn,
+    CustomerRegisterIn,
+    ImpersonatorOut,
+    LoginIn,
+    MeOut,
+    ProfileIn,
+)
 from app.api.deps import (
     ACCESS_COOKIE,
     IMPERSONATION_COOKIE,
     REFRESH_COOKIE,
     Auth,
     CurrentClaims,
+    NotImpersonating,
     clear_impersonation,
 )
 from app.core.accounts.entities import Session, User
@@ -24,6 +32,8 @@ def me_out(user: User, impersonator: User | None = None) -> MeOut:
         id=user.id,
         store_id=user.store_id,
         username=user.username,
+        phone=user.phone,
+        full_name=user.full_name,
         roles=[str(role) for role in user.roles],
         locale=user.locale,
         impersonator=ImpersonatorOut(id=impersonator.id, username=impersonator.username)
@@ -97,3 +107,33 @@ async def me(claims: CurrentClaims, auth: Auth) -> MeOut:
     user = await auth.me(claims.user_id)
     impersonator = await auth.me(claims.impersonator_id) if claims.impersonator_id else None
     return me_out(user, impersonator)
+
+
+@router.post("/customer/register", response_model=MeOut, status_code=status.HTTP_201_CREATED)
+async def register_customer(
+    body: CustomerRegisterIn, request: Request, response: Response, auth: Auth
+) -> MeOut:
+    ip = request.client.host if request.client else None
+    session = await auth.register_customer(
+        body.phone, body.password, body.full_name, body.locale, ip
+    )
+    clear_impersonation(request)
+    set_session_cookies(request, response, session)
+    return me_out(session.user)
+
+
+@router.post("/customer/login", response_model=MeOut)
+async def login_customer(
+    body: CustomerLoginIn, request: Request, response: Response, auth: Auth
+) -> MeOut:
+    ip = request.client.host if request.client else None
+    session = await auth.login_customer(body.phone, body.password, ip)
+    clear_impersonation(request)
+    set_session_cookies(request, response, session)
+    return me_out(session.user)
+
+
+@router.patch("/me/profile", response_model=MeOut, dependencies=[NotImpersonating])
+async def update_profile(body: ProfileIn, claims: CurrentClaims, auth: Auth) -> MeOut:
+    user = await auth.update_profile(claims.user_id, body.full_name, body.locale)
+    return me_out(user)

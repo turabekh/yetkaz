@@ -1,14 +1,30 @@
-import type { Role } from '../api/types'
+import { customerRole, type Role, type SessionRole } from '../api/types'
 
-export type Area = 'public' | 'staff' | 'admin'
+export type Area = 'public' | 'staff' | 'admin' | 'account'
 
-export const areaRoles: Record<Exclude<Area, 'public'>, readonly Role[]> = {
+export const areaRoles: Record<Exclude<Area, 'public'>, readonly SessionRole[]> = {
   staff: ['owner', 'admin', 'operator', 'picker', 'courier', 'cashier'],
-  admin: ['owner', 'admin']
+  admin: ['owner', 'admin'],
+  account: [customerRole]
 }
 
 export const loginPath = '/login'
+export const customerSignInPath = '/account/sign-in'
+export const customerRegisterPath = '/account/register'
+export const accountPath = '/account'
 export const forbiddenPath = '/forbidden'
+
+export function signInPathFor(area: Area): string {
+  return area === 'account' ? customerSignInPath : loginPath
+}
+
+export function isCustomer(userRoles: readonly string[] | null): boolean {
+  return Array.isArray(userRoles) && userRoles.includes(customerRole)
+}
+
+function isAuthPage(value: string, path: string): boolean {
+  return value === path || value.startsWith(`${path}?`) || value.startsWith(`${path}/`)
+}
 
 export type AccessDecision =
   | { kind: 'allow' }
@@ -37,7 +53,7 @@ export function safeNext(next: unknown): string | null {
   if (typeof value !== 'string' || value === '') return null
   if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return null
   if (value.includes('\\') || [...value].some((char) => char.charCodeAt(0) < 32)) return null
-  if (value === loginPath || value.startsWith(`${loginPath}?`) || value.startsWith(`${loginPath}/`)) return null
+  if ([loginPath, customerSignInPath, customerRegisterPath].some((path) => isAuthPage(value, path))) return null
   return value
 }
 
@@ -51,4 +67,10 @@ export const voidRoles: readonly Role[] = ['admin', 'owner']
 export function hasAnyRole(userRoles: readonly string[] | null, required: readonly Role[] | undefined): boolean {
   if (!required) return true
   return userRoles !== null && required.some((role) => userRoles.includes(role))
+}
+
+export function customerLanding(next: unknown): string {
+  const value = safeNext(next)
+  if (value === null || isAuthPage(value, '/staff') || isAuthPage(value, '/admin')) return '/'
+  return value
 }

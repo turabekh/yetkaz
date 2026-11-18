@@ -23,7 +23,7 @@ onMounted(() => {
 <template>
   <div v-if="session.impersonator && session.me" class="impersonation-banner" role="status" data-test="impersonation-banner">
     <q-icon name="o_visibility" size="20px" class="impersonation-banner__icon" />
-    <span class="impersonation-banner__text" data-test="impersonation-text">{{ t('impersonation.banner', { name: session.me.username }) }}</span>
+    <span class="impersonation-banner__text" data-test="impersonation-text">{{ t('impersonation.banner', { name: session.me.username ?? session.me.phone ?? '' }) }}</span>
     <span v-if="errorText" class="impersonation-banner__error" role="alert" data-test="impersonation-error">{{ errorText }}</span>
     <AppButton
       variant="secondary"

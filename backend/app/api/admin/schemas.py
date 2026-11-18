@@ -94,7 +94,7 @@ class PublicFlagsOut(BaseModel):
 
 class StaffOut(BaseModel):
     id: str
-    username: str
+    username: str | None
     roles: list[Role]
     active: bool
     locale: str

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -44,7 +44,11 @@ class SqlAuditRepo:
         actor = aliased(UserRow)
         impersonator = aliased(UserRow)
         query = (
-            select(AuditLogRow, actor.username, impersonator.username)
+            select(
+                AuditLogRow,
+                func.coalesce(actor.username, actor.phone),
+                func.coalesce(impersonator.username, impersonator.phone),
+            )
             .outerjoin(actor, actor.id == AuditLogRow.actor_id)
             .outerjoin(impersonator, impersonator.id == AuditLogRow.impersonator_id)
             .where(AuditLogRow.store_id == store_id)
@@ -103,8 +107,8 @@ class SqlAuditRepo:
     async def actors(self, store_id: str) -> list[AuditActor]:
         used = select(AuditLogRow.actor_id).where(AuditLogRow.store_id == store_id)
         result = await self.session.execute(
-            select(UserRow.id, UserRow.username)
+            select(UserRow.id, func.coalesce(UserRow.username, UserRow.phone))
             .where(UserRow.store_id == store_id, UserRow.id.in_(used))
-            .order_by(UserRow.username)
+            .order_by(func.coalesce(UserRow.username, UserRow.phone), UserRow.id)
         )
         return [AuditActor(id=user_id, username=name) for user_id, name in result.all()]

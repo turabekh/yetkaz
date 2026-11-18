@@ -10,11 +10,15 @@ class Role(StrEnum):
     PICKER = "picker"
     COURIER = "courier"
     CASHIER = "cashier"
+    CUSTOMER = "customer"
 
 
-STAFF_ROLES = frozenset(Role)
+STAFF_ROLES = frozenset(
+    {Role.OWNER, Role.ADMIN, Role.OPERATOR, Role.PICKER, Role.COURIER, Role.CASHIER}
+)
+CUSTOMER_ROLES = frozenset({Role.CUSTOMER})
 ADMIN_ROLES = frozenset({Role.OWNER, Role.ADMIN})
-ROLE_ORDER = tuple(Role)
+ROLE_ORDER = tuple(role for role in Role if role in STAFF_ROLES)
 STAFF_LOCALES = ("uz", "ru")
 
 
@@ -29,11 +33,13 @@ class Store:
 class User:
     id: str
     store_id: str
-    username: str
+    username: str | None
     password_hash: str
     roles: tuple[Role, ...]
     active: bool = True
     locale: str = "uz"
+    phone: str | None = None
+    full_name: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -90,3 +96,11 @@ class ImpersonationGrant:
     token: str
     expires_at: datetime
     target: User
+
+
+def is_staff(user: User) -> bool:
+    return bool(STAFF_ROLES & set(user.roles))
+
+
+def is_customer(user: User) -> bool:
+    return Role.CUSTOMER in user.roles

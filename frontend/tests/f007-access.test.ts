@@ -3,16 +3,17 @@ import { decideAccess, homeFor, landingAfterLogin, safeNext, type Area } from '.
 import { roles } from '../src/core/api/types'
 
 const expected: Record<string, Record<Area, 'allow' | 'forbidden'>> = {
-  owner: { public: 'allow', staff: 'allow', admin: 'allow' },
-  admin: { public: 'allow', staff: 'allow', admin: 'allow' },
-  operator: { public: 'allow', staff: 'allow', admin: 'forbidden' },
-  picker: { public: 'allow', staff: 'allow', admin: 'forbidden' },
-  courier: { public: 'allow', staff: 'allow', admin: 'forbidden' },
-  cashier: { public: 'allow', staff: 'allow', admin: 'forbidden' }
+  owner: { public: 'allow', staff: 'allow', admin: 'allow', account: 'forbidden' },
+  admin: { public: 'allow', staff: 'allow', admin: 'allow', account: 'forbidden' },
+  operator: { public: 'allow', staff: 'allow', admin: 'forbidden', account: 'forbidden' },
+  picker: { public: 'allow', staff: 'allow', admin: 'forbidden', account: 'forbidden' },
+  courier: { public: 'allow', staff: 'allow', admin: 'forbidden', account: 'forbidden' },
+  cashier: { public: 'allow', staff: 'allow', admin: 'forbidden', account: 'forbidden' },
+  customer: { public: 'allow', staff: 'forbidden', admin: 'forbidden', account: 'allow' }
 }
 
 describe('access decisions', () => {
-  it.each(roles.flatMap((role) => (['public', 'staff', 'admin'] as const).map((area) => [role, area] as const)))(
+  it.each([...roles, 'customer'].flatMap((role) => (['public', 'staff', 'admin', 'account'] as const).map((area) => [role, area] as const)))(
     '%s entering %s',
     (role, area) => {
       expect(decideAccess(area, '/x', [role]).kind).toBe(expected[role]?.[area])

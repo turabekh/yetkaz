@@ -31,3 +31,8 @@ export function translateFieldErrors(t: Translate, fields: FieldErrors | null): 
   if (!fields) return {}
   return Object.fromEntries(Object.entries(fields).map(([path, code]) => [path, t(fieldErrorKey(code))]))
 }
+
+export function customerErrorKey(code: string): string {
+  if (code === 'auth.invalid_credentials') return 'errors.account.invalid_credentials'
+  return errorKey(code)
+}

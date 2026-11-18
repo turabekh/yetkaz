@@ -634,7 +634,9 @@
         "Register and sign in with phone and password, no verification code; profile with name and language",
         "Customer and staff sessions share the mechanism but customers cannot reach staff or admin endpoints"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T15:19:58Z",
+      "finished_at": "2026-11-18T16:05:13Z"
     },
     {
       "id": "F-202",

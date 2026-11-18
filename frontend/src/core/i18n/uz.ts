@@ -216,6 +216,27 @@ export default {
     short: { uz: 'UZ', ru: 'RU', en: 'EN' },
     names: { uz: 'Oʻzbekcha', ru: 'Ruscha', en: 'Inglizcha' }
   },
+  account: {
+    signIn: 'Kirish',
+    signInTitle: 'Hisobingizga kiring',
+    registerTitle: 'Roʻyxatdan oʻtish',
+    register: 'Roʻyxatdan oʻtish',
+    noAccount: 'Hisobingiz yoʻqmi?',
+    haveAccount: 'Hisobingiz bormi?',
+    fullName: 'Ismingiz',
+    phone: 'Telefon raqami',
+    phoneHint: 'Masalan, 90 123 45 67',
+    password: 'Parol',
+    passwordHint: 'Kamida 8 belgi',
+    showPassword: 'Parolni koʻrsatish',
+    hidePassword: 'Parolni yashirish',
+    language: 'Til',
+    profile: 'Profil',
+    profileTitle: 'Mening hisobim',
+    save: 'Saqlash',
+    saved: 'Saqlandi.',
+    signOut: 'Chiqish'
+  },
   auth: {
     title: 'Xodimlar uchun kirish',
     username: 'Login',
@@ -304,6 +325,12 @@ export default {
       not_active: 'Boshqa foydalanuvchi sifatida koʻrish allaqachon tugagan.',
       ended: 'Boshqa foydalanuvchi sifatida koʻrish tugadi.',
       blocked: 'Boshqa foydalanuvchi sifatida koʻrilayotganda bu amal mumkin emas.'
+    },
+    account: {
+      phone_taken: 'Bu raqam bilan hisob allaqachon bor. Kirib koʻring.',
+      phone_invalid: 'Telefon raqamini toʻliq kiriting: 9 ta raqam.',
+      password_weak: 'Parol 8 belgidan kam boʻlmasin.',
+      invalid_credentials: 'Telefon raqami yoki parol notoʻgʻri.'
     },
     auth: {
       invalid_credentials: 'Login yoki parol notoʻgʻri.',

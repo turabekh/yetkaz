@@ -13,16 +13,39 @@ export interface ApiErrorBody {
 
 export const roles = ['owner', 'admin', 'operator', 'picker', 'courier', 'cashier'] as const
 export type Role = (typeof roles)[number]
+export const customerRole = 'customer'
+export type SessionRole = Role | typeof customerRole
 
 export interface Impersonator {
   id: string
-  username: string
+  username: string | null
+}
+
+export type CustomerLocale = 'uz' | 'ru'
+
+export interface CustomerRegisterInput {
+  phone: string
+  password: string
+  full_name: string
+  locale: CustomerLocale
+}
+
+export interface CustomerLoginInput {
+  phone: string
+  password: string
+}
+
+export interface ProfileUpdateInput {
+  full_name?: string
+  locale?: CustomerLocale
 }
 
 export interface Me {
   id: string
   store_id: string
-  username: string
+  username: string | null
+  phone?: string | null
+  full_name?: string | null
   roles: string[]
   locale: string
   impersonator?: Impersonator | null

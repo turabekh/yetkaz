@@ -32,16 +32,31 @@ class StoreRow(IdMixin, TimestampMixin, Base):
     slug: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
 
 
+USER_CUSTOMER_HAS_PHONE = "NOT ('customer' = ANY(roles)) OR phone IS NOT NULL"
+# AI-CONTEXT: mirrors STAFF_ROLES; a new staff role needs a migration updating this check.
+USER_STAFF_HAS_USERNAME = (
+    "NOT (roles && ARRAY['owner','admin','operator','picker','courier','cashier']"
+    "::varchar[]) OR username IS NOT NULL"
+)
+
+
 class UserRow(IdMixin, StoreScopedMixin, Base):
     __tablename__ = "users"
-    __table_args__ = (UniqueConstraint("store_id", "username"),)
+    __table_args__ = (
+        UniqueConstraint("store_id", "username"),
+        UniqueConstraint("store_id", "phone"),
+        CheckConstraint(USER_CUSTOMER_HAS_PHONE, name="customer_has_phone"),
+        CheckConstraint(USER_STAFF_HAS_USERNAME, name="staff_has_username"),
+    )
 
-    username: Mapped[str] = mapped_column(String(64), nullable=False)
+    username: Mapped[str | None] = mapped_column(String(64), nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     roles: Mapped[list[str]] = mapped_column(ARRAY(String(16)), nullable=False, default=list)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     locale: Mapped[str] = mapped_column(String(8), nullable=False, default="uz")
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
+    phone: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    full_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
 
 class RefreshTokenRow(IdMixin, StoreScopedMixin, Base):

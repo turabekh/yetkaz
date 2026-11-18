@@ -38,6 +38,8 @@ IMPERSONATION_CLEAR_STATE = "impersonation_clear"
 IMPERSONATION_EXEMPT_PATHS = frozenset(
     {
         "/api/auth/login",
+        "/api/auth/customer/login",
+        "/api/auth/customer/register",
         "/api/auth/logout",
         "/api/auth/refresh",
         "/api/admin/impersonate/stop",

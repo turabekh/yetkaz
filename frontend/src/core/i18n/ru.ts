@@ -218,6 +218,27 @@ const ru: Messages = {
     short: { uz: 'UZ', ru: 'RU', en: 'EN' },
     names: { uz: 'Узбекский', ru: 'Русский', en: 'Английский' }
   },
+  account: {
+    signIn: 'Войти',
+    signInTitle: 'Вход в аккаунт',
+    registerTitle: 'Регистрация',
+    register: 'Зарегистрироваться',
+    noAccount: 'Нет аккаунта?',
+    haveAccount: 'Уже есть аккаунт?',
+    fullName: 'Ваше имя',
+    phone: 'Номер телефона',
+    phoneHint: 'Например, 90 123 45 67',
+    password: 'Пароль',
+    passwordHint: 'Не меньше 8 символов',
+    showPassword: 'Показать пароль',
+    hidePassword: 'Скрыть пароль',
+    language: 'Язык',
+    profile: 'Профиль',
+    profileTitle: 'Мой аккаунт',
+    save: 'Сохранить',
+    saved: 'Сохранено.',
+    signOut: 'Выйти'
+  },
   auth: {
     title: 'Вход для сотрудников',
     username: 'Логин',
@@ -306,6 +327,12 @@ const ru: Messages = {
       not_active: 'Просмотр от имени другого уже завершён.',
       ended: 'Просмотр от имени другого завершён.',
       blocked: 'Это действие недоступно при просмотре от имени другого.'
+    },
+    account: {
+      phone_taken: 'Аккаунт с этим номером уже есть. Попробуйте войти.',
+      phone_invalid: 'Введите номер полностью: 9 цифр.',
+      password_weak: 'Пароль должен быть не короче 8 символов.',
+      invalid_credentials: 'Неверный номер телефона или пароль.'
     },
     auth: {
       invalid_credentials: 'Неверный логин или пароль.',

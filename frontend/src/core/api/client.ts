@@ -7,7 +7,10 @@ import type {
   DevHealth,
   DevSummary,
   Health,
+  CustomerLoginInput,
+  CustomerRegisterInput,
   LoginInput,
+  ProfileUpdateInput,
   Me,
   PublicFlags,
   Setting,
@@ -155,6 +158,15 @@ export function createApiClient(
     login: (input: LoginInput) => postJson<Me>('/auth/login', input, { retryOnExpiry: false }),
     logout: () => request<void>('/auth/logout', { method: 'POST' }, { retryOnExpiry: false }),
     me: () => request<Me>('/auth/me'),
+    registerCustomer: (input: CustomerRegisterInput) =>
+      postJson<Me>('/auth/customer/register', input, { retryOnExpiry: false }),
+    loginCustomer: (input: CustomerLoginInput) => postJson<Me>('/auth/customer/login', input, { retryOnExpiry: false }),
+    updateProfile: (input: ProfileUpdateInput) =>
+      request<Me>('/auth/me/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+        headers: { 'Content-Type': 'application/json' }
+      }),
     listAudit: (query: string) => request<AuditPage>(`/admin/audit?${query}`),
     auditFacets: () => request<AuditFacets>('/admin/audit/facets'),
     listSettings: () => request<SettingsList>('/admin/settings'),

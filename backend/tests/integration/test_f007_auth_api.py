@@ -178,7 +178,7 @@ async def test_logout_revokes_the_refresh_token_and_clears_cookies(client, store
 
 ROLE_MATRIX = [
     (role, path, allowed)
-    for role in Role
+    for role in sorted(STAFF_ROLES)
     for path, allowed in (
         ("/api/_probe/admin", role in ADMIN_ROLES),
         ("/api/_probe/picker", role is Role.PICKER),

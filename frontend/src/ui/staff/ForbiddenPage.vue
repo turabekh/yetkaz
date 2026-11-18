@@ -14,7 +14,7 @@ const { t } = useI18n()
 const route = useRoute()
 const session = useSessionStore()
 const from = computed(() => safeNext(route.query.from))
-const signedInAs = computed(() => (session.me ? t('auth.signedInAs', { username: session.me.username }) : ''))
+const signedInAs = computed(() => (session.me ? t('auth.signedInAs', { username: session.me.username ?? session.me.phone ?? '' }) : ''))
 </script>
 
 <template>

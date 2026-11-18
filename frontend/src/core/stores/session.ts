@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { api, ApiError, type ApiClient } from '../api/client'
-import type { Impersonator, LoginInput, Me } from '../api/types'
+import type { CustomerLoginInput, CustomerRegisterInput, Impersonator, LoginInput, Me, ProfileUpdateInput } from '../api/types'
+import { canonicalPhone } from '../domain/phone'
 import { homeFor } from '../auth/access'
 import { useQuickSellStore } from './quickSell'
 import { useSalesStore } from './sales'
@@ -25,6 +26,13 @@ function resetSessionScopedStores() {
   useSalesStore().$reset()
 }
 
+const sessionScopedMessages = {
+  profilePending: false,
+  profileError: null,
+  impersonationError: null,
+  impersonationNotice: null
+} as const
+
 function codeOf(error: unknown): string {
   return error instanceof ApiError ? error.code : 'unknown'
 }
@@ -38,7 +46,9 @@ export const useSessionStore = defineStore('session', {
     impersonationPending: false,
     impersonationError: null as string | null,
     impersonationNotice: null as string | null,
-    loadingMe: false
+    loadingMe: false,
+    profilePending: false,
+    profileError: null as string | null
   }),
   getters: {
     roles: (state): string[] | null => (state.status === 'signed_in' && state.me ? state.me.roles : null),
@@ -65,6 +75,7 @@ export const useSessionStore = defineStore('session', {
     async login(input: LoginInput, client: ApiClient = api): Promise<boolean> {
       this.pending = true
       this.errorCode = null
+      this.$patch(sessionScopedMessages)
       try {
         resetSessionScopedStores()
         this.me = await client.login({ username: input.username.trim(), password: input.password })
@@ -76,6 +87,52 @@ export const useSessionStore = defineStore('session', {
       } finally {
         this.pending = false
       }
+    },
+    async registerCustomer(input: CustomerRegisterInput, client: ApiClient = api): Promise<boolean> {
+      return this.customerAuth(() =>
+        client.registerCustomer({
+          phone: canonicalPhone(input.phone),
+          password: input.password,
+          full_name: input.full_name.trim(),
+          locale: input.locale
+        })
+      )
+    },
+    async loginCustomer(input: CustomerLoginInput, client: ApiClient = api): Promise<boolean> {
+      return this.customerAuth(() => client.loginCustomer({ phone: canonicalPhone(input.phone), password: input.password }))
+    },
+    async customerAuth(call: () => Promise<Me>): Promise<boolean> {
+      this.pending = true
+      this.errorCode = null
+      this.$patch(sessionScopedMessages)
+      try {
+        resetSessionScopedStores()
+        this.me = await call()
+        this.status = 'signed_in'
+        return true
+      } catch (error) {
+        this.errorCode = codeOf(error)
+        return false
+      } finally {
+        this.pending = false
+      }
+    },
+    async updateProfile(input: ProfileUpdateInput, client: ApiClient = api): Promise<boolean> {
+      if (this.profilePending) return false
+      this.profilePending = true
+      this.profileError = null
+      try {
+        this.me = await client.updateProfile(input)
+        return true
+      } catch (error) {
+        this.profileError = codeOf(error)
+        return false
+      } finally {
+        this.profilePending = false
+      }
+    },
+    clearError() {
+      this.errorCode = null
     },
     async startImpersonation(userId: string, client: ApiClient = api): Promise<string | null> {
       if (this.impersonationPending) return null
@@ -126,6 +183,7 @@ export const useSessionStore = defineStore('session', {
     sessionLost(): boolean {
       const wasSignedIn = this.status === 'signed_in'
       resetSessionScopedStores()
+      this.$patch(sessionScopedMessages)
       this.me = null
       this.status = 'signed_out'
       return wasSignedIn
@@ -134,6 +192,7 @@ export const useSessionStore = defineStore('session', {
       this.pending = true
       await client.logout().catch(() => undefined)
       resetSessionScopedStores()
+      this.$patch(sessionScopedMessages)
       this.me = null
       this.status = 'signed_out'
       this.errorCode = null

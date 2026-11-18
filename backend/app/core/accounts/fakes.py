@@ -9,7 +9,7 @@ from app.core.accounts.entities import (
     Store,
     User,
 )
-from app.core.accounts.errors import SessionExpired
+from app.core.accounts.errors import PhoneTaken, SessionExpired
 
 
 class PlainHasher:
@@ -61,7 +61,15 @@ class InMemoryUserRepo:
             None,
         )
 
+    async def get_by_phone(self, store_id: str, phone: str) -> User | None:
+        return next(
+            (u for u in self.rows.values() if u.store_id == store_id and u.phone == phone),
+            None,
+        )
+
     async def add(self, user: User) -> None:
+        if user.phone is not None and await self.get_by_phone(user.store_id, user.phone):
+            raise PhoneTaken()
         self.rows[user.id] = user
 
     async def active_owner_ids(self, store_id: str, lock: bool = False) -> list[str]:
@@ -73,7 +81,8 @@ class InMemoryUserRepo:
 
     async def list(self, store_id: str) -> list[User]:
         return sorted(
-            (u for u in self.rows.values() if u.store_id == store_id), key=lambda u: u.username
+            (u for u in self.rows.values() if u.store_id == store_id),
+            key=lambda u: u.username or "",
         )
 
     async def update(self, user: User) -> None:

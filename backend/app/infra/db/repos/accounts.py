@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.accounts.entities import RefreshToken, Role, Store, User
-from app.core.accounts.errors import UsernameTaken
+from app.core.accounts.errors import PhoneTaken, UsernameTaken
 from app.infra.db.models import RefreshTokenRow, StoreRow, UserRow
 
 
@@ -18,6 +18,8 @@ def user_from_row(row: UserRow) -> User:
         roles=tuple(Role(role) for role in row.roles),
         active=row.active,
         locale=row.locale,
+        phone=row.phone,
+        full_name=row.full_name,
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
@@ -61,6 +63,12 @@ class SqlUserRepo:
         )
         return user_from_row(row) if row else None
 
+    async def get_by_phone(self, store_id: str, phone: str) -> User | None:
+        row = await self.session.scalar(
+            select(UserRow).where(UserRow.store_id == store_id, UserRow.phone == phone)
+        )
+        return user_from_row(row) if row else None
+
     async def add(self, user: User) -> None:
         row = UserRow(
             id=user.id,
@@ -70,6 +78,8 @@ class SqlUserRepo:
             roles=[str(role) for role in user.roles],
             active=user.active,
             locale=user.locale,
+            phone=user.phone,
+            full_name=user.full_name,
         )
         if user.created_at is not None:
             row.created_at = user.created_at
@@ -81,6 +91,8 @@ class SqlUserRepo:
         except IntegrityError as exc:
             if "uq_users_store_id_username" in str(exc.orig):
                 raise UsernameTaken() from exc
+            if "uq_users_store_id_phone" in str(exc.orig):
+                raise PhoneTaken() from exc
             raise
 
     async def active_owner_ids(self, store_id: str, lock: bool = False) -> list[str]:
@@ -99,7 +111,9 @@ class SqlUserRepo:
 
     async def list(self, store_id: str) -> list[User]:
         rows = await self.session.scalars(
-            select(UserRow).where(UserRow.store_id == store_id).order_by(UserRow.username)
+            select(UserRow)
+            .where(UserRow.store_id == store_id)
+            .order_by(UserRow.username, UserRow.id)
         )
         return [user_from_row(row) for row in rows]
 
@@ -109,6 +123,7 @@ class SqlUserRepo:
             "roles": [str(role) for role in user.roles],
             "active": user.active,
             "locale": user.locale,
+            "full_name": user.full_name,
         }
         if user.updated_at is not None:
             values["updated_at"] = user.updated_at

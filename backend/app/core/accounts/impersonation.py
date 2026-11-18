@@ -20,11 +20,18 @@ from app.core.accounts.errors import (
     SessionExpired,
     StaffNotFound,
 )
+from app.core.accounts.phone import mask_phone
 from app.core.accounts.ports import ImpersonationTokens, UserRepo
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.errors import DomainError
 from app.core.settings.service import SettingsService
+
+
+def audit_subject(user: User) -> dict[str, str | None]:
+    if user.username is None and user.phone is not None:
+        return {"phone": mask_phone(user.phone)}
+    return {"username": user.username}
 
 
 @dataclass
@@ -57,7 +64,7 @@ class ImpersonationService:
             "impersonation.start",
             "user",
             target.id,
-            after={"username": target.username, "roles": target.roles},
+            after={**audit_subject(target), "roles": target.roles},
             store_id=actor.store_id,
             actor_id=actor.id,
         )
@@ -74,7 +81,7 @@ class ImpersonationService:
             "impersonation.stop",
             "user",
             target.id,
-            after={"username": target.username},
+            after=audit_subject(target),
             store_id=actor.store_id,
             actor_id=actor.id,
         )

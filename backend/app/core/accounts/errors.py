@@ -133,3 +133,27 @@ class ImpersonationEnded(Conflict):
 class ImpersonationBlocked(Forbidden):
     code = "impersonation.blocked"
     default_message = "This action is not allowed while viewing as another user."
+
+
+class PhoneInvalid(ValidationFailed):
+    code = "account.phone_invalid"
+    default_message = "Enter an Uzbek phone number: +998 and 9 digits."
+
+    def __init__(self) -> None:
+        super().__init__(fields={"phone": "invalid"})
+
+
+class PhoneTaken(Conflict):
+    code = "account.phone_taken"
+    default_message = "An account with this phone number already exists."
+
+    def __init__(self) -> None:
+        super().__init__(fields={"phone": "taken"})
+
+
+class PasswordWeak(ValidationFailed):
+    code = "account.password_weak"
+    default_message = "The password must have 8 to 128 characters."
+
+    def __init__(self) -> None:
+        super().__init__(fields={"password": "weak"})
