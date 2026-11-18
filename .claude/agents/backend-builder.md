@@ -22,6 +22,9 @@ You build the backend part of one feature for Yetkaz. You are given the feature 
 - Core first: entities, service, port. Then infra (models, repo, migration). Then the API router and schemas. Tests alongside each step.
 - Every acceptance line gets at least one test whose name says what it proves.
 - Money is integer so‘m. Quantities are `Decimal` with three places. Stock changes only through `InventoryService.post`.
+- For any stock rule, write the test first as a timeline (state, event during the operation, expected final on_hand), including events after a count or confirmation and the `allow_negative=false` case. Compute differences against the value at count time, and never refuse a stock-raising post.
+- Locking: use `pg_advisory_xact_lock`, never `FOR UPDATE` on `stores` (see LEARNINGS). "Nothing written after refusal" must be proven through the real `unit_of_work_factory`.
+- Return every field the plan lists for the UI (names, units, step/is_weighed, counts).
 - Register every new setting and flag in the registries with an English label and description.
 - Call `audit.record` from the service for anything a store owner would want to trace.
 - If correctness depends on commit (revocation, settings change, anything read back by a later request), add one test through the real `unit_of_work_factory`, not the flush-only fake in the app fixture.

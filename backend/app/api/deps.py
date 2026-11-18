@@ -23,6 +23,7 @@ from app.core.catalog.products import ProductService
 from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
 from app.core.inventory.adjustments import StockAdjustmentService
+from app.core.inventory.overview import StockOverviewService
 from app.core.inventory.receiving import ReceivingService
 from app.core.inventory.stocktake import StocktakeService
 from app.core.settings.service import SettingsService
@@ -247,3 +248,12 @@ def get_stocktake_service(
 
 
 Stocktakes = Annotated[StocktakeService, Depends(get_stocktake_service)]
+
+
+def get_stock_overview_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> StockOverviewService:
+    return request.app.state.stock_overview_service(session, context)
+
+
+StockOverview = Annotated[StockOverviewService, Depends(get_stock_overview_service)]

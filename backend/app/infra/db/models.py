@@ -9,6 +9,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     Numeric,
@@ -258,6 +259,8 @@ class StockMovementRow(IdMixin, Base):
             "created_at",
         ),
         Index("ix_stock_movements_ref_type_ref_id", "ref_type", "ref_id"),
+        Index("ix_stock_movements_store_id_product_id_seq", "store_id", "product_id", "seq"),
+        UniqueConstraint("seq", name="uq_stock_movements_seq"),
     )
 
     store_id: Mapped[str] = mapped_column(
@@ -278,6 +281,7 @@ class StockMovementRow(IdMixin, Base):
     user_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True, index=True
     )
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True), nullable=False)
     note: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

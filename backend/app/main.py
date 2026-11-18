@@ -54,6 +54,7 @@ from app.infra.inventory import (
     inventory_service_factory,
     receiving_service_factory,
     stock_adjustment_service_factory,
+    stock_overview_service_factory,
     stocktake_service_factory,
 )
 from app.infra.kit.files import RepoKitFiles
@@ -119,6 +120,7 @@ def create_app(
     application.state.receiving_service = receiving_service_factory(clock)
     application.state.stock_adjustment_service = stock_adjustment_service_factory(clock)
     application.state.stocktake_service = stocktake_service_factory(clock)
+    application.state.stock_overview_service = stock_overview_service_factory(clock)
     application.state.product_import_service = product_import_service_factory(clock)
     file_storage = build_file_storage(settings.file_storage, settings.files_dir)
     images = PillowImageProcessor()

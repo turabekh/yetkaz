@@ -133,7 +133,7 @@ describe('formatAuditTime', () => {
 
 describe('admin nav', () => {
   it('shows entries for admin roles only', () => {
-    expect(visibleNav(['owner']).map((item) => item.to)).toEqual(['/admin', '/admin/products', '/admin/products/import', '/admin/scan', '/admin/suppliers', '/admin/receipts', '/admin/stock/adjust', '/admin/stocktakes', '/admin/categories', '/admin/staff', '/admin/audit', '/admin/settings', '/admin/flags', '/admin/dev/components'])
+    expect(visibleNav(['owner']).map((item) => item.to)).toEqual(['/admin', '/admin/products', '/admin/products/import', '/admin/scan', '/admin/suppliers', '/admin/stock', '/admin/receipts', '/admin/stock/adjust', '/admin/stocktakes', '/admin/categories', '/admin/staff', '/admin/audit', '/admin/settings', '/admin/flags', '/admin/dev/components'])
     expect(visibleNav(['picker'])).toEqual([])
     expect(visibleNav(null)).toEqual([])
   })

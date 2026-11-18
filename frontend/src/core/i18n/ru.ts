@@ -2,6 +2,49 @@ import type { Messages } from './index'
 
 const ru: Messages = {
   app: { name: 'Yetkaz' },
+  stockOverview: {
+    title: 'Склад',
+    writeOff: 'Списание',
+    stocktake: 'Провести пересчёт',
+    receive: 'Приём товара',
+    tiles: { products: 'Товары', low: 'Мало', out: 'Нет в наличии', value: 'Стоимость склада (последняя себестоимость)' },
+    withoutCost: 'Без себестоимости: {count}',
+    filters: { all: 'Все', low: 'Мало', out: 'Нет в наличии', negative: 'Минус' },
+    filterCount: '{label} · {count}',
+    search: 'Поиск',
+    searchPlaceholder: 'Название или штрихкод',
+    category: 'Категория',
+    allCategories: 'Все категории',
+    columns: { product: 'Товар', shelf: 'Полка', onHand: 'Остаток', reserved: 'Резерв', available: 'Доступно', threshold: 'Порог', value: 'Стоимость, сум', status: 'Статус' },
+    status: { in: 'Есть', low: 'Мало', out: 'Нет в наличии', negative: 'Минус: пересчитайте' },
+    qty: '{qty} {unit}',
+    none: '—',
+    footnote: 'Доступно = остаток − резерв (подтверждённые, ещё не собранные заказы). Нажмите на название товара, чтобы открыть историю движений.',
+    loading: 'Загружаем склад…',
+    empty: 'По этому фильтру товаров нет.',
+    loadError: 'Не удалось загрузить склад.',
+    retry: 'Повторить',
+    loadMore: 'Показать ещё',
+    loadMoreError: 'Следующая страница не загрузилась.',
+    history: 'История',
+    units: { piece: 'шт', kg: 'кг', l: 'л', pack: 'уп' }
+  },
+  productHistory: {
+    title: 'История движений',
+    back: 'Назад на склад',
+    onHand: 'Остаток: {qty}',
+    balance: 'Остаток',
+    types: { receipt: 'Приход', sale_online: 'Онлайн-продажа', sale_instore: 'Продажа в магазине', writeoff: 'Списание', return: 'Возврат', adjust: 'Корректировка', other: 'Другое' },
+    documents: { receipt: 'Приход №{number}', receipt_reversal: 'Отмена прихода №{number}', writeoff: 'Списание', adjustment: 'Корректировка', stocktake: 'Пересчёт №{number}', product_import: 'Импорт CSV', other: 'Документ: {ref}' },
+    documentsUnnumbered: { receipt: 'Приход', receipt_reversal: 'Отмена прихода', stocktake: 'Пересчёт' },
+    system: 'Система',
+    loading: 'Загружаем историю…',
+    empty: 'По этому товару ещё нет движений.',
+    loadError: 'Не удалось загрузить историю.',
+    retry: 'Повторить',
+    loadMore: 'Показать ещё',
+    loadMoreError: 'Следующая страница не загрузилась.'
+  },
   stocktakesAdmin: {
     title: 'Инвентаризация',
     intro: 'Пересчитайте полки и исправьте остатки за один шаг.',
@@ -495,7 +538,7 @@ const ru: Messages = {
     empty: 'Сотрудников пока нет. Добавьте первого.',
     retry: 'Повторить'
   },
-  adminNav: { stocktakes: 'Инвентаризация', stockAdjust: 'Списание / корректировка', suppliers: 'Поставщики', receipts: 'Приходы', label: 'Меню администратора', productImport: 'Импорт CSV', scan: 'Сканер', categories: 'Категории', products: 'Товары', home: 'Главная', audit: 'Журнал аудита', settings: 'Настройки', components: 'Компоненты (dev)', flags: 'Флаги функций', staff: 'Сотрудники', dev: 'Разработка' },
+  adminNav: { stock: 'Склад', stocktakes: 'Инвентаризация', stockAdjust: 'Списание / корректировка', suppliers: 'Поставщики', receipts: 'Приходы', label: 'Меню администратора', productImport: 'Импорт CSV', scan: 'Сканер', categories: 'Категории', products: 'Товары', home: 'Главная', audit: 'Журнал аудита', settings: 'Настройки', components: 'Компоненты (dev)', flags: 'Флаги функций', staff: 'Сотрудники', dev: 'Разработка' },
   suppliersAdmin: {
     title: 'Поставщики',
     search: 'Поиск поставщиков',

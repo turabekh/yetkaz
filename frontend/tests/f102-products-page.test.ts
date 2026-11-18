@@ -77,7 +77,8 @@ function makeRouter() {
       { path: '/admin/products', name: 'admin-products', component: empty },
       { path: '/admin/products/new', name: 'admin-product-new', component: empty },
       { path: '/admin/products/:id', name: 'admin-product-edit', component: empty },
-      { path: '/admin/stock/adjust', name: 'admin-stock-adjust', component: empty }
+      { path: '/admin/stock/adjust', name: 'admin-stock-adjust', component: empty },
+      { path: '/admin/stock/:productId/history', name: 'admin-stock-history', component: empty }
     ]
   })
 }
@@ -246,6 +247,17 @@ describe('product form page', () => {
     stubApi()
     const { wrapper } = await mountPage(ProductFormPage, '/admin/products/new')
     expect(wrapper.find('[data-test="product-stock-adjust"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="product-stock-history"]').exists()).toBe(false)
+  })
+
+  it('opens the movement history of an existing product', async () => {
+    stubApi()
+    const { wrapper, router } = await mountPage(ProductFormPage, '/admin/products/p1')
+    const history = wrapper.find('[data-test="product-stock-history"]')
+    expect(history.text()).toContain('History')
+    await history.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/admin/stock/p1/history')
   })
 
   it('edits by sending only changed fields and shows learned aliases read-only', async () => {

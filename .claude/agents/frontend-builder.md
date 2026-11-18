@@ -29,6 +29,7 @@ You build the frontend part of one feature for Yetkaz. You are given the feature
 - Test the visible state after a FAILED request (store signed-out or rolled back, checkbox/toggle reset to the server value), not only success.
 - Copy, font sizes, tones and states come verbatim from DESIGN.md. Re-read the section for every component you touch; do not invent tone names or sizes.
 - No string building in templates or components (no `": "`, `" · "`, `"v" + x`). Punctuation and format live in i18n interpolation.
+- Scan input goes through one ordered queue that never drops scans while a request is in flight and pauses while any per-scan prompt (weight, quantity) is open. Test back-to-back scans.
 - Touch event order is pointerdown, pointerup, pointerleave, click. Test long-press and cancel with that sequence.
 - After a create that replaces the route, reset form state and the diff baseline from the server response; test that the next save sends only changed fields.
 - Never render a component that has its own `<form>` inside another form; use `@keydown.enter.prevent` and `type="button"`.

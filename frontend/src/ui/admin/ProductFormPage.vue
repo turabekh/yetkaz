@@ -163,6 +163,7 @@ onMounted(() => {
     <AdminPageHeader :title="title">
       <template #action>
         <AppButton variant="quiet" icon="o_arrow_back" :label="t('productsAdmin.back')" data-test="product-back" @click="router.push({ name: 'admin-products' })" />
+        <AppButton v-if="productId" variant="secondary" icon="o_history" :label="t('stockOverview.history')" data-test="product-stock-history" @click="router.push({ name: 'admin-stock-history', params: { productId } })" />
         <AppButton v-if="productId" variant="secondary" icon="o_remove_shopping_cart" :label="t('productsAdmin.writeOffAdjust')" data-test="product-stock-adjust" @click="router.push({ name: 'admin-stock-adjust', query: { product: productId } })" />
       </template>
     </AdminPageHeader>

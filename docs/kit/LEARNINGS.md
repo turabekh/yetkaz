@@ -31,6 +31,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - InventoryService.post writes no audit rows (A-89), so every document that posts movements (receipts, write-offs, quick sell, stocktake, picking) must write its own audit row; reservations are keyed by (ref_type, ref_id, product_id), so orders should reserve per order item or sum lines per product. (2026-11-18)
 - Any future CSV export must prefix cells starting with = + - @ with a quote to prevent CSV injection; imported names are stored as written. (2026-11-18)
 - Never SELECT ... FOR UPDATE the stores row (or any FK parent) to serialise work: every tenant insert takes FOR KEY SHARE on it, so it deadlocks with stock posts. Use pg_advisory_xact_lock per store/purpose or FOR NO KEY UPDATE. (2026-11-18)
+- make verify tests run on their own DB, so a new migration can be green while the dev DB is behind; run make migrate after adding one, or live checks on :9042 return 500. (2026-11-18)
 
 ## frontend
 

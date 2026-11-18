@@ -2,6 +2,49 @@ import type { Messages } from './index'
 
 const en: Messages = {
   app: { name: 'Yetkaz' },
+  stockOverview: {
+    title: 'Stock',
+    writeOff: 'Write-off',
+    stocktake: 'Stocktake',
+    receive: 'Receive stock',
+    tiles: { products: 'Products', low: 'Low', out: 'Out of stock', value: 'Stock value (last cost)' },
+    withoutCost: '{count} products have no cost',
+    filters: { all: 'All', low: 'Low', out: 'Out', negative: 'Negative' },
+    filterCount: '{label} · {count}',
+    search: 'Search',
+    searchPlaceholder: 'Name or barcode',
+    category: 'Category',
+    allCategories: 'All categories',
+    columns: { product: 'Product', shelf: 'Shelf', onHand: 'On hand', reserved: 'Reserved', available: 'Available', threshold: 'Threshold', value: 'Value, so‘m', status: 'Status' },
+    status: { in: 'In stock', low: 'Low', out: 'Out', negative: 'Negative: count it' },
+    qty: '{qty} {unit}',
+    none: '—',
+    footnote: 'Available = on hand − reserved (confirmed orders not yet picked). Tap a product name to open its movement history.',
+    loading: 'Loading stock…',
+    empty: 'No products match this filter.',
+    loadError: 'Could not load stock.',
+    retry: 'Try again',
+    loadMore: 'Show more',
+    loadMoreError: 'The next page did not load.',
+    history: 'History',
+    units: { piece: 'pcs', kg: 'kg', l: 'l', pack: 'pack' }
+  },
+  productHistory: {
+    title: 'Movement history',
+    back: 'Back to stock',
+    onHand: 'On hand: {qty}',
+    balance: 'Balance',
+    types: { receipt: 'Receipt', sale_online: 'Online sale', sale_instore: 'In-store sale', writeoff: 'Write-off', return: 'Return', adjust: 'Adjustment', other: 'Other' },
+    documents: { receipt: 'Receipt #{number}', receipt_reversal: 'Receipt reversal #{number}', writeoff: 'Write-off', adjustment: 'Adjustment', stocktake: 'Stocktake #{number}', product_import: 'CSV import', other: 'Document: {ref}' },
+    documentsUnnumbered: { receipt: 'Receipt', receipt_reversal: 'Receipt reversal', stocktake: 'Stocktake' },
+    system: 'System',
+    loading: 'Loading history…',
+    empty: 'No movements for this product yet.',
+    loadError: 'Could not load history.',
+    retry: 'Try again',
+    loadMore: 'Show more',
+    loadMoreError: 'The next page did not load.'
+  },
   stocktakesAdmin: {
     title: 'Stocktake',
     intro: 'Count the shelves and correct the stock in one step.',
@@ -495,7 +538,7 @@ const en: Messages = {
     empty: 'No staff yet. Add the first one.',
     retry: 'Try again'
   },
-  adminNav: { stocktakes: 'Stocktake', stockAdjust: 'Write off / adjust', suppliers: 'Suppliers', receipts: 'Receipts', label: 'Admin menu', productImport: 'Import CSV', scan: 'Scan', categories: 'Categories', products: 'Products', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags', staff: 'Staff', dev: 'Dev' },
+  adminNav: { stock: 'Stock', stocktakes: 'Stocktake', stockAdjust: 'Write off / adjust', suppliers: 'Suppliers', receipts: 'Receipts', label: 'Admin menu', productImport: 'Import CSV', scan: 'Scan', categories: 'Categories', products: 'Products', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags', staff: 'Staff', dev: 'Dev' },
   suppliersAdmin: {
     title: 'Suppliers',
     search: 'Search suppliers',

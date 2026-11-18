@@ -2,6 +2,7 @@
 
 Changes to agents, skills and kit docs, newest first. The kit-keeper adds a line for every change it makes.
 
+- 2026-11-18: backend-builder.md, frontend-builder.md, skills/next/SKILL.md: stock timeline tests, locking and real-UoW pointers, UI-needed response fields in plan, ordered scan queue. Evidence: F-107/F-108/F-109 missing contract fields (3x), F-106/F-109 stock blockers, F-107/F-109 scan bugs.
 - 2026-11-18: Kit created. 69 features, 6 agents, 11 skills, 4 hooks.
 - 2026-11-18: .claude/agents/frontend-builder.md: added 4 rules (page mount test for visible acceptance, DESIGN verbatim, no string building, touch event order). Evidence: reviewer caught same classes in F-003 and F-005.
 - 2026-11-18: .claude/agents/backend-builder.md, frontend-builder.md: real-UoW commit test, admin input edge validation, failed-request UI state test. Evidence: reviewer findings repeated in F-007/F-009, F-008/F-009, F-007/F-010.

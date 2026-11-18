@@ -551,7 +551,9 @@
         "Stock page with on hand, reserved, available, value; filters for low, out and negative; matches DESIGN",
         "Product history lists movements with type, document link, user and running balance"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T12:58:36Z",
+      "finished_at": "2026-11-18T13:31:34Z"
     },
     {
       "id": "F-111",
