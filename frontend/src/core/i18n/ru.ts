@@ -217,6 +217,7 @@ const ru: Messages = {
     cartSoon: 'Корзина скоро заработает.',
     availability: { in: 'Есть', low: 'Мало осталось', out: 'Нет в наличии' }
   },
+  cart: { title: 'Корзина', addNamed: 'Добавить {name}', qtyOf: '{name}, количество', mainButton: '{bar} · {total}', checkoutMain: 'Оформить · скоро', open: 'Открыть корзину', bar: 'Корзина · {n} поз.', add: 'В корзину', perUnit: '{price} / {unit}', units: { piece: 'шт.', kg: 'кг', l: 'л', pack: 'уп.' }, remove: 'Удалить', unavailable: 'Нет в наличии', unavailableNote: 'Товары, которых нет в наличии, не учитываются.', subtotal: 'Товары', empty: 'Корзина пуста.', goShopping: 'За покупками', checkout: 'Оформить', checkoutSoon: 'Оформление скоро появится.', loading: 'Загрузка', loadError: 'Не удалось загрузить корзину.', retry: 'Повторить' },
   staff: { title: 'Сотрудники' },
   stockAlerts: {
     title: 'Оповещения склада',
@@ -300,6 +301,7 @@ const ru: Messages = {
   telegram: { signingIn: 'Входим через Telegram…', signInFailed: 'Не удалось войти через Telegram. {reason}', usePhone: 'Войти по номеру телефона' },
   staffProfile: { title: 'Профиль', open: 'Профиль', telegram: 'Telegram', linked: 'Telegram привязан', notLinked: 'Telegram не привязан', link: 'Привязать Telegram', codeLabel: 'Ваш код', expiresIn: 'Код действует ещё {minutes}:{seconds}', expired: 'Срок кода истёк. Получите новый.', openBot: 'Открыть бота', instructions: 'Отправьте это сообщение боту магазина:', command: '/link {code}', checked: 'Я отправил', newCode: 'Новый код', unlink: 'Отвязать Telegram', unlinkConfirm: 'Отвязать Telegram от аккаунта? Уведомления перестанут приходить.', unlinkYes: 'Да, отвязать', cancel: 'Отмена', unlinked: 'Telegram отвязан.' },
   errors: {
+    cart: { customers_only: 'Корзина доступна только покупателям.', qty_step: 'Количество не совпадает с шагом товара.', qty_too_large: 'Слишком большое количество.', too_many_lines: 'В корзине слишком много товаров.', product_out_of_stock: 'Этот товар закончился.', product_unavailable: 'Этот товар не продаётся.', too_many_writes: 'Слишком часто. Повторите через минуту.' },
     catalog: { too_many_searches: 'Слишком много запросов. Попробуйте через минуту.', search_query_too_long: 'Запрос слишком длинный. Напишите короче.' },
     telegram: { init_data_invalid: 'Telegram не подтвердил вашу личность. Откройте приложение из бота ещё раз.', not_configured: 'Вход через Telegram сейчас недоступен.', account_taken: 'Этот аккаунт Telegram уже используется. Попробуйте ещё раз.', link_invalid: 'Код недействителен.', link_expired: 'Срок действия кода истёк.' },
     report: { range_invalid: 'Проверьте даты: начало не позже конца, период не больше 366 дней.', cursor_invalid: 'Список изменился. Загрузите отчёт заново.' },

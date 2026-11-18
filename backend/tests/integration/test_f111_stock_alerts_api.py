@@ -12,6 +12,7 @@ from app.core.jobs.entities import JobContext
 from app.core.jobs.registry import DAILY_ALERTS
 from app.core.jobs.service import JobsService, Worker
 from app.core.messaging.fakes import FakeMessenger
+from app.core.orders.cart_jobs import PRUNE_SCHEDULED_KEY
 from app.core.settings.fakes import FakeEnvironment
 from app.infra.accounts import settings_service_factory
 from app.infra.db.engine import build_session_factory, unit_of_work_factory
@@ -226,7 +227,9 @@ async def test_two_worker_starts_through_real_wiring_leave_one_scheduled_job(
     for name in ("a", "b"):
         await wired_worker(db_engine, committed_store, clock, name).run_once()
     rows = await committed_jobs(db_engine, committed_store)
-    assert [(r.status, r.dedupe_key) for r in rows] == [("queued", SCHEDULED_KEY)]
+    assert sorted((r.status, r.dedupe_key) for r in rows) == sorted(
+        [("queued", SCHEDULED_KEY), ("queued", PRUNE_SCHEDULED_KEY)]
+    )
 
 
 async def test_failing_scheduled_run_retries_and_next_run_stays_queued_after_commit(

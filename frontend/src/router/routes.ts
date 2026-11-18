@@ -10,6 +10,7 @@ export const routes: RouteRecordRaw[] = [
       { path: 'c/:id', name: 'customer-category', component: () => import('../ui/customer/catalog/CategoryPage.vue') },
       { path: 'p/:id', name: 'customer-product', component: () => import('../ui/customer/catalog/ProductPage.vue') },
       { path: 'search', name: 'customer-search', component: () => import('../ui/customer/catalog/SearchPage.vue') },
+      { path: 'cart', name: 'customer-cart', component: () => import('../ui/customer/cart/CartPage.vue') },
       { path: 'account/sign-in', name: 'customer-sign-in', component: () => import('../ui/customer/account/SignInPage.vue') },
       { path: 'account/register', name: 'customer-register', component: () => import('../ui/customer/account/RegisterPage.vue') },
       { path: 'account', name: 'customer-account', meta: { area: 'account' }, component: () => import('../ui/customer/account/AccountPage.vue') }

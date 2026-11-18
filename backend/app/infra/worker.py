@@ -5,7 +5,7 @@ from typing import Any
 
 from app.core.accounts.service import DEFAULT_STORE_SLUG
 from app.core.clock import Clock, SystemClock
-from app.core.jobs.registry import DAILY_ALERTS, HANDLERS, Handler
+from app.core.jobs.registry import DAILY_ALERTS, HANDLERS, PRUNE_GUEST_CARTS, Handler
 from app.core.jobs.service import Worker, secret_values
 from app.core.messaging.ports import Messenger
 from app.infra.accounts import settings_service_factory
@@ -14,6 +14,7 @@ from app.infra.db.repos.accounts import SqlStoreRepo
 from app.infra.db.repos.jobs import SqlHeartbeatRepo, SqlJobRepo
 from app.infra.environment import ProcessEnvironment
 from app.infra.messaging import build_messenger
+from app.infra.orders import cart_prune_handler, cart_prune_scheduler_factory
 from app.infra.stock_alerts import alert_handler, alert_scheduler_factory
 from app.version import app_version
 
@@ -28,14 +29,20 @@ def process_worker_id() -> str:
 
 
 def worker_handlers(clock: Clock, messenger: Messenger) -> dict[str, Handler]:
-    return {**HANDLERS, DAILY_ALERTS: alert_handler(clock, messenger)}
+    return {
+        **HANDLERS,
+        DAILY_ALERTS: alert_handler(clock, messenger),
+        PRUNE_GUEST_CARTS: cart_prune_handler(clock),
+    }
 
 
 def schedule_on_start(clock: Clock) -> Any:
     scheduler = alert_scheduler_factory(clock)
+    cart_scheduler = cart_prune_scheduler_factory(clock)
 
     async def on_start(session: Any, store_id: str) -> None:
         await scheduler(session).ensure_daily(store_id)
+        await cart_scheduler(session).ensure_daily(store_id)
 
     return on_start
 

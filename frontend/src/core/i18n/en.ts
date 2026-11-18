@@ -217,6 +217,7 @@ const en: Messages = {
     cartSoon: 'The cart is coming soon.',
     availability: { in: 'In stock', low: 'Running low', out: 'Out of stock' }
   },
+  cart: { title: 'Cart', addNamed: 'Add {name}', qtyOf: '{name} quantity', mainButton: '{bar} · {total}', checkoutMain: 'Checkout · coming soon', open: 'Open cart', bar: 'Cart · {n} item | Cart · {n} items', add: 'Add to cart', perUnit: '{price} / {unit}', units: { piece: 'pc', kg: 'kg', l: 'l', pack: 'pack' }, remove: 'Remove', unavailable: 'Out of stock', unavailableNote: 'Out-of-stock items are not counted.', subtotal: 'Items', empty: 'Your cart is empty.', goShopping: 'Start shopping', checkout: 'Checkout', checkoutSoon: 'Checkout is coming soon.', loading: 'Loading', loadError: 'Could not load the cart.', retry: 'Try again' },
   staff: { title: 'Staff' },
   stockAlerts: {
     title: 'Stock alerts',
@@ -300,6 +301,7 @@ const en: Messages = {
   telegram: { signingIn: 'Signing in with Telegram…', signInFailed: 'We could not sign you in with Telegram. {reason}', usePhone: 'Sign in with phone number' },
   staffProfile: { title: 'Profile', open: 'Profile', telegram: 'Telegram', linked: 'Telegram linked', notLinked: 'Telegram not linked', link: 'Link Telegram', codeLabel: 'Your code', expiresIn: 'The code works for {minutes}:{seconds}', expired: 'The code has expired. Get a new one.', openBot: 'Open the bot', instructions: 'Send this message to the store bot:', command: '/link {code}', checked: 'I have sent it', newCode: 'New code', unlink: 'Unlink Telegram', unlinkConfirm: 'Unlink Telegram from your account? Notifications will stop.', unlinkYes: 'Yes, unlink', cancel: 'Cancel', unlinked: 'Telegram was unlinked.' },
   errors: {
+    cart: { customers_only: 'The cart is for customers only.', qty_step: 'The quantity does not match the product step.', qty_too_large: 'The quantity is too large.', too_many_lines: 'Your cart has too many products.', product_out_of_stock: 'This product is out of stock.', product_unavailable: 'This product is not for sale.', too_many_writes: 'Too fast. Try again in a minute.' },
     catalog: { too_many_searches: 'Too many searches. Try again in a minute.', search_query_too_long: 'The search is too long. Make it shorter.' },
     telegram: { init_data_invalid: 'Telegram did not confirm who you are. Open the app from the bot again.', not_configured: 'Telegram sign-in is not available right now.', account_taken: 'This Telegram account is already in use. Try again.', link_invalid: 'This code is not valid.', link_expired: 'This code has expired.' },
     report: { range_invalid: 'Check the dates: the start must not be after the end, and the period must be at most 366 days.', cursor_invalid: 'The list changed. Load the report again.' },

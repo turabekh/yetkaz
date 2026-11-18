@@ -7,6 +7,7 @@ from app.core.jobs.errors import JobHandlerNotWired
 Handler = Callable[[dict[str, Any], JobContext], Awaitable[None]]
 
 DAILY_ALERTS = "inventory.daily_alerts"
+PRUNE_GUEST_CARTS = "cart.prune_guest_carts"
 
 
 async def noop(payload: dict[str, Any], context: JobContext) -> None:
@@ -17,4 +18,8 @@ async def unwired(payload: dict[str, Any], context: JobContext) -> None:
     raise JobHandlerNotWired(fields={"kind": "not_wired"})
 
 
-HANDLERS: dict[str, Handler] = {"system.noop": noop, DAILY_ALERTS: unwired}
+HANDLERS: dict[str, Handler] = {
+    "system.noop": noop,
+    DAILY_ALERTS: unwired,
+    PRUNE_GUEST_CARTS: unwired,
+}

@@ -13,9 +13,10 @@ const props = withDefaults(
     loading?: boolean
     disabled?: boolean
     block?: boolean
+    iconOnly?: boolean
     type?: 'button' | 'submit'
   }>(),
-  { variant: 'primary', size: 'md', icon: undefined, loading: false, disabled: false, block: false, type: 'button' }
+  { variant: 'primary', size: 'md', icon: undefined, loading: false, disabled: false, block: false, iconOnly: false, type: 'button' }
 )
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
@@ -31,14 +32,15 @@ function onClick(event: MouseEvent) {
   <button
     :type="type"
     class="app-button"
-    :class="[`app-button--${variant}`, `app-button--${size}`, { 'app-button--block': block, 'app-button--loading': loading }]"
+    :class="[`app-button--${variant}`, `app-button--${size}`, { 'app-button--block': block, 'app-button--icon': iconOnly, 'app-button--loading': loading }]"
     :disabled="disabled"
+    :aria-label="iconOnly ? label : undefined"
     :aria-busy="loading ? 'true' : undefined"
     @click="onClick"
   >
     <span class="app-button__content" :aria-hidden="loading ? 'true' : undefined">
       <q-icon v-if="icon" :name="icon" size="20px" />
-      <span>{{ label }}</span>
+      <span v-if="!iconOnly">{{ label }}</span>
     </span>
     <span v-if="loading" class="app-button__spinner" role="progressbar" :aria-label="t('base.loading')">
       <q-spinner size="20px" />
@@ -77,4 +79,6 @@ function onClick(event: MouseEvent) {
 .app-button--danger { background: var(--danger); color: var(--ink-inverse); }
 .app-button:disabled { background: var(--surface-2); color: var(--ink-2); border-color: var(--line); cursor: not-allowed; }
 .app-button--loading { cursor: progress; }
+.app-button--icon { min-width: 0; min-height: 0; width: calc(var(--space-10) + var(--space-1)); height: calc(var(--space-10) + var(--space-1)); padding: 0; border-radius: var(--radius-sm); }
+.app-button--icon.app-button--secondary { background: var(--primary-tint); border-color: transparent; }
 </style>

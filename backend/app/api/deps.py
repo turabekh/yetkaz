@@ -29,6 +29,7 @@ from app.core.inventory.adjustments import StockAdjustmentService
 from app.core.inventory.overview import StockOverviewService
 from app.core.inventory.receiving import ReceivingService
 from app.core.inventory.stocktake import StocktakeService
+from app.core.orders.cart import CartService
 from app.core.reports.service import ReportService
 from app.core.sales.quick_sell import SaleService
 from app.core.settings.service import SettingsService
@@ -304,3 +305,10 @@ def get_customer_search(request: Request, session: DbSession, context: AuditCtx)
 
 
 Search = Annotated[CustomerSearch, Depends(get_customer_search)]
+
+
+def get_cart_service(request: Request, session: DbSession, context: AuditCtx) -> CartService:
+    return request.app.state.cart_service(session, context)
+
+
+Cart = Annotated[CartService, Depends(get_cart_service)]

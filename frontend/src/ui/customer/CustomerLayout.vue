@@ -9,6 +9,9 @@ import { useSessionStore } from '../../core/stores/session'
 import { accountPath, customerSignInPath, isCustomer } from '../../core/auth/access'
 import { translateErrorCode } from '../../core/i18n/errors'
 import * as telegram from '../../core/telegram'
+import CartBar from './cart/CartBar.vue'
+import { useCartStore } from '../../core/stores/cart'
+import { cartOwner } from '../../core/domain/cart'
 
 useSurfaceLocale('customer')
 const { t } = useI18n()
@@ -25,6 +28,13 @@ const telegramErrorText = computed(() =>
 )
 const showBack = computed(() => !inTelegram && route.name !== 'customer-home')
 const cleanups: (() => void)[] = []
+const cart = useCartStore()
+
+watch(
+  () => cartOwner(session.status, session.me?.id ?? null, session.roles),
+  (owner) => void cart.syncOwner(owner),
+  { immediate: true }
+)
 
 function hasPreviousPage(): boolean {
   const state: unknown = window.history.state
@@ -118,6 +128,7 @@ onUnmounted(() => {
         <router-link data-test="telegram-phone-link" class="customer-telegram-note__link" :to="customerSignInPath">{{ t('telegram.usePhone') }}</router-link>
       </div>
       <router-view />
+      <CartBar />
     </q-page-container>
   </q-layout>
 </template>

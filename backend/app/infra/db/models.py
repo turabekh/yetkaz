@@ -692,3 +692,33 @@ class TelegramLinkCodeRow(IdMixin, StoreScopedMixin, Base):
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CartRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "carts"
+    __table_args__ = (
+        UniqueConstraint("store_id", "user_id"),
+        CheckConstraint("(user_id IS NULL) <> (guest_token_hash IS NULL)", name="one_owner"),
+    )
+
+    user_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    guest_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+
+
+class CartItemRow(StoreScopedMixin, Base):
+    __tablename__ = "cart_items"
+    __table_args__ = (CheckConstraint("qty > 0", name="qty_positive"),)
+
+    cart_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("carts.id", ondelete="CASCADE"), primary_key=True
+    )
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        primary_key=True,
+        index=True,
+    )
+    qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { formatQty, isAtMax, isAtMin, stepDown, stepUp, type StepRange } from '../../core/domain/quantity'
 
 const props = withDefaults(
-  defineProps<{ modelValue: number; unitLabel: string; step?: number; min?: number | undefined; max?: number | undefined; disabled?: boolean }>(),
-  { step: 1, min: undefined, max: undefined, disabled: false }
+  defineProps<{ modelValue: number; unitLabel: string; step?: number; min?: number | undefined; max?: number | undefined; disabled?: boolean; groupLabel?: string | undefined; compact?: boolean }>(),
+  { step: 1, min: undefined, max: undefined, disabled: false, groupLabel: undefined, compact: false }
 )
 const emit = defineEmits<{ 'update:modelValue': [value: number]; remove: [] }>()
 const { t } = useI18n()
@@ -96,7 +96,7 @@ onBeforeUnmount(stopRepeat)
 </script>
 
 <template>
-  <div class="qty-stepper" role="group" :aria-label="t('base.qty.value')">
+  <div class="qty-stepper" :class="{ 'qty-stepper--compact': compact }" role="group" :aria-label="groupLabel ?? t('base.qty.value')">
     <button
       type="button"
       class="qty-stepper__btn"
@@ -167,4 +167,7 @@ onBeforeUnmount(stopRepeat)
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
+.qty-stepper--compact { display: flex; width: 100%; box-sizing: border-box; gap: 0; padding: 2px; }
+.qty-stepper--compact .qty-stepper__btn { flex: 0 0 auto; width: var(--space-10); height: calc(var(--space-10) + var(--space-1)); }
+.qty-stepper--compact .qty-stepper__value { flex: 1 1 auto; min-width: 0; font-size: var(--text-md); white-space: nowrap; }
 </style>

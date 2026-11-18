@@ -220,15 +220,14 @@ describe('category page', () => {
 })
 
 describe('product page', () => {
-  it('shows a swipeable carousel, name, price per kg, availability word and a disabled add button', async () => {
+  it('shows a swipeable carousel, name, price per kg, availability word and no cart placeholder', async () => {
     stubFetch(catalogRoutes)
     const { wrapper } = await mountAt('/p/p1')
     expect(wrapper.find('[data-test="photo-carousel"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="product-name"]').text()).toBe('Kartoshka')
     expect(wrapper.get('[data-test="product-price"]').text()).toBe('12 000 soʻm / kg')
     expect(wrapper.get('[data-test="product-availability"]').text()).toBe('Bor')
-    expect(wrapper.get('[data-test="add-to-cart"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-test="cart-soon"]').text()).toBe('Savat tez orada ishlaydi.')
+    expect(wrapper.find('[data-test="cart-soon"]').exists()).toBe(false)
   })
 
   it('prices a piece without a unit and shows out of stock in Russian without numbers', async () => {

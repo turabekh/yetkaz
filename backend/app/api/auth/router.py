@@ -13,11 +13,13 @@ from app.api.auth.schemas import (
     TelegramPublicOut,
     TelegramWebAppIn,
 )
+from app.api.cart.router import merge_guest_cart
 from app.api.deps import (
     ACCESS_COOKIE,
     IMPERSONATION_COOKIE,
     REFRESH_COOKIE,
     Auth,
+    Cart,
     CurrentClaims,
     NotImpersonating,
     TelegramLink,
@@ -118,7 +120,7 @@ async def me(claims: CurrentClaims, auth: Auth) -> MeOut:
 
 @router.post("/customer/register", response_model=MeOut, status_code=status.HTTP_201_CREATED)
 async def register_customer(
-    body: CustomerRegisterIn, request: Request, response: Response, auth: Auth
+    body: CustomerRegisterIn, request: Request, response: Response, auth: Auth, cart: Cart
 ) -> MeOut:
     ip = request.client.host if request.client else None
     session = await auth.register_customer(
@@ -126,17 +128,19 @@ async def register_customer(
     )
     clear_impersonation(request)
     set_session_cookies(request, response, session)
+    await merge_guest_cart(request, response, cart, session.user.id)
     return me_out(session.user)
 
 
 @router.post("/customer/login", response_model=MeOut)
 async def login_customer(
-    body: CustomerLoginIn, request: Request, response: Response, auth: Auth
+    body: CustomerLoginIn, request: Request, response: Response, auth: Auth, cart: Cart
 ) -> MeOut:
     ip = request.client.host if request.client else None
     session = await auth.login_customer(body.phone, body.password, ip)
     clear_impersonation(request)
     set_session_cookies(request, response, session)
+    await merge_guest_cart(request, response, cart, session.user.id)
     return me_out(session.user)
 
 
@@ -148,12 +152,13 @@ async def update_profile(body: ProfileIn, claims: CurrentClaims, auth: Auth) -> 
 
 @router.post("/telegram-webapp", response_model=MeOut)
 async def signin_telegram(
-    body: TelegramWebAppIn, request: Request, response: Response, auth: Auth
+    body: TelegramWebAppIn, request: Request, response: Response, auth: Auth, cart: Cart
 ) -> MeOut:
     ip = request.client.host if request.client else None
     session = await auth.signin_telegram(body.init_data, ip)
     clear_impersonation(request)
     set_session_cookies(request, response, session)
+    await merge_guest_cart(request, response, cart, session.user.id)
     return me_out(session.user)
 
 

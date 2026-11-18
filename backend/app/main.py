@@ -21,6 +21,7 @@ from app.api.admin.stock_alerts import stock_alerts_router
 from app.api.admin.stocktakes import stocktakes_router
 from app.api.auth.router import public_router as public_telegram_router
 from app.api.auth.router import router as auth_router
+from app.api.cart.router import router as cart_router
 from app.api.catalog.router import router as catalog_router
 from app.api.errors import install_error_handlers
 from app.api.files import router as files_router
@@ -69,6 +70,7 @@ from app.infra.inventory import (
 from app.infra.kit.files import RepoKitFiles
 from app.infra.log_redaction import install_token_redaction
 from app.infra.messaging import build_messenger, close_messenger, raw_bot_token, token_state
+from app.infra.orders import cart_service_factory
 from app.infra.reports import report_service_factory
 from app.infra.sales import sale_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
@@ -137,6 +139,7 @@ def create_app(
     application.state.product_service = product_service_factory(clock)
     application.state.storefront_service = storefront_service_factory(clock)
     application.state.customer_search = customer_search_factory(clock, InMemoryLoginThrottle())
+    application.state.cart_service = cart_service_factory(clock, InMemoryLoginThrottle())
     application.state.inventory_service = inventory_service_factory(clock)
     application.state.receiving_service = receiving_service_factory(clock)
     application.state.stock_adjustment_service = stock_adjustment_service_factory(clock)
@@ -199,6 +202,7 @@ def create_app(
     application.include_router(stocktakes_router)
     application.include_router(reports_router)
     application.include_router(catalog_router)
+    application.include_router(cart_router)
     application.include_router(staff_barcodes_router)
     application.include_router(staff_products_router)
     application.include_router(staff_sales_router)

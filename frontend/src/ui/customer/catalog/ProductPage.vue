@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import AppButton from '../../base/AppButton.vue'
+import CartControl from '../cart/CartControl.vue'
 import ProductPhoto from '../../base/ProductPhoto.vue'
 import ProductPrice from '../../base/ProductPrice.vue'
 import StatusPill from '../../base/StatusPill.vue'
@@ -71,9 +71,8 @@ watch(id, (next) => {
           <ProductPrice :price="product.price" :unit="product.unit" size="xl" />
           <StatusPill :tone="pill.tone" :icon="pill.icon" :label="t(pill.labelKey)" data-test="product-availability" />
         </div>
-        <div class="product__bar">
-          <p class="product__hint" data-test="cart-soon">{{ t('catalog.cartSoon') }}</p>
-          <AppButton size="lg" block disabled icon="o_add_shopping_cart" :label="t('catalog.addToCart')" data-test="add-to-cart" />
+        <div class="product__bar" data-test="product-cart-bar">
+          <CartControl :product="product" size="lg" />
         </div>
       </template>
     </CatalogStatus>
@@ -86,10 +85,9 @@ watch(id, (next) => {
 .product__slide { padding: 0; }
 .product__name { margin: 0; font-size: var(--text-2xl); font-weight: 800; line-height: 32px; }
 .product__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
-.product__bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4) calc(var(--space-3) + max(var(--tg-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))); background: var(--surface); border-top: 1px solid var(--line); box-shadow: var(--shadow-2); }
+.product__bar { display: flex; flex-direction: column; gap: var(--space-1); }
 .product__nav { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
 .product__nav-button { display: inline-flex; align-items: center; justify-content: center; width: var(--touch); height: var(--touch); padding: 0; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); cursor: pointer; }
 .product__nav-button:focus-visible { outline: 2px solid var(--primary); }
 .product__nav-count { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
-.product__hint { margin: 0; font-size: var(--text-sm); color: var(--ink-2); text-align: center; }
 </style>

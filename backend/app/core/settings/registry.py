@@ -15,6 +15,36 @@ def env_value(key: str, group: str, env_var: str, label: str, description: str) 
 
 ENTRIES = (
     SettingDef(
+        "cart.max_line_qty",
+        T.DECIMAL,
+        "orders",
+        "Largest quantity per cart line",
+        "The most a customer can put in the cart for one product, in the product's unit.",
+        default=Decimal("100"),
+        min=Decimal("0.001"),
+        max=Decimal("999999.999"),
+    ),
+    SettingDef(
+        "cart.max_lines",
+        T.INT,
+        "orders",
+        "Most products in one cart",
+        "How many different products one cart can hold.",
+        default=60,
+        min=1,
+        max=1000,
+    ),
+    SettingDef(
+        "cart.guest_writes_per_minute",
+        T.INT,
+        "orders",
+        "Guest cart changes per minute per IP",
+        "Cart changes allowed from one IP address per minute for visitors who are not signed in.",
+        default=120,
+        min=1,
+        max=10000,
+    ),
+    SettingDef(
         "store.name",
         T.STR,
         "store",

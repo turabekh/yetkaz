@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppButton from '../../base/AppButton.vue'
 import ProductCard from '../../base/ProductCard.vue'
+import CartControl from '../cart/CartControl.vue'
 import CatalogStatus from './CatalogStatus.vue'
 import Breadcrumbs from './Breadcrumbs.vue'
 import { useCatalogStore } from '../../../core/stores/catalog'
@@ -56,7 +57,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <CatalogStatus state="ready" :empty="catalog.products.length === 0" :empty-text="t('catalog.noProducts')">
           <ul class="category__grid" data-test="product-grid">
             <li v-for="product in catalog.products" :key="product.id">
-              <ProductCard :product="product" :to="`/p/${product.id}`" />
+              <ProductCard :product="product" :to="`/p/${product.id}`"><template #action><CartControl :product="product" compact /></template></ProductCard>
             </li>
           </ul>
         </CatalogStatus>

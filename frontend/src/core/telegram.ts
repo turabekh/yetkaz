@@ -21,6 +21,16 @@ interface BackButtonApi {
   offClick: (handler: Handler) => void
 }
 
+interface MainButtonApi {
+  setText: (text: string) => void
+  show: () => void
+  hide: () => void
+  enable: () => void
+  disable: () => void
+  onClick: (handler: Handler) => void
+  offClick: (handler: Handler) => void
+}
+
 interface WebAppApi {
   initData?: string
   colorScheme?: string
@@ -30,6 +40,7 @@ interface WebAppApi {
   ready?: () => void
   expand?: () => void
   BackButton?: BackButtonApi
+  MainButton?: MainButtonApi
   onEvent?: (event: string, handler: Handler) => void
   offEvent?: (event: string, handler: Handler) => void
 }
@@ -201,4 +212,42 @@ export function loadTelegramScript(doc: Document, location: LaunchContext, timeo
     script.onerror = () => finish(false)
     doc.head.appendChild(script)
   })
+}
+
+export interface MainButtonState {
+  text: string
+  enabled: boolean
+}
+
+export function hasMainButton(): boolean {
+  return launched()?.MainButton !== undefined
+}
+
+export interface MainButtonLease {
+  release: () => void
+  owns: () => boolean
+}
+
+let mainButtonHolder: { handler: Handler } | null = null
+
+export function showMainButton(state: MainButtonState, handler: Handler): MainButtonLease {
+  const button = launched()?.MainButton
+  if (!button) return { release: () => undefined, owns: () => false }
+  if (mainButtonHolder) button.offClick(mainButtonHolder.handler)
+  const holder = { handler }
+  mainButtonHolder = holder
+  button.setText(state.text)
+  if (state.enabled) button.enable()
+  else button.disable()
+  button.onClick(handler)
+  button.show()
+  return {
+    owns: () => mainButtonHolder === holder,
+    release: () => {
+      if (mainButtonHolder !== holder) return
+      mainButtonHolder = null
+      button.offClick(handler)
+      button.hide()
+    }
+  }
 }

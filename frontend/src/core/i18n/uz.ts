@@ -215,6 +215,7 @@ export default {
     cartSoon: 'Savat tez orada ishlaydi.',
     availability: { in: 'Bor', low: 'Kam qoldi', out: 'Tugagan' }
   },
+  cart: { title: 'Savat', addNamed: '{name} qoʻshish', qtyOf: '{name} miqdori', mainButton: '{bar} · {total}', checkoutMain: 'Rasmiylashtirish · tez orada', open: 'Savatni ochish', bar: 'Savat · {n} ta', add: 'Savatga qoʻshish', perUnit: '{price} / {unit}', units: { piece: 'dona', kg: 'kg', l: 'l', pack: 'qadoq' }, remove: 'Olib tashlash', unavailable: 'Tugagan', unavailableNote: 'Tugagan mahsulotlar hisobga kirmaydi.', subtotal: 'Mahsulotlar', empty: 'Savat boʻsh.', goShopping: 'Xarid qilish', checkout: 'Rasmiylashtirish', checkoutSoon: 'Rasmiylashtirish tez orada.', loading: 'Yuklanmoqda', loadError: 'Savatni yuklab boʻlmadi.', retry: 'Qayta urinish' },
   staff: { title: 'Xodimlar' },
   stockAlerts: {
     title: 'Ombor ogohlantirishlari',
@@ -298,6 +299,7 @@ export default {
   telegram: { signingIn: 'Telegram orqali kirilmoqda…', signInFailed: 'Telegram orqali kirib boʻlmadi. {reason}', usePhone: 'Telefon raqami bilan kirish' },
   staffProfile: { title: 'Profil', open: 'Profil', telegram: 'Telegram', linked: 'Telegram ulangan', notLinked: 'Telegram ulanmagan', link: 'Telegramni ulash', codeLabel: 'Kodingiz', expiresIn: 'Kod yana {minutes}:{seconds} amal qiladi', expired: 'Kodning muddati tugadi. Yangisini oling.', openBot: 'Botni ochish', instructions: 'Doʻkon botiga shu xabarni yuboring:', command: '/link {code}', checked: 'Yubordim', newCode: 'Yangi kod', unlink: 'Telegramni uzish', unlinkConfirm: 'Telegram hisobingizdan uzilsinmi? Bildirishnomalar kelmay qoladi.', unlinkYes: 'Ha, uzish', cancel: 'Bekor qilish', unlinked: 'Telegram uzildi.' },
   errors: {
+    cart: { customers_only: 'Savat faqat xaridorlar uchun.', qty_step: 'Miqdor mahsulot qadamiga mos emas.', qty_too_large: 'Miqdor juda katta.', too_many_lines: 'Savatda juda koʻp mahsulot bor.', product_out_of_stock: 'Bu mahsulot tugagan.', product_unavailable: 'Bu mahsulot sotuvda yoʻq.', too_many_writes: 'Juda tez. Bir daqiqadan soʻng qayta urinib koʻring.' },
     catalog: { too_many_searches: 'Juda koʻp qidiruv. Bir daqiqadan soʻng qayta urinib koʻring.', search_query_too_long: 'Soʻrov juda uzun. Qisqaroq yozing.' },
     telegram: { init_data_invalid: 'Telegram shaxsingizni tasdiqlamadi. Ilovani botdan qayta oching.', not_configured: 'Telegram orqali kirish hozir ishlamayapti.', account_taken: 'Bu Telegram hisobi allaqachon band. Qayta urinib koʻring.', link_invalid: 'Bu kod yaroqsiz.', link_expired: 'Bu kodning muddati tugagan.' },
     report: { range_invalid: 'Sanalarni tekshiring: boshlanish oxiridan keyin boʻlmasin, davr 366 kundan oshmasin.', cursor_invalid: 'Roʻyxat oʻzgardi. Hisobotni qayta yuklang.' },

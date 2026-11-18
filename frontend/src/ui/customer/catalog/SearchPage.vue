@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../../base/AppButton.vue'
 import EmptyState from '../../base/EmptyState.vue'
 import ProductCard from '../../base/ProductCard.vue'
+import CartControl from '../cart/CartControl.vue'
 import { useCustomerSearchStore } from '../../../core/stores/customerSearch'
 import { errorKey } from '../../../core/i18n/errors'
 
@@ -131,7 +132,7 @@ onBeforeUnmount(() => {
       <h2 class="search__title">{{ t('catalog.searchResults') }}</h2>
       <ul class="search__grid" data-test="search-results" @click="search.rememberShown()">
         <li v-for="product in search.items" :key="product.id">
-          <ProductCard :product="product" :to="`/p/${product.id}`" />
+          <ProductCard :product="product" :to="`/p/${product.id}`"><template #action><CartControl :product="product" compact /></template></ProductCard>
         </li>
       </ul>
     </section>

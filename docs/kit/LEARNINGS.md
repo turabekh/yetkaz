@@ -44,6 +44,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - A one-way :checked binding is not reset by Vue when the request fails and the prop is unchanged; resync the input from props after a failed toggle and test input.element.checked. (2026-11-18)
 - A component with its own <form> rendered inside another form submits the outer form too (submit bubbles; .prevent does not stop it); scanner/search boxes inside forms use @keydown.enter.prevent and type=button. (2026-11-18)
 - Camera/media readers need a stopped flag checked after every await in start(); otherwise Stop or unmount during a pending getUserMedia leaves the camera on. (2026-11-18)
+- A global request queue needs a client-side timeout (AbortController) or one hung request blocks every later write; AbortSignal.timeout isn't driven by vitest fake timers, use AbortController + setTimeout. (2026-11-18)
 
 ## bot
 

@@ -741,7 +741,9 @@
         "Server-side cart per customer; steppers respect unit and step; prices are current until checkout",
         "Lines that became unavailable are flagged; a guest cart merges on sign-in"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T18:12:38Z",
+      "finished_at": "2026-11-18T19:09:23Z"
     },
     {
       "id": "F-207",
