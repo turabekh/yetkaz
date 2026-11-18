@@ -3,6 +3,9 @@ import type {
   AdminFlagList,
   AuditFacets,
   AuditPage,
+  DevAvailability,
+  DevHealth,
+  DevSummary,
   Health,
   LoginInput,
   Me,
@@ -132,6 +135,9 @@ export function createApiClient(
     setStaffActive: (id: string, active: boolean) =>
       postJson<StaffMember>(`/admin/staff/${encodeURIComponent(id)}/${active ? 'activate' : 'deactivate'}`, {}),
     startImpersonation: (id: string) => postJson<StaffMember>(`/admin/impersonate/${encodeURIComponent(id)}`, {}),
+    devAvailable: () => request<DevAvailability>('/admin/dev/available'),
+    devSummary: () => request<DevSummary>('/admin/dev/summary'),
+    devHealth: () => request<DevHealth>('/admin/dev/health'),
     stopImpersonation: () => request<void>('/admin/impersonate/stop', { method: 'POST' }),
     setOnSessionLost: (handler: (() => void) | undefined) => {
       onSessionLost = handler

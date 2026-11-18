@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
@@ -41,7 +41,11 @@ function optionCodes(wrapper: ReturnType<typeof mountLayout>): string[] {
 }
 
 describe('locale switch in layouts', () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => {
+    localStorage.clear()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ available: false }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+  })
+  afterEach(() => vi.unstubAllGlobals())
 
   it('customer layout starts in Uzbek and switching changes visible text and survives a fresh mount', async () => {
     const wrapper = mountLayout(CustomerLayout)

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
@@ -13,6 +13,13 @@ import { adminNav, visibleNav } from '../src/core/domain/adminNav'
 import { useSessionStore } from '../src/core/stores/session'
 
 const passthrough = { template: '<div><slot /></div>' }
+
+function availabilityFetch(available: boolean) {
+  return vi.fn(async () => new Response(JSON.stringify({ available }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+}
+
+beforeEach(() => vi.stubGlobal('fetch', availabilityFetch(false)))
+afterEach(() => vi.unstubAllGlobals())
 
 async function mountAt(path: string, roles: string[]) {
   const pinia = createPinia()
@@ -80,5 +87,16 @@ describe('admin layout', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/ui/admin/AdminLayout.vue'), 'utf8')
     expect(source).toMatch(/flex: 0 0 220px/)
     expect(source).toMatch(/@media \(max-width: 600px\) \{\s*\.admin-shell \{ flex-direction: column; \}/)
+  })
+})
+
+describe('admin layout dev entry', () => {
+  it.each([
+    [true, true],
+    [false, false]
+  ])('shows Dev in the nav when available is %s', async (available, shown) => {
+    vi.stubGlobal('fetch', availabilityFetch(available))
+    const wrapper = await mountAt('/admin', ['owner'])
+    expect(wrapper.find('[data-test="nav-admin-dev"]').exists()).toBe(shown)
   })
 })

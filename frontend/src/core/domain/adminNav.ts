@@ -6,6 +6,7 @@ export interface AdminNavItem {
   labelKey: string
   icon: string
   roles: readonly Role[]
+  devOnly?: boolean
 }
 
 const adminRoles: readonly Role[] = ['owner', 'admin']
@@ -16,6 +17,7 @@ export const adminNav: readonly AdminNavItem[] = [
   { name: 'admin-audit', to: '/admin/audit', labelKey: 'adminNav.audit', icon: 'o_history', roles: adminRoles },
   { name: 'admin-settings', to: '/admin/settings', labelKey: 'adminNav.settings', icon: 'o_settings', roles: adminRoles },
   { name: 'admin-flags', to: '/admin/flags', labelKey: 'adminNav.flags', icon: 'o_toggle_on', roles: adminRoles },
+  { name: 'admin-dev', to: '/admin/dev', labelKey: 'adminNav.dev', icon: 'o_construction', roles: adminRoles, devOnly: true },
   {
     name: 'admin-dev-components',
     to: '/admin/dev/components',
@@ -25,7 +27,13 @@ export const adminNav: readonly AdminNavItem[] = [
   }
 ]
 
-export function visibleNav(userRoles: readonly string[] | null, items: readonly AdminNavItem[] = adminNav): AdminNavItem[] {
+export function visibleNav(
+  userRoles: readonly string[] | null,
+  items: readonly AdminNavItem[] = adminNav,
+  devAvailable = false
+): AdminNavItem[] {
   if (!userRoles) return []
-  return items.filter((item) => item.roles.some((role) => userRoles.includes(role)))
+  return items.filter(
+    (item) => (devAvailable || !item.devOnly) && item.roles.some((role) => userRoles.includes(role))
+  )
 }

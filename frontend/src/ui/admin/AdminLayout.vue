@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '../../core/stores/session'
+import { computed, watch } from 'vue'
 import { visibleNav } from '../../core/domain/adminNav'
+import { useDevStore } from '../../core/stores/dev'
 import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
 import SignOutButton from '../base/SignOutButton.vue'
@@ -12,7 +13,13 @@ useSurfaceLocale('admin')
 const { t } = useI18n()
 const session = useSessionStore()
 const title = computed(() => t('layout.title', { app: t('app.name'), section: t('admin.title') }))
-const navItems = computed(() => visibleNav(session.roles))
+const dev = useDevStore()
+const navItems = computed(() => visibleNav(session.roles, undefined, dev.available))
+watch(
+  () => (session.status === 'signed_in' ? session.me?.id ?? null : null),
+  (userId) => void dev.loadAvailability(userId),
+  { immediate: true }
+)
 </script>
 
 <template>

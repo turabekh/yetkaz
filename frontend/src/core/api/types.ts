@@ -157,3 +157,121 @@ export interface StaffCreateInput {
   roles: Role[]
   locale: StaffLocale
 }
+
+export interface DevAvailability {
+  available: boolean
+}
+
+export interface DevPhase {
+  id: number
+  name: string
+  total: number
+  done: number
+  in_progress: number
+  blocked: number
+  todo: number
+}
+
+export interface DevAcceptanceLine {
+  text: string
+  done: boolean
+}
+
+export interface DevCurrentFeature {
+  id: string
+  title: string
+  phase: number | null
+  started_at: string | null
+  acceptance: DevAcceptanceLine[]
+  next_step: string
+}
+
+export interface DevQuestion {
+  id: string
+  title: string
+  feature_id: string | null
+  text: string
+}
+
+export interface DevBlockedFeature {
+  id: string
+  title: string
+  phase: number | null
+  blocked_at: string | null
+  questions: DevQuestion[]
+}
+
+export interface DevHistoryEntry {
+  id: string
+  title: string
+  started_at: string | null
+  finished_at: string | null
+  duration_secs: number | null
+  commit: string | null
+}
+
+export type DevRunOutcome = 'stopped' | 'cut_off' | 'lost' | 'running'
+
+export interface DevRun {
+  id: string
+  type: string
+  started_at: string | null
+  secs: number | null
+  calls: number | null
+  outcome: DevRunOutcome
+}
+
+export interface DevRunTotals {
+  type: string
+  runs: number
+  secs: number
+  calls: number
+  cut_off: number
+  lost: number
+  running: number
+}
+
+export interface DevVerify {
+  ok: boolean
+  at: string | null
+  age_secs: number | null
+}
+
+export interface DevLearningSection {
+  title: string
+  items: string[]
+}
+
+export interface DevNamedEntry {
+  name: string
+  description: string
+}
+
+export interface DevSummary {
+  phases: DevPhase[]
+  total: number
+  done: number
+  current: DevCurrentFeature | null
+  blocked: DevBlockedFeature[]
+  questions: DevQuestion[]
+  history: DevHistoryEntry[]
+  runs: DevRun[]
+  totals: DevRunTotals[]
+  verify: DevVerify | null
+  learnings: DevLearningSection[]
+  changelog: string[]
+  config: Record<string, unknown>
+  agents: DevNamedEntry[]
+  skills: DevNamedEntry[]
+  problems: string[]
+}
+
+export interface DevHealth {
+  app_env: string
+  database: { ok: boolean; latency_ms: number | null; error: string | null }
+  worker_status: string
+  worker_last_seen: string | null
+  queue_depth: number | null
+  adapters: { port: string; adapter: string }[]
+  secrets: { key: string; label: string; env_var: string; is_set: boolean }[]
+}

@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.admin.audit import router as audit_router
+from app.api.admin.dev import router as dev_router
 from app.api.admin.flags import router as admin_flags_router
 from app.api.admin.settings import router as settings_router
 from app.api.admin.staff import router as staff_router
@@ -16,6 +17,7 @@ from app.api.health import router as health_router
 from app.api.impersonation import ImpersonationAuditMiddleware
 from app.api.impersonation import router as impersonation_router
 from app.core.clock import Clock, SystemClock
+from app.core.dev.service import DevService
 from app.infra.accounts import (
     audit_service_factory,
     auth_service_factory,
@@ -28,6 +30,9 @@ from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.auth.tokens import JwtAccessTokens, JwtImpersonationTokens
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
+from app.infra.db.repos.health import SqlHealthProbe
+from app.infra.environment import ProcessEnvironment
+from app.infra.kit.files import RepoKitFiles
 from app.seed import seed_owner_safely
 from app.settings import AppSettings, get_settings
 from app.version import app_version
@@ -81,15 +86,30 @@ def create_app(
     application.state.access_tokens = access_tokens
     application.state.secure_cookies = settings.secure_cookies
     hasher = Argon2Hasher()
-    application.state.auth_service = auth_service_factory(
-        hasher, access_tokens, clock, InMemoryLoginThrottle()
-    )
+    throttle = InMemoryLoginThrottle()
+    application.state.auth_service = auth_service_factory(hasher, access_tokens, clock, throttle)
     application.state.staff_service = staff_service_factory(hasher, clock)
     application.state.audit_service = audit_service_factory(clock)
     application.state.settings_service = settings_service_factory(clock)
     application.state.flags_service = flags_service_factory(clock)
     application.state.impersonation_service = impersonation_service_factory(
         JwtImpersonationTokens(key), clock
+    )
+    application.state.app_env = settings.app_env
+    application.state.health_probe = SqlHealthProbe
+    application.state.dev_service = DevService(
+        RepoKitFiles(settings.repo_dir),
+        clock,
+        ProcessEnvironment(),
+        adapters={
+            "clock": type(clock).__name__,
+            "password_hasher": type(hasher).__name__,
+            "access_tokens": type(access_tokens).__name__,
+            "impersonation_tokens": JwtImpersonationTokens.__name__,
+            "login_throttle": type(throttle).__name__,
+            "environment": ProcessEnvironment.__name__,
+            "kit_files": RepoKitFiles.__name__,
+        },
     )
     application.add_middleware(ImpersonationAuditMiddleware)
     install_error_handlers(application)
@@ -101,6 +121,7 @@ def create_app(
     application.include_router(staff_router)
     application.include_router(impersonation_router)
     application.include_router(flags_router)
+    application.include_router(dev_router)
     return application
 
 

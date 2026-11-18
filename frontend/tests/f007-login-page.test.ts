@@ -42,7 +42,10 @@ async function submit(wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper'], p
 }
 
 describe('login page', () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => {
+    localStorage.clear()
+    vi.stubGlobal('fetch', vi.fn(async () => json({ code: 'auth.not_signed_in' }, 401)))
+  })
   afterEach(() => vi.unstubAllGlobals())
 
   it('labels both fields and starts in Uzbek with uz/ru choices', async () => {

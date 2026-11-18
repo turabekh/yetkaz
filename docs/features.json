@@ -286,7 +286,9 @@
         "Shows system health: database, worker heartbeat when present, adapters in use, which secrets are set",
         "Available only with `APP_ENV=dev` or flag `admin.dev_page`; refreshes every 10 seconds"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T05:39:10Z",
+      "finished_at": "2026-11-18T06:16:23Z"
     },
     {
       "id": "F-014",

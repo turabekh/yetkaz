@@ -15,6 +15,7 @@ class AppSettings(BaseSettings):
     owner_username: str = "owner"
     owner_password: str = ""
     seed_on_startup: bool = True
+    repo_dir: str = "/repo"
 
     @property
     def secure_cookies(self) -> bool:
