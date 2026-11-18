@@ -4,13 +4,17 @@ import socket
 from typing import Any
 
 from app.core.accounts.service import DEFAULT_STORE_SLUG
-from app.core.clock import SystemClock
+from app.core.clock import Clock, SystemClock
+from app.core.jobs.registry import DAILY_ALERTS, HANDLERS, Handler
 from app.core.jobs.service import Worker, secret_values
+from app.core.messaging.ports import Messenger
 from app.infra.accounts import settings_service_factory
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.accounts import SqlStoreRepo
 from app.infra.db.repos.jobs import SqlHeartbeatRepo, SqlJobRepo
 from app.infra.environment import ProcessEnvironment
+from app.infra.messaging import build_messenger
+from app.infra.stock_alerts import alert_handler, alert_scheduler_factory
 from app.version import app_version
 
 
@@ -23,9 +27,27 @@ def process_worker_id() -> str:
     return f"{socket.gethostname()}:{os.getpid()}:{secrets.token_hex(3)}"
 
 
-def build_worker(database_url: str, worker_id: str | None = None) -> tuple[Worker, Any]:
+def worker_handlers(clock: Clock, messenger: Messenger) -> dict[str, Handler]:
+    return {**HANDLERS, DAILY_ALERTS: alert_handler(clock, messenger)}
+
+
+def schedule_on_start(clock: Clock) -> Any:
+    scheduler = alert_scheduler_factory(clock)
+
+    async def on_start(session: Any, store_id: str) -> None:
+        await scheduler(session).ensure_daily(store_id)
+
+    return on_start
+
+
+def build_worker(
+    database_url: str,
+    worker_id: str | None = None,
+    clock: Clock | None = None,
+    messenger: Messenger | None = None,
+) -> tuple[Worker, Any]:
     engine = build_engine(database_url)
-    clock = SystemClock()
+    clock = clock or SystemClock()
     worker = Worker(
         worker_id=worker_id or process_worker_id(),
         version=app_version(),
@@ -35,6 +57,8 @@ def build_worker(database_url: str, worker_id: str | None = None) -> tuple[Worke
         heartbeats=SqlHeartbeatRepo,
         settings=settings_service_factory(clock),
         resolve_store=main_store,
+        handlers=worker_handlers(clock, messenger or build_messenger()),
         secrets=secret_values(ProcessEnvironment()),
+        on_start=schedule_on_start(clock),
     )
     return worker, engine

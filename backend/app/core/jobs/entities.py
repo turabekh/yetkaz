@@ -26,6 +26,7 @@ class Job:
     locked_by: str | None = None
     locked_at: datetime | None = None
     last_error: str | None = None
+    dedupe_key: str | None = None
 
 
 @dataclass(frozen=True)

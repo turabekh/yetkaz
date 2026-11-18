@@ -11,6 +11,15 @@ class InMemoryJobRepo:
     async def add(self, job: Job) -> None:
         self.rows[job.id] = job
 
+    async def add_once(self, job: Job) -> bool:
+        pending = (JobStatus.QUEUED,)
+        for row in self.rows.values():
+            same = row.store_id == job.store_id and row.dedupe_key == job.dedupe_key
+            if same and row.status in pending:
+                return False
+        self.rows[job.id] = job
+        return True
+
     async def claim(
         self, worker_id: str, now: datetime, stale_before: datetime, limit: int
     ) -> list[Job]:
@@ -72,6 +81,7 @@ class InMemoryJobRepo:
                 last_error=error,
                 locked_by=None,
                 locked_at=None,
+                dedupe_key=None,
             )
 
     async def give_up(self, job_id: str, worker_id: str, now: datetime, error: str) -> None:

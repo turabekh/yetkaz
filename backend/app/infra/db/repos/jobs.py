@@ -1,11 +1,13 @@
 from datetime import datetime
 
-from sqlalchemy import and_, delete, func, or_, select, update
+from sqlalchemy import and_, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.jobs.entities import Job, JobStatus, WorkerHeartbeat
 from app.infra.db.models import JobRow, WorkerHeartbeatRow
+
+PENDING = "status = 'queued' AND dedupe_key IS NOT NULL"
 
 
 def job_from_row(row: JobRow) -> Job:
@@ -21,6 +23,7 @@ def job_from_row(row: JobRow) -> Job:
         locked_by=row.locked_by,
         locked_at=row.locked_at,
         last_error=row.last_error,
+        dedupe_key=row.dedupe_key,
     )
 
 
@@ -40,9 +43,33 @@ class SqlJobRepo:
                 run_at=job.run_at,
                 created_at=job.created_at,
                 updated_at=job.created_at,
+                dedupe_key=job.dedupe_key,
             )
         )
         await self.session.flush()
+
+    async def add_once(self, job: Job) -> bool:
+        statement = (
+            insert(JobRow)
+            .values(
+                id=job.id,
+                store_id=job.store_id,
+                kind=job.kind,
+                payload=job.payload,
+                status=job.status.value,
+                attempts=job.attempts,
+                run_at=job.run_at,
+                created_at=job.created_at,
+                updated_at=job.created_at,
+                dedupe_key=job.dedupe_key,
+            )
+            .on_conflict_do_nothing(
+                index_elements=[JobRow.store_id, JobRow.dedupe_key],
+                index_where=text(PENDING),
+            )
+            .returning(JobRow.id)
+        )
+        return (await self.session.scalar(statement)) is not None
 
     async def claim(
         self, worker_id: str, now: datetime, stale_before: datetime, limit: int
@@ -121,11 +148,18 @@ class SqlJobRepo:
     async def complete(self, job_id: str, worker_id: str, now: datetime) -> None:
         await self.release(job_id, worker_id, now, status=JobStatus.DONE.value)
 
+    # AI-CONTEXT: a retried job drops its dedupe_key so it cannot collide with the queued next run.
     async def retry(
         self, job_id: str, worker_id: str, now: datetime, error: str, run_at: datetime
     ) -> None:
         await self.release(
-            job_id, worker_id, now, status=JobStatus.QUEUED.value, last_error=error, run_at=run_at
+            job_id,
+            worker_id,
+            now,
+            status=JobStatus.QUEUED.value,
+            last_error=error,
+            run_at=run_at,
+            dedupe_key=None,
         )
 
     async def give_up(self, job_id: str, worker_id: str, now: datetime, error: str) -> None:

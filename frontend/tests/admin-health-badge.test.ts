@@ -21,7 +21,7 @@ function mountAdminHome() {
         [Quasar, {}]
       ],
       components: { QBtn, QIcon },
-      stubs: { 'q-page': { template: '<main><slot /></main>' } }
+      stubs: { 'q-page': { template: '<main><slot /></main>' }, StockAlertsWidget: true }
     }
   })
 }

@@ -2,12 +2,19 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.core.jobs.entities import JobContext
+from app.core.jobs.errors import JobHandlerNotWired
 
 Handler = Callable[[dict[str, Any], JobContext], Awaitable[None]]
+
+DAILY_ALERTS = "inventory.daily_alerts"
 
 
 async def noop(payload: dict[str, Any], context: JobContext) -> None:
     return None
 
 
-HANDLERS: dict[str, Handler] = {"system.noop": noop}
+async def unwired(payload: dict[str, Any], context: JobContext) -> None:
+    raise JobHandlerNotWired(fields={"kind": "not_wired"})
+
+
+HANDLERS: dict[str, Handler] = {"system.noop": noop, DAILY_ALERTS: unwired}

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
-import { stockFilters, type StockFilter, type StockRow } from '../../../core/api/stockOverview'
+import { useRoute, useRouter } from 'vue-router'
+import { isStockFilter, stockFilters, type StockFilter, type StockRow } from '../../../core/api/stockOverview'
 import { categoryOptions } from '../../../core/domain/categoryTree'
 import { qtyText, searchDebounceMs, showsUnit, stockStatusView } from '../../../core/domain/stockOverview'
 import { formatMoneyAmount } from '../../../core/domain/money'
@@ -16,6 +16,7 @@ import StatusPill from '../../base/StatusPill.vue'
 
 const { t, locale } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const store = useStockOverviewStore()
 const categories = useCategoriesStore()
 const search = ref(store.q)
@@ -58,6 +59,8 @@ function openHistory(row: StockRow) {
 }
 
 onMounted(() => {
+  const requested = route.query.filter
+  if (typeof requested === 'string' && isStockFilter(requested)) store.filter = requested
   void store.load()
   void categories.load()
 })

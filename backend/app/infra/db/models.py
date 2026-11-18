@@ -41,6 +41,7 @@ class UserRow(IdMixin, StoreScopedMixin, Base):
     roles: Mapped[list[str]] = mapped_column(ARRAY(String(16)), nullable=False, default=list)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     locale: Mapped[str] = mapped_column(String(8), nullable=False, default="uz")
+    telegram_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
 
 
 class RefreshTokenRow(IdMixin, StoreScopedMixin, Base):
@@ -106,6 +107,13 @@ class JobRow(IdMixin, StoreScopedMixin, Base):
     __table_args__ = (
         Index("ix_jobs_status_run_at", "status", "run_at"),
         Index("ix_jobs_status_locked_at", "status", "locked_at"),
+        Index(
+            "uq_jobs_store_id_dedupe_key_pending",
+            "store_id",
+            "dedupe_key",
+            unique=True,
+            postgresql_where=literal_column("status = 'queued' AND dedupe_key IS NOT NULL"),
+        ),
     )
 
     kind: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -116,6 +124,7 @@ class JobRow(IdMixin, StoreScopedMixin, Base):
     locked_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dedupe_key: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 
 class WorkerHeartbeatRow(Base):
@@ -538,3 +547,21 @@ class StocktakeLineRow(IdMixin, StoreScopedMixin, Base):
     on_hand_at_count: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
     applied_difference: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
     applied_value: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+
+class StockAlertRunRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "stock_alert_runs"
+    __table_args__ = (
+        Index("ix_stock_alert_runs_store_id_generated_at", "store_id", "generated_at"),
+    )
+
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    low_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    expiring_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    summary_sent: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    summary_skipped: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    summary_failed: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    low: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list)
+    expiring: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list)

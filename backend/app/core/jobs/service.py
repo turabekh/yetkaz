@@ -64,13 +64,26 @@ class JobsService:
         payload: dict[str, Any],
         store_id: str,
         run_at: datetime | None = None,
-    ) -> Job:
+        dedupe_key: str | None = None,
+    ) -> Job | None:
         if kind not in self.handlers:
             raise UnknownJobKind(fields={"kind": "unknown"})
         now = self.clock.now()
-        job = Job(new_id(), store_id, kind, dict(payload), JobStatus.QUEUED, 0, run_at or now, now)
-        await self.repo.add(job)
-        return job
+        job = Job(
+            new_id(),
+            store_id,
+            kind,
+            dict(payload),
+            JobStatus.QUEUED,
+            0,
+            run_at or now,
+            now,
+            dedupe_key=dedupe_key,
+        )
+        if dedupe_key is None:
+            await self.repo.add(job)
+            return job
+        return job if await self.repo.add_once(job) else None
 
 
 @dataclass
@@ -90,6 +103,8 @@ class Worker:
     secrets: tuple[str, ...] = ()
     lock_refresh_seconds: float | None = None
     pruned: bool = False
+    on_start: Callable[[Any, str], Awaitable[None]] | None = None
+    started: bool = False
     poll_seconds: int = field(
         default_factory=lambda: REGISTRY["system.worker_poll_seconds"].default
     )
@@ -106,6 +121,9 @@ class Worker:
                 self.store_id = await self.resolve_store(session)
             if self.store_id is None:
                 return 0
+            if not self.started and self.on_start is not None:
+                await self.on_start(session, self.store_id)
+            self.started = True
             settings = self.settings(session)
             self.poll_seconds = await settings.get("system.worker_poll_seconds", self.store_id)
             timeout = await settings.get("system.job_lock_timeout_seconds", self.store_id)

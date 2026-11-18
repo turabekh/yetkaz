@@ -3,6 +3,10 @@ import type { ProductUnit } from './products'
 
 export const stockFilters = ['all', 'low', 'out', 'negative'] as const
 export type StockFilter = (typeof stockFilters)[number]
+
+export function isStockFilter(value: string): value is StockFilter {
+  return (stockFilters as readonly string[]).includes(value)
+}
 export type StockStatus = 'in' | 'low' | 'out' | 'negative'
 
 export interface StockSummary {

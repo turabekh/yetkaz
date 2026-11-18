@@ -70,6 +70,36 @@ ENTRIES = (
         max=Decimal("999999.999"),
     ),
     SettingDef(
+        "alerts.daily_time",
+        T.ENUM,
+        "inventory",
+        "Daily stock alerts time",
+        "Local time (Asia/Tashkent) when the low-stock and expiring-soon lists are built"
+        " and the owner summary is sent. Takes effect from the next scheduled run.",
+        default="08:00",
+        options=tuple(f"{h:02d}:{m:02d}" for h in range(24) for m in (0, 30)),
+    ),
+    SettingDef(
+        "alerts.expiry_days",
+        T.INT,
+        "inventory",
+        "Expiring-soon window (days)",
+        "Stock batches that expire within this many days, or have already expired,"
+        " are listed as expiring soon.",
+        default=7,
+        min=1,
+        max=60,
+    ),
+    SettingDef(
+        "alerts.owner_summary",
+        T.BOOL,
+        "inventory",
+        "Send daily summary to owners",
+        "When on, every active owner with a linked Telegram account receives the daily"
+        " low-stock and expiring-soon summary.",
+        default=True,
+    ),
+    SettingDef(
         "auth.access_ttl_minutes",
         T.INT,
         "auth",

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import HealthBadge from './HealthBadge.vue'
+import StockAlertsWidget from './StockAlertsWidget.vue'
 
 const { t } = useI18n()
 </script>
@@ -9,6 +10,7 @@ const { t } = useI18n()
   <q-page class="placeholder-page">
     <h1 class="placeholder-page__title">{{ t('admin.title') }}</h1>
     <p class="placeholder-page__text">{{ t('admin.placeholder') }}</p>
+    <StockAlertsWidget />
     <HealthBadge />
   </q-page>
 </template>

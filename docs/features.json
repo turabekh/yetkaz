@@ -572,7 +572,9 @@
         "Daily job builds the low-stock and expiring-soon lists; thresholds from product and settings",
         "Admin widget shows both lists; the owner receives a summary through the Messenger port"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T13:31:41Z",
+      "finished_at": "2026-11-18T14:04:02Z"
     },
     {
       "id": "F-112",
