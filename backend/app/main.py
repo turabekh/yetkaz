@@ -34,6 +34,8 @@ from app.api.flags import router as flags_router
 from app.api.health import router as health_router
 from app.api.impersonation import ImpersonationAuditMiddleware
 from app.api.impersonation import router as impersonation_router
+from app.api.orders.router import checkout_router
+from app.api.orders.router import router as orders_router
 from app.api.staff.barcodes import router as staff_barcodes_router
 from app.api.staff.products import router as staff_products_router
 from app.api.staff.sales import router as staff_sales_router
@@ -77,6 +79,7 @@ from app.infra.inventory import (
 from app.infra.kit.files import RepoKitFiles
 from app.infra.log_redaction import install_token_redaction
 from app.infra.messaging import build_messenger, close_messenger, raw_bot_token, token_state
+from app.infra.order_placement import order_placement_service_factory
 from app.infra.orders import cart_service_factory
 from app.infra.reports import report_service_factory
 from app.infra.sales import sale_service_factory
@@ -157,6 +160,7 @@ def create_app(
     application.state.stocktake_service = stocktake_service_factory(clock)
     application.state.stock_overview_service = stock_overview_service_factory(clock)
     application.state.sale_service = sale_service_factory(clock)
+    application.state.order_placement_service = order_placement_service_factory(clock)
     application.state.report_service = report_service_factory(clock)
     application.state.messenger = build_messenger()
     application.state.alert_service = alert_service_factory(clock, application.state.messenger)
@@ -219,6 +223,8 @@ def create_app(
     application.include_router(delivery_admin_router)
     application.include_router(delivery_cart_router)
     application.include_router(delivery_public_router)
+    application.include_router(orders_router)
+    application.include_router(checkout_router)
     application.include_router(staff_barcodes_router)
     application.include_router(staff_products_router)
     application.include_router(staff_sales_router)

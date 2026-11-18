@@ -805,7 +805,9 @@
         "Placing the order snapshots prices and address, reserves stock, assigns an order number and sets status confirmed",
         "Minimum total and out-of-stock lines are enforced with translated messages"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T20:41:31Z",
+      "finished_at": "2026-11-18T21:31:21Z"
     },
     {
       "id": "F-210",

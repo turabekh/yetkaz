@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import AppButton from '../../base/AppButton.vue'
+import MoneyText from '../../base/MoneyText.vue'
+import StatusPill from '../../base/StatusPill.vue'
+import type { OrderItem } from '../../../core/api/orders'
+import { localName } from '../../../core/domain/catalog'
+import { formatMoney } from '../../../core/domain/money'
+import { orderStatusLook } from '../../../core/domain/orders'
+import { formatQty } from '../../../core/domain/quantity'
+import { unitKey } from '../../../core/domain/cart'
+import { translateErrorCode } from '../../../core/i18n/errors'
+import { useCheckoutStore } from '../../../core/stores/checkout'
+import { useOrdersStore } from '../../../core/stores/orders'
+
+const { t, locale } = useI18n()
+const route = useRoute()
+const orders = useOrdersStore()
+const checkout = useCheckoutStore()
+const id = computed(() => String(route.params.id ?? ''))
+const order = computed(() => (orders.current?.id === id.value ? orders.current : null))
+const look = computed(() => (order.value ? orderStatusLook(order.value.status) : null))
+const transferCard = computed(() => checkout.options?.transfer_card ?? null)
+
+function itemLine(item: OrderItem): string {
+  return t('orders.qtyPrice', { qty: formatQty(item.requested_qty, t(unitKey(item.unit))), price: formatMoney(item.unit_price, t('money.unit')) })
+}
+
+watch(id, (value) => void orders.loadOne(value), { immediate: true })
+watch(order, (value) => {
+  if (value?.payment_method === 'transfer' && checkout.state === 'idle') void checkout.load()
+}, { immediate: true })
+</script>
+
+<template>
+  <q-page class="order">
+    <p v-if="orders.currentState === 'loading' || orders.currentState === 'idle'" class="order__status" role="status" data-test="order-loading">
+      <q-spinner size="20px" />
+      <span>{{ t('orders.loading') }}</span>
+    </p>
+    <div v-else-if="orders.currentState === 'error' || !order" class="order__status order__status--error" role="alert" data-test="order-error">
+      <span>{{ translateErrorCode(t, orders.currentError ?? 'unknown') }}</span>
+      <AppButton variant="secondary" :label="t('orders.retry')" data-test="order-retry" @click="orders.loadOne(id)" />
+    </div>
+    <template v-else>
+      <p v-if="order.status === 'confirmed'" class="order__placed" data-test="order-placed">
+        <q-icon name="o_check_circle" size="28px" />
+        <span>{{ t('orders.placed') }}</span>
+      </p>
+      <h1 class="order__title" data-test="order-number">{{ t('orders.number', { number: order.number }) }}</h1>
+      <StatusPill v-if="look" :tone="look.tone" :icon="look.icon" :label="t(look.key)" data-test="order-status" />
+      <ul class="order__items" data-test="order-items">
+        <li v-for="item in order.items" :key="item.product_id" class="order__item" data-test="order-item">
+          <span class="order__name">{{ localName(item, locale) }}</span>
+          <span class="order__meta">{{ itemLine(item) }}</span>
+          <MoneyText :amount="item.line_total" size="sm" />
+        </li>
+      </ul>
+      <section class="order__totals">
+        <div class="order__line" data-test="order-subtotal"><span>{{ t('orders.subtotal') }}</span><MoneyText :amount="order.subtotal" size="md" /></div>
+        <div class="order__line" data-test="order-fee"><span>{{ t('orders.fee') }}</span><MoneyText :amount="order.delivery_fee" size="md" /></div>
+        <div class="order__line order__line--total" data-test="order-total"><span>{{ t('orders.total') }}</span><MoneyText :amount="order.total" size="lg" /></div>
+      </section>
+      <section class="order__block" data-test="order-address">
+        <span class="order__label">{{ t('orders.address') }}</span>
+        <span>{{ t('checkout.addressLine', { landmark: order.address.landmark, phone: order.address.phone }) }}</span>
+      </section>
+      <section class="order__block" data-test="order-payment">
+        <span class="order__label">{{ t('orders.payment') }}</span>
+        <span>{{ t(`checkout.method.${order.payment_method}`) }}</span>
+        <span v-if="order.payment_method === 'transfer' && transferCard" class="order__transfer" data-test="order-transfer">{{ t('orders.transferInfo', { card: transferCard }) }}</span>
+      </section>
+    </template>
+  </q-page>
+</template>
+
+<style scoped>
+.order { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.order__status { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
+.order__status--error { color: var(--danger); }
+.order__placed { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--primary); font-size: var(--text-lg); font-weight: 700; }
+.order__title { margin: 0; font-size: var(--text-2xl); font-weight: 800; line-height: 32px; }
+.order__items { display: flex; flex-direction: column; margin: 0; padding: 0 var(--space-3); list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.order__item { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+.order__item:last-child { border-bottom: 0; }
+.order__name { font-weight: 600; }
+.order__meta { grid-column: 1; font-size: var(--text-sm); color: var(--ink-2); }
+.order__totals { display: flex; flex-direction: column; gap: var(--space-2); }
+.order__line { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.order__line--total { font-weight: 700; }
+.order__block { display: flex; flex-direction: column; gap: var(--space-1); }
+.order__label { font-size: var(--text-sm); color: var(--ink-2); }
+.order__transfer { font-weight: 600; }
+</style>

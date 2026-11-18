@@ -6,7 +6,8 @@ export const flagKeys = [
   'delivery.yandex_api',
   'voice.auto_propose',
   'voice.app_mic',
-  'pos.enabled'
+  'pos.enabled',
+  'orders.enabled'
 ] as const
 
 export type FlagKey = (typeof flagKeys)[number]

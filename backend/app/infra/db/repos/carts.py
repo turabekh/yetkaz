@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -80,6 +80,7 @@ class SqlCartRepo:
     async def upsert(
         self, store_id: str, cart_id: str, product_id: str, qty: Decimal, now: datetime
     ) -> None:
+        await self.touch(cart_id, now)
         statement = insert(CartItemRow).values(
             cart_id=cart_id,
             store_id=store_id,
@@ -95,19 +96,43 @@ class SqlCartRepo:
                 set_={"qty": statement.excluded.qty, "updated_at": now},
             )
         )
-        await self.touch(cart_id, now)
 
     async def remove(self, cart_id: str, product_id: str, now: datetime) -> None:
+        await self.touch(cart_id, now)
         await self.session.execute(
             delete(CartItemRow).where(
                 CartItemRow.cart_id == cart_id, CartItemRow.product_id == product_id
             )
         )
-        await self.touch(cart_id, now)
 
     async def clear(self, cart_id: str, now: datetime) -> None:
-        await self.session.execute(delete(CartItemRow).where(CartItemRow.cart_id == cart_id))
         await self.touch(cart_id, now)
+        await self.session.execute(delete(CartItemRow).where(CartItemRow.cart_id == cart_id))
+
+    async def lock(self, store_id: str, cart_id: str) -> None:
+        await self.session.execute(
+            select(CartRow.id)
+            .where(CartRow.store_id == store_id, CartRow.id == cart_id)
+            .with_for_update()
+        )
+
+    async def remove_lines(
+        self, cart_id: str, lines: list[tuple[str, Decimal]], now: datetime
+    ) -> None:
+        await self.touch(cart_id, now)
+        if not lines:
+            return
+        await self.session.execute(
+            delete(CartItemRow).where(
+                CartItemRow.cart_id == cart_id,
+                or_(
+                    *(
+                        and_(CartItemRow.product_id == product_id, CartItemRow.qty == qty)
+                        for product_id, qty in lines
+                    )
+                ),
+            )
+        )
 
     async def delete(self, cart_id: str) -> None:
         await self.session.execute(delete(CartRow).where(CartRow.id == cart_id))

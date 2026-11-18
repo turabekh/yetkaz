@@ -108,6 +108,15 @@ ENTRIES = (
         options=("Asia/Tashkent",),
     ),
     SettingDef(
+        "payment.transfer_card",
+        T.STR,
+        "payments",
+        "Card for transfer payments",
+        "Card number and holder name shown to customers who pay by card-to-card transfer. "
+        "Empty hides the transfer option.",
+        default="",
+    ),
+    SettingDef(
         "order.min_total",
         T.INT,
         "orders",

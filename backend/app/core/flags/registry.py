@@ -37,6 +37,12 @@ ENTRIES = (
         "Shows a record button in the Mini App and PWA for voice orders.",
     ),
     FlagDef(
+        "orders.enabled",
+        "Online ordering",
+        "Lets customers place orders at checkout. Turn off to pause new orders; carts stay.",
+        default=True,
+    ),
+    FlagDef(
         "pos.enabled",
         "Point of sale",
         "Turns on the in-store point of sale that writes to the same stock ledger.",

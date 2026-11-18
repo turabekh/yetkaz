@@ -1,0 +1,42 @@
+from collections.abc import Callable
+from typing import Any
+
+from app.core.audit.entities import AuditContext
+from app.core.clock import Clock
+from app.core.orders.placement import OrderPlacementService
+from app.infra.accounts import (
+    audit_service_factory,
+    flags_service_factory,
+    settings_service_factory,
+)
+from app.infra.addresses import address_service_factory
+from app.infra.auth.throttle import InMemoryLoginThrottle
+from app.infra.db.repos.orders import SqlOrderRepo
+from app.infra.delivery import delivery_zone_service_factory
+from app.infra.inventory import inventory_service_factory
+from app.infra.orders import cart_service_factory
+
+
+def order_placement_service_factory(clock: Clock) -> Callable[..., OrderPlacementService]:
+    cart = cart_service_factory(clock, InMemoryLoginThrottle())
+    addresses = address_service_factory(clock)
+    zones = delivery_zone_service_factory(clock)
+    inventory = inventory_service_factory(clock)
+    settings = settings_service_factory(clock)
+    audit = audit_service_factory(clock)
+    flags = flags_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> OrderPlacementService:
+        return OrderPlacementService(
+            orders=SqlOrderRepo(session),
+            cart=cart(session, context),
+            addresses=addresses(session, context),
+            zones=zones(session, context),
+            inventory=inventory(session, context),
+            settings=settings(session, context),
+            audit=audit(session, context),
+            clock=clock,
+            flags=flags(session, context),
+        )
+
+    return build

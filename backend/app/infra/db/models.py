@@ -776,3 +776,122 @@ class DeliveryZoneRow(IdMixin, StoreScopedMixin, Base):
     fee: Mapped[int] = mapped_column(BigInteger, nullable=False)
     free_from: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+ORDER_STATUSES = (
+    "draft",
+    "confirmed",
+    "picking",
+    "awaiting_customer",
+    "packed",
+    "out_for_delivery",
+    "delivery_failed",
+    "delivered",
+    "cancelled",
+)
+
+
+class OrderRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "orders"
+    __table_args__ = (
+        UniqueConstraint("store_id", "number"),
+        UniqueConstraint("store_id", "client_id"),
+        CheckConstraint(
+            "status IN (" + ", ".join(f"'{s}'" for s in ORDER_STATUSES) + ")", name="status"
+        ),
+        CheckConstraint("source IN ('catalog', 'voice', 'text', 'operator')", name="source"),
+        CheckConstraint(
+            "substitution_policy IN ('call_me', 'best_match', 'no_substitute')",
+            name="substitution_policy",
+        ),
+        CheckConstraint("payment_method IN ('cash', 'transfer')", name="payment_method"),
+        CheckConstraint("payment_status IN ('unpaid', 'paid')", name="payment_status"),
+        CheckConstraint("number > 0", name="number_positive"),
+        CheckConstraint(
+            "subtotal >= 0 AND delivery_fee >= 0 AND total >= 0", name="money_not_negative"
+        ),
+        Index("ix_orders_store_id_customer_id_placed_at", "store_id", "customer_id", "placed_at"),
+        Index("ix_orders_store_id_status_placed_at", "store_id", "status", "placed_at"),
+    )
+
+    number: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    customer_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    substitution_policy: Mapped[str] = mapped_column(String(16), nullable=False)
+    payment_method: Mapped[str] = mapped_column(String(16), nullable=False)
+    payment_status: Mapped[str] = mapped_column(String(16), nullable=False)
+    address: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    delivery_zone_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("delivery_zones.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    delivery_zone_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    subtotal: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    delivery_fee: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    client_id: Mapped[str] = mapped_column(UUID(as_uuid=False), nullable=False)
+    placed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class OrderItemRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "order_items"
+    __table_args__ = (
+        CheckConstraint("requested_qty > 0", name="requested_qty_positive"),
+        CheckConstraint("unit_price >= 0 AND line_total >= 0", name="money_not_negative"),
+        CheckConstraint("status IN ('pending', 'picked', 'substituted', 'out')", name="status"),
+    )
+
+    order_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    name_uz: Mapped[str] = mapped_column(String(200), nullable=False)
+    name_ru: Mapped[str] = mapped_column(String(200), nullable=False)
+    unit: Mapped[str] = mapped_column(String(8), nullable=False)
+    step: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    is_weighed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    requested_qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    picked_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
+    unit_price: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    line_total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    substitute_for: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("order_items.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    sort: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class OrderEventRow(IdMixin, Base):
+    __tablename__ = "order_events"
+
+    store_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("stores.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    order_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    from_status: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    to_status: Mapped[str] = mapped_column(String(24), nullable=False)
+    event: Mapped[str] = mapped_column(String(32), nullable=False)
+    actor_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

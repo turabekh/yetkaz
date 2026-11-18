@@ -13,20 +13,28 @@ import type { CartLine } from '../../../core/api/cart'
 import { localName } from '../../../core/domain/catalog'
 import { formatMoney } from '../../../core/domain/money'
 import { canCheckout as checkoutAllowed } from '../../../core/domain/delivery'
+import { cartSignature, orderingEnabledOf } from '../../../core/domain/orders'
 import { unitKey } from '../../../core/domain/cart'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { useCartStore } from '../../../core/stores/cart'
 import { useCartDeliveryStore } from '../../../core/stores/cartDelivery'
+import { useCheckoutStore } from '../../../core/stores/checkout'
+import { checkoutPath } from '../../../core/auth/access'
 import * as telegram from '../../../core/telegram'
 
 const { t, locale } = useI18n()
 const cart = useCartStore()
 const delivery = useCartDeliveryStore()
+const checkout = useCheckoutStore()
 const cartReady = computed(() => cart.state === 'ready' && cart.view.count > 0 && cart.view.unavailable_count === 0)
-const canCheckout = computed(() => checkoutAllowed(cartReady.value, delivery))
+const canCheckout = computed(() => checkoutAllowed(cartReady.value, delivery, orderingEnabledOf(checkout.options)))
 const useMainButton = telegram.hasMainButton()
 const router = useRouter()
 let lease: telegram.MainButtonLease | null = null
+
+function goCheckout() {
+  if (canCheckout.value) void router.push(checkoutPath)
+}
 
 function goHome() {
   void router.push({ name: 'customer-home' })
@@ -41,8 +49,10 @@ function perUnit(line: CartLine): string {
 }
 
 onMounted(() => {
-  if (useMainButton) lease = telegram.showMainButton({ text: t('cart.checkoutMain'), enabled: canCheckout.value }, () => undefined)
+  if (useMainButton) lease = telegram.showMainButton({ text: t('cart.checkoutMain'), enabled: canCheckout.value }, goCheckout)
 })
+
+watch(() => cartSignature(cart.server.lines), (signature) => checkout.cartChanged(signature))
 
 watch(canCheckout, (enabled) => lease?.update({ text: t('cart.checkoutMain'), enabled }))
 
@@ -64,11 +74,12 @@ onBeforeUnmount(() => lease?.release())
     <template v-else>
       <p v-if="cart.errorCode" class="cart__status cart__status--error" role="alert" data-test="cart-error">{{ translateErrorCode(t, cart.errorCode) }}</p>
       <ul class="cart__lines" data-test="cart-lines">
-        <li v-for="line in cart.view.lines" :key="line.product_id" class="cart__line" :class="{ 'cart__line--flagged': line.flag }" data-test="cart-line">
+        <li v-for="line in cart.view.lines" :key="line.product_id" class="cart__line" :class="{ 'cart__line--flagged': line.flag, 'cart__line--problem': checkout.problemLines.includes(line.product_id) }" data-test="cart-line">
           <ProductPhoto :photo="line.photo" :alt="name(line)" class="cart__photo" />
           <div class="cart__info">
             <span class="cart__name" data-test="cart-line-name">{{ name(line) }}</span>
             <span class="cart__price" data-test="cart-line-price">{{ perUnit(line) }}</span>
+            <StatusPill v-if="!line.flag && checkout.problemLines.includes(line.product_id)" tone="danger" icon="o_report" :label="t('checkout.problemLine')" data-test="cart-line-problem" />
             <StatusPill v-if="line.flag" tone="danger" icon="o_block" :label="t('cart.unavailable')" data-test="cart-line-flag" />
             <MoneyText v-else :amount="line.line_total" size="sm" class="cart__total" data-test="cart-line-total" />
           </div>
@@ -85,8 +96,7 @@ onBeforeUnmount(() => lease?.release())
       </div>
       <CartDelivery />
       <div v-if="!useMainButton" class="cart__bar">
-        <p class="cart__hint" data-test="checkout-soon">{{ t('cart.checkoutSoon') }}</p>
-        <AppButton size="lg" block :disabled="!canCheckout" :label="t('cart.checkout')" data-test="checkout" />
+        <AppButton size="lg" block :disabled="!canCheckout" :label="t('cart.checkout')" data-test="checkout" @click="goCheckout" />
       </div>
     </template>
   </q-page>
@@ -100,6 +110,7 @@ onBeforeUnmount(() => lease?.release())
 .cart__lines { display: flex; flex-direction: column; margin: 0; padding: 0 var(--space-3); list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .cart__line { display: flex; align-items: center; gap: var(--space-3); min-height: 60px; padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
 .cart__line:last-child { border-bottom: 0; }
+.cart__line--problem { box-shadow: inset 3px 0 0 var(--danger); }
 .cart__photo { flex: 0 0 48px; width: 48px; }
 .cart__info { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; gap: var(--space-1); }
 .cart__name { font-size: var(--text-md); font-weight: 600; line-height: 20px; }
@@ -110,5 +121,4 @@ onBeforeUnmount(() => lease?.release())
 .cart__note { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
 .cart__subtotal { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
 .cart__bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4) calc(var(--space-3) + max(var(--tg-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))); background: var(--surface); border-top: 1px solid var(--line); box-shadow: var(--shadow-2); }
-.cart__hint { margin: 0; font-size: var(--text-sm); color: var(--ink-2); text-align: center; }
 </style>

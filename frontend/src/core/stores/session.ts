@@ -7,6 +7,8 @@ import { useQuickSellStore } from './quickSell'
 import { useSalesStore } from './sales'
 import { useTelegramLinkStore } from './telegramLink'
 import { useAddressesStore } from './addresses'
+import { useCheckoutStore } from './checkout'
+import { useOrdersStore } from './orders'
 
 export type SessionStatus = 'unknown' | 'signed_in' | 'signed_out'
 
@@ -28,6 +30,8 @@ function resetSessionScopedStores() {
   useSalesStore().$reset()
   useTelegramLinkStore().$reset()
   useAddressesStore().resetForSession()
+  useCheckoutStore().resetForSession()
+  useOrdersStore().resetForSession()
 }
 
 const sessionScopedMessages = {

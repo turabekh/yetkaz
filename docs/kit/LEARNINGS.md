@@ -59,3 +59,4 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 ## testing
 
 - HTTP integration tests share one session that is not rolled back on a handler error, so 'nothing was written after a refusal' must be proven through the real unit_of_work_factory (or by ordering writes so the refusal happens first), not over the test client. (2026-11-18)
+- Never pick a store/product with an unscoped SELECT ... LIMIT 1 in tests: committed tests elsewhere in the suite leave rows from other stores, so it passes alone and fails in the full run; use the fixture's store_id. (2026-11-18)

@@ -16,6 +16,9 @@ export const routes: RouteRecordRaw[] = [
       { path: 'account/addresses', name: 'customer-addresses', meta: { area: 'account' }, component: () => import('../ui/customer/address/AddressesPage.vue') },
       { path: 'account/addresses/new', name: 'customer-address-new', meta: { area: 'account' }, component: () => import('../ui/customer/address/AddressFormPage.vue') },
       { path: 'account/addresses/:id', name: 'customer-address-edit', meta: { area: 'account' }, component: () => import('../ui/customer/address/AddressFormPage.vue') },
+      { path: 'checkout', name: 'customer-checkout', meta: { area: 'account' }, component: () => import('../ui/customer/orders/CheckoutPage.vue') },
+      { path: 'orders', name: 'customer-orders', meta: { area: 'account' }, component: () => import('../ui/customer/orders/OrdersPage.vue') },
+      { path: 'orders/:id', name: 'customer-order', meta: { area: 'account' }, component: () => import('../ui/customer/orders/OrderPage.vue') },
       { path: 'account', name: 'customer-account', meta: { area: 'account' }, component: () => import('../ui/customer/account/AccountPage.vue') }
     ]
   },

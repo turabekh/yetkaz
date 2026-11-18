@@ -29,6 +29,7 @@ INITIAL_FLAGS = {
     "voice.auto_propose",
     "voice.app_mic",
     "pos.enabled",
+    "orders.enabled",
 }
 
 
@@ -129,7 +130,7 @@ async def test_public_flags_fall_back_to_defaults_before_the_store_exists():
 
 def test_registry_holds_the_initial_flags_switched_off():
     assert set(REGISTRY) == INITIAL_FLAGS
-    assert all(d.default is False for d in REGISTRY.values())
+    assert {d.key for d in REGISTRY.values() if d.default} == {"orders.enabled"}
 
 
 def test_every_flag_has_an_english_label_and_description():

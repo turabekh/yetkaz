@@ -1,0 +1,340 @@
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import Decimal
+from enum import StrEnum
+from typing import Any, Protocol
+
+from app.core.accounts.addresses import Address, AddressService
+from app.core.audit.service import AuditService
+from app.core.clock import Clock
+from app.core.delivery.errors import DeliveryOutside
+from app.core.delivery.zones import DeliveryQuote, DeliveryZoneService
+from app.core.flags.service import FlagsService
+from app.core.ids import new_id
+from app.core.inventory.entities import ReservationLine
+from app.core.inventory.ports import SettingsReader
+from app.core.inventory.service import InventoryService
+from app.core.orders.cart import CartLine, CartOwner, CartService
+from app.core.orders.errors import (
+    OrderBelowMinimum,
+    OrderCartEmpty,
+    OrderImpersonationBlocked,
+    OrderingPaused,
+    OrderInsufficientStock,
+    OrderLinesUnavailable,
+    OrderNotFound,
+    OrderOutsideZones,
+    OrderPaymentInvalid,
+    OrderTotalChanged,
+)
+
+FIRST_NUMBER = 1001
+NOTE_MAX = 500
+ORDER_REF = "order"
+PLACE_EVENT = "place"
+TRANSFER_CARD_KEY = "payment.transfer_card"
+
+
+class OrderStatus(StrEnum):
+    CONFIRMED = "confirmed"
+
+
+class SubstitutionPolicy(StrEnum):
+    CALL_ME = "call_me"
+    BEST_MATCH = "best_match"
+    NO_SUBSTITUTE = "no_substitute"
+
+
+class OrderPayment(StrEnum):
+    CASH = "cash"
+    TRANSFER = "transfer"
+
+
+@dataclass
+class OrderItem:
+    id: str
+    store_id: str
+    order_id: str
+    product_id: str
+    name_uz: str
+    name_ru: str
+    unit: str
+    step: Decimal
+    is_weighed: bool
+    requested_qty: Decimal
+    unit_price: int
+    line_total: int
+    sort: int
+    status: str = "pending"
+    picked_qty: Decimal | None = None
+
+
+@dataclass
+class Order:
+    id: str
+    store_id: str
+    number: int
+    customer_id: str
+    status: str
+    source: str
+    substitution_policy: str
+    payment_method: str
+    payment_status: str
+    address: dict[str, Any]
+    delivery_zone_id: str | None
+    delivery_zone_name: str | None
+    subtotal: int
+    delivery_fee: int
+    total: int
+    note: str | None
+    client_id: str
+    placed_at: datetime
+    items: list[OrderItem] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class OrderEvent:
+    id: str
+    store_id: str
+    order_id: str
+    from_status: str | None
+    to_status: str
+    event: str
+    actor_id: str | None
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class PlaceRequest:
+    client_id: str
+    address_id: str
+    substitution_policy: SubstitutionPolicy
+    payment_method: OrderPayment
+    note: str | None = None
+    expected_total: int | None = None
+
+
+@dataclass(frozen=True)
+class CheckoutOptions:
+    payment_methods: list[str]
+    transfer_card: str | None
+    min_total: int
+    substitution_policies: list[str]
+    default_address: Address | None
+    ordering_enabled: bool = True
+
+
+class OrderRepo(Protocol):
+    async def lock_placement(self, store_id: str) -> None: ...
+
+    async def by_client_id(self, store_id: str, client_id: str) -> Order | None: ...
+
+    async def next_number(self, store_id: str) -> int: ...
+
+    async def add(self, order: Order, event: OrderEvent) -> None: ...
+
+    async def get_for_customer(
+        self, store_id: str, customer_id: str, order_id: str
+    ) -> Order | None: ...
+
+    async def list_for_customer(
+        self, store_id: str, customer_id: str, limit: int, before: str | None
+    ) -> list[Order]: ...
+
+
+def address_snapshot(address: Address) -> dict[str, Any]:
+    return {
+        "lat": str(address.lat),
+        "lng": str(address.lng),
+        "landmark": address.landmark,
+        "street": address.street,
+        "house": address.house,
+        "phone": address.phone,
+        "label": address.label,
+    }
+
+
+def clean_note(note: str | None) -> str | None:
+    if note is None:
+        return None
+    text = " ".join(note.split())
+    return text[:NOTE_MAX] or None
+
+
+def check_lines(lines: Sequence[CartLine]) -> None:
+    if not lines:
+        raise OrderCartEmpty()
+    flagged = {line.product.id: "unavailable" for line in lines if line.flag is not None}
+    if flagged:
+        raise OrderLinesUnavailable(fields=flagged)
+
+
+def check_totals(subtotal: int, fee: int, min_total: int, expected: int | None) -> int:
+    if min_total > 0 and subtotal < min_total:
+        raise OrderBelowMinimum(fields={"min_total": str(min_total)})
+    total = subtotal + fee
+    if expected is not None and expected != total:
+        raise OrderTotalChanged(
+            fields={"subtotal": str(subtotal), "delivery_fee": str(fee), "total": str(total)}
+        )
+    return total
+
+
+def payment_methods(transfer_card: str) -> list[str]:
+    if transfer_card.strip():
+        return [OrderPayment.CASH.value, OrderPayment.TRANSFER.value]
+    return [OrderPayment.CASH.value]
+
+
+@dataclass
+class OrderPlacementService:
+    orders: OrderRepo
+    cart: CartService
+    addresses: AddressService
+    zones: DeliveryZoneService
+    inventory: InventoryService
+    settings: SettingsReader
+    audit: AuditService
+    clock: Clock
+    flags: FlagsService
+
+    async def transfer_card(self, store_id: str) -> str:
+        return str(await self.settings.get(TRANSFER_CARD_KEY, store_id) or "")
+
+    async def options(self, owner: CartOwner) -> CheckoutOptions:
+        user = await self.addresses.customer(owner.user_id or "")
+        card = await self.transfer_card(user.store_id)
+        saved = await self.addresses.addresses.list(user.store_id, user.id)
+        chosen = next((a for a in saved if a.is_default), saved[0] if saved else None)
+        return CheckoutOptions(
+            payment_methods(card),
+            card.strip() or None,
+            int(await self.settings.get("order.min_total", user.store_id)),
+            [p.value for p in SubstitutionPolicy],
+            chosen,
+            await self.flags.is_on("orders.enabled", user.store_id),
+        )
+
+    async def place(self, owner: CartOwner, request: PlaceRequest) -> tuple[Order, bool]:
+        user = await self.addresses.customer(owner.user_id or "")
+        store_id = user.store_id
+        existing = await self.orders.by_client_id(store_id, request.client_id)
+        if existing is not None and existing.customer_id == user.id:
+            return existing, False
+        await self.orders.lock_placement(store_id)
+        existing = await self.orders.by_client_id(store_id, request.client_id)
+        if existing is not None:
+            if existing.customer_id != user.id:
+                raise OrderNotFound()
+            return existing, False
+        if owner.impersonator_id is not None:
+            raise OrderImpersonationBlocked()
+        if not await self.flags.is_on("orders.enabled", store_id):
+            raise OrderingPaused()
+        if request.payment_method not in payment_methods(await self.transfer_card(store_id)):
+            raise OrderPaymentInvalid(fields={"payment_method": "unavailable"})
+        cart_id = await self.cart.find_cart(store_id, owner)
+        if cart_id is not None:
+            await self.cart.carts.lock(store_id, cart_id)
+        view = await self.cart.view(store_id, cart_id)
+        check_lines(view.lines)
+        address = await self.addresses.owned(user, request.address_id)
+        quote = await self.quote(store_id, address, view.subtotal)
+        min_total = int(await self.settings.get("order.min_total", store_id))
+        total = check_totals(view.subtotal, quote.fee, min_total, request.expected_total)
+        order_id = new_id()
+        levels = await self.inventory.reserve(
+            store_id,
+            ORDER_REF,
+            order_id,
+            [ReservationLine(line.product.id, line.qty) for line in view.lines],
+        )
+        short = {
+            product_id: "insufficient"
+            for product_id, level in levels.items()
+            if level.available < 0
+        }
+        if short:
+            raise OrderInsufficientStock(fields=short)
+        now = self.clock.now()
+        order = Order(
+            id=order_id,
+            store_id=store_id,
+            number=await self.orders.next_number(store_id),
+            customer_id=user.id,
+            status=OrderStatus.CONFIRMED.value,
+            source="catalog",
+            substitution_policy=request.substitution_policy.value,
+            payment_method=request.payment_method.value,
+            payment_status="unpaid",
+            address=address_snapshot(address),
+            delivery_zone_id=quote.zone.id,
+            delivery_zone_name=quote.zone.name,
+            subtotal=view.subtotal,
+            delivery_fee=quote.fee,
+            total=total,
+            note=clean_note(request.note),
+            client_id=request.client_id,
+            placed_at=now,
+        )
+        order.items = [
+            OrderItem(
+                id=new_id(),
+                store_id=store_id,
+                order_id=order_id,
+                product_id=line.product.id,
+                name_uz=line.product.name_uz,
+                name_ru=line.product.name_ru,
+                unit=line.product.unit.value,
+                step=line.product.step,
+                is_weighed=line.product.is_weighed,
+                requested_qty=line.qty,
+                unit_price=line.product.price,
+                line_total=line.line_total,
+                sort=sort,
+            )
+            for sort, line in enumerate(view.lines)
+        ]
+        event = OrderEvent(
+            new_id(), store_id, order_id, None, order.status, PLACE_EVENT, user.id, now
+        )
+        await self.orders.add(order, event)
+        if cart_id is not None:
+            await self.cart.carts.remove_lines(
+                cart_id, [(i.product_id, i.requested_qty) for i in order.items], now
+            )
+        await self.audit.record(
+            "order.place",
+            "order",
+            order.id,
+            None,
+            {
+                "number": order.number,
+                "total": total,
+                "delivery_fee": quote.fee,
+                "payment_method": order.payment_method,
+                "lines": [
+                    {"product_id": i.product_id, "qty": str(i.requested_qty)} for i in order.items
+                ],
+            },
+            store_id=store_id,
+        )
+        return order, True
+
+    async def quote(self, store_id: str, address: Address, subtotal: int) -> DeliveryQuote:
+        try:
+            return await self.zones.quote(store_id, address.lat, address.lng, subtotal)
+        except DeliveryOutside as error:
+            raise OrderOutsideZones() from error
+
+    async def get(self, owner: CartOwner, order_id: str) -> Order:
+        user = await self.addresses.customer(owner.user_id or "")
+        order = await self.orders.get_for_customer(user.store_id, user.id, order_id)
+        if order is None:
+            raise OrderNotFound()
+        return order
+
+    async def list(self, owner: CartOwner, limit: int, before: str | None) -> list[Order]:
+        user = await self.addresses.customer(owner.user_id or "")
+        return await self.orders.list_for_customer(user.store_id, user.id, limit, before)

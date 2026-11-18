@@ -1,4 +1,4 @@
-from app.core.errors import DomainError, Forbidden, ValidationFailed
+from app.core.errors import Conflict, DomainError, Forbidden, NotFound, ValidationFailed
 
 
 class CartCustomersOnly(Forbidden):
@@ -35,3 +35,59 @@ class CartTooManyWrites(DomainError):
     code = "cart.too_many_writes"
     status = 429
     default_message = "Too many cart changes. Try again in a minute."
+
+
+class OrderCustomersOnly(Forbidden):
+    code = "order.customers_only"
+    default_message = "Only customers can place orders."
+
+
+class OrderImpersonationBlocked(Forbidden):
+    code = "order.impersonation_blocked"
+    default_message = "Orders cannot be placed while acting as a customer."
+
+
+class OrderCartEmpty(Conflict):
+    code = "order.cart_empty"
+    default_message = "The cart is empty."
+
+
+class OrderLinesUnavailable(Conflict):
+    code = "order.lines_unavailable"
+    default_message = "Some products in the cart are not available."
+
+
+class OrderOutsideZones(ValidationFailed):
+    code = "order.outside_zones"
+    default_message = "This address is outside the delivery zones."
+
+
+class OrderBelowMinimum(ValidationFailed):
+    code = "order.below_minimum"
+    default_message = "The order total is below the minimum."
+
+
+class OrderTotalChanged(Conflict):
+    code = "order.total_changed"
+    default_message = "The order total has changed. Please confirm the new total."
+
+
+class OrderInsufficientStock(Conflict):
+    code = "order.insufficient_stock"
+    default_message = "There is not enough stock for some products."
+
+
+class OrderPaymentInvalid(ValidationFailed):
+    code = "order.payment_invalid"
+    default_message = "This payment method is not available."
+
+
+class OrderNotFound(NotFound):
+    code = "order.not_found"
+    default_message = "Order not found."
+
+
+class OrderingPaused(DomainError):
+    code = "order.ordering_paused"
+    status = 503
+    default_message = "Ordering is paused for now."

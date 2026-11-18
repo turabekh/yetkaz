@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.accounts.entities import Role
 from app.core.clock import FixedClock
+from app.core.flags.registry import REGISTRY
 from app.infra.db.models import AuditLogRow, FeatureFlagRow, RefreshTokenRow, StoreRow, UserRow
 from app.main import create_app
 from app.settings import AppSettings
@@ -118,7 +119,9 @@ async def test_public_flags_work_signed_out_and_return_only_booleans(client, sto
 async def test_public_flags_before_store_setup_are_the_defaults(client):
     response = await client.get("/api/flags")
     assert response.status_code == 200
-    assert set(response.json()["flags"].values()) == {False}
+    flags = response.json()["flags"]
+    assert flags == {key: definition.default for key, definition in REGISTRY.items()}
+    assert flags["orders.enabled"] is True
 
 
 async def test_flag_toggle_is_committed_by_the_real_unit_of_work(migrated_database: str):

@@ -1,0 +1,91 @@
+import { defineStore } from 'pinia'
+import { ordersApi, type Order, type OrdersApi } from '../api/orders'
+import { errorCodeOf } from '../i18n/errors'
+
+export type OrdersLoadState = 'idle' | 'loading' | 'ready' | 'error'
+
+function initial() {
+  return {
+    state: 'idle' as OrdersLoadState,
+    items: [] as Order[],
+    nextCursor: null as string | null,
+    current: null as Order | null,
+    currentState: 'idle' as OrdersLoadState,
+    currentError: null as string | null,
+    moreState: 'idle' as OrdersLoadState,
+    seq: 0,
+    currentSeq: 0
+  }
+}
+
+export const useOrdersStore = defineStore('orders', {
+  state: initial,
+  actions: {
+    async loadList(client: OrdersApi = ordersApi()) {
+      const seq = this.seq + 1
+      this.seq = seq
+      this.state = 'loading'
+      try {
+        const page = await client.list()
+        if (seq !== this.seq) return
+        this.items = page.items
+        this.nextCursor = page.next_cursor
+        this.moreState = 'idle'
+        this.state = 'ready'
+      } catch {
+        if (seq !== this.seq) return
+        this.state = 'error'
+      }
+    },
+    async loadMore(client: OrdersApi = ordersApi()) {
+      const cursor = this.nextCursor
+      if (cursor === null || this.moreState === 'loading' || this.state !== 'ready') return
+      const seq = this.seq
+      this.moreState = 'loading'
+      try {
+        const page = await client.list(cursor)
+        if (seq !== this.seq) return
+        const known = new Set(this.items.map((order) => order.id))
+        this.items = [...this.items, ...page.items.filter((order) => !known.has(order.id))]
+        this.nextCursor = page.next_cursor
+        this.moreState = 'ready'
+      } catch {
+        if (seq !== this.seq) return
+        this.moreState = 'error'
+      }
+    },
+    remember(order: Order) {
+      this.currentSeq += 1
+      this.current = order
+      this.currentState = 'ready'
+      this.currentError = null
+    },
+    async loadOne(id: string, client: OrdersApi = ordersApi()) {
+      const refreshing = this.current?.id === id && this.currentState === 'ready'
+      const seq = this.currentSeq + 1
+      this.currentSeq = seq
+      if (!refreshing) {
+        this.current = null
+        this.currentState = 'loading'
+        this.currentError = null
+      }
+      try {
+        const order = await client.get(id)
+        if (seq !== this.currentSeq) return
+        this.current = order
+        this.currentState = 'ready'
+      } catch (error) {
+        if (seq !== this.currentSeq || refreshing) return
+        this.currentError = errorCodeOf(error)
+        this.currentState = 'error'
+      }
+    },
+    resetForSession() {
+      const seq = this.seq + 1
+      const currentSeq = this.currentSeq + 1
+      this.$reset()
+      this.seq = seq
+      this.currentSeq = currentSeq
+    }
+  }
+})

@@ -257,13 +257,13 @@ async function mountCart(quote: () => Response, addresses: unknown[] = [homeAddr
 }
 
 describe('cart delivery block', () => {
-  it('shows the fee, the free-delivery hint and total = subtotal + fee, checkout disabled', async () => {
+  it('shows the fee, the free-delivery hint and total = subtotal + fee, checkout enabled', async () => {
     const { wrapper, calls } = await mountCart(() => json(deliverable()))
     expect(calls.some((call) => call.url === '/api/cart/delivery?address_id=a1')).toBe(true)
     expect(wrapper.find('[data-test="delivery-fee"]').text()).toContain('8 000')
     expect(wrapper.find('[data-test="delivery-to-free"]').text()).toBe('Yana 12 000 soʻm qoʻshsangiz bepul')
     expect(wrapper.find('[data-test="cart-total"]').text()).toContain('32 000')
-    expect(wrapper.find('[data-test="checkout"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-test="checkout"]').attributes('disabled')).toBeUndefined()
   })
 
   it('shows Bepul when delivery is free', async () => {
@@ -314,8 +314,8 @@ describe('checkout rule', () => {
     for (const [ready, delivery, open, expected] of cases) expect(canCheckout(ready, delivery, open)).toBe(expected)
   })
 
-  it('keeps checkout closed until the checkout feature ships', () => {
-    expect(canCheckout(true, { deliverable: true })).toBe(false)
+  it('opens checkout for a ready, deliverable cart', () => {
+    expect(canCheckout(true, { deliverable: true }, true)).toBe(true)
   })
 
   it('is false while the quote is loading, outside zones or without an address', () => {

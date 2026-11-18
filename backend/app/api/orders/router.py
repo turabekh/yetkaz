@@ -1,0 +1,215 @@
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.deps import CurrentClaims, OrderPlacement
+from app.core.accounts.entities import AccessClaims, Role
+from app.core.orders.cart import CartOwner
+from app.core.orders.errors import OrderCustomersOnly
+from app.core.orders.placement import (
+    NOTE_MAX,
+    CheckoutOptions,
+    Order,
+    OrderPayment,
+    PlaceRequest,
+    SubstitutionPolicy,
+)
+
+router = APIRouter(prefix="/api/orders", tags=["orders"])
+checkout_router = APIRouter(prefix="/api/checkout", tags=["orders"])
+
+CUSTOMER_ONLY = frozenset({Role.CUSTOMER})
+MONEY_MAX = 2**53 - 1
+LIST_MAX = 50
+
+
+class PlaceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    client_id: UUID
+    address_id: UUID
+    substitution_policy: Literal["call_me", "best_match", "no_substitute"] = "call_me"
+    payment_method: Literal["cash", "transfer"]
+    note: Annotated[str, Field(max_length=NOTE_MAX)] | None = None
+    expected_total: Annotated[int, Field(ge=0, le=MONEY_MAX, strict=True)] | None = None
+
+
+class OrderItemOut(BaseModel):
+    product_id: str
+    name_uz: str
+    name_ru: str
+    unit: str
+    requested_qty: str
+    unit_price: int
+    line_total: int
+    status: str
+
+
+class OrderAddressOut(BaseModel):
+    lat: str
+    lng: str
+    landmark: str
+    street: str | None
+    house: str | None
+    phone: str
+    label: str | None
+
+
+class OrderOut(BaseModel):
+    id: str
+    number: int
+    status: str
+    placed_at: str
+    substitution_policy: str
+    payment_method: str
+    payment_status: str
+    address: OrderAddressOut
+    delivery_zone_name: str | None
+    subtotal: int
+    delivery_fee: int
+    total: int
+    note: str | None
+    items: list[OrderItemOut]
+
+
+class OrderListOut(BaseModel):
+    items: list[OrderOut]
+    next_cursor: str | None
+
+
+class CheckoutAddressOut(BaseModel):
+    id: str
+    landmark: str
+    phone: str
+    label: str | None
+
+
+class CheckoutOptionsOut(BaseModel):
+    payment_methods: list[str]
+    transfer_card: str | None
+    min_total: int
+    substitution_policies: list[str]
+    default_address: CheckoutAddressOut | None
+    ordering_enabled: bool
+
+
+def order_out(order: Order) -> OrderOut:
+    return OrderOut(
+        id=order.id,
+        number=order.number,
+        status=order.status,
+        placed_at=order.placed_at.isoformat(),
+        substitution_policy=order.substitution_policy,
+        payment_method=order.payment_method,
+        payment_status=order.payment_status,
+        address=OrderAddressOut(**order.address),
+        delivery_zone_name=order.delivery_zone_name,
+        subtotal=order.subtotal,
+        delivery_fee=order.delivery_fee,
+        total=order.total,
+        note=order.note,
+        items=[
+            OrderItemOut(
+                product_id=i.product_id,
+                name_uz=i.name_uz,
+                name_ru=i.name_ru,
+                unit=i.unit,
+                requested_qty=str(i.requested_qty),
+                unit_price=i.unit_price,
+                line_total=i.line_total,
+                status=i.status,
+            )
+            for i in order.items
+        ],
+    )
+
+
+def options_out(options: CheckoutOptions) -> CheckoutOptionsOut:
+    address = options.default_address
+    return CheckoutOptionsOut(
+        payment_methods=options.payment_methods,
+        transfer_card=options.transfer_card,
+        min_total=options.min_total,
+        substitution_policies=options.substitution_policies,
+        default_address=CheckoutAddressOut(
+            id=address.id, landmark=address.landmark, phone=address.phone, label=address.label
+        )
+        if address
+        else None,
+        ordering_enabled=options.ordering_enabled,
+    )
+
+
+def customer_owner(request: Request, claims: AccessClaims) -> CartOwner:
+    if not claims.has_any(CUSTOMER_ONLY):
+        raise OrderCustomersOnly()
+    ip = request.client.host if request.client else None
+    return CartOwner(user_id=claims.user_id, ip=ip, impersonator_id=claims.impersonator_id)
+
+
+def no_store(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store"
+
+
+@router.post("", response_model=OrderOut, status_code=201)
+async def place_order(
+    body: PlaceIn,
+    request: Request,
+    response: Response,
+    claims: CurrentClaims,
+    orders: OrderPlacement,
+) -> OrderOut:
+    no_store(response)
+    owner = customer_owner(request, claims)
+    order, created = await orders.place(
+        owner,
+        PlaceRequest(
+            client_id=str(body.client_id),
+            address_id=str(body.address_id),
+            substitution_policy=SubstitutionPolicy(body.substitution_policy),
+            payment_method=OrderPayment(body.payment_method),
+            note=body.note,
+            expected_total=body.expected_total,
+        ),
+    )
+    if not created:
+        response.status_code = 200
+    return order_out(order)
+
+
+@router.get("", response_model=OrderListOut)
+async def list_orders(
+    request: Request,
+    response: Response,
+    claims: CurrentClaims,
+    orders: OrderPlacement,
+    limit: Annotated[int, Query(ge=1, le=LIST_MAX)] = 20,
+    cursor: UUID | None = None,
+) -> OrderListOut:
+    no_store(response)
+    owner = customer_owner(request, claims)
+    found = await orders.list(owner, limit + 1, str(cursor) if cursor else None)
+    page = found[:limit]
+    next_cursor = page[-1].id if len(found) > limit else None
+    return OrderListOut(items=[order_out(o) for o in page], next_cursor=next_cursor)
+
+
+@router.get("/{order_id}", response_model=OrderOut)
+async def get_order(
+    order_id: UUID,
+    request: Request,
+    response: Response,
+    claims: CurrentClaims,
+    orders: OrderPlacement,
+) -> OrderOut:
+    no_store(response)
+    return order_out(await orders.get(customer_owner(request, claims), str(order_id)))
+
+
+@checkout_router.get("/options", response_model=CheckoutOptionsOut)
+async def checkout_options(
+    request: Request, response: Response, claims: CurrentClaims, orders: OrderPlacement
+) -> CheckoutOptionsOut:
+    no_store(response)
+    return options_out(await orders.options(customer_owner(request, claims)))

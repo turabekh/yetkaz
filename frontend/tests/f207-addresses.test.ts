@@ -542,3 +542,11 @@ describe('address review fixes', () => {
     }
   })
 })
+
+describe('addresses page default hint', () => {
+  it('tells the customer the default address is used for delivery', async () => {
+    backend(customer, [address()])
+    const { wrapper } = await mountAt('/account/addresses')
+    expect(wrapper.get('[data-test="addresses-default-hint"]').text()).toBe('Buyurtmalar asosiy manzilga yetkaziladi.')
+  })
+})

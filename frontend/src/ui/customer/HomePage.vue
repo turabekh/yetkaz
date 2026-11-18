@@ -7,7 +7,7 @@ import CatalogStatus from './catalog/CatalogStatus.vue'
 import CategoryTiles from './catalog/CategoryTiles.vue'
 import { useCatalogStore } from '../../core/stores/catalog'
 import { searchQuery } from '../../core/domain/catalog'
-import { accountPath, addressesPath, customerSignInPath, isCustomer, newAddressPath } from '../../core/auth/access'
+import { addressesPath, customerSignInPath, isCustomer, newAddressPath, ordersListPath } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
 import type { ProductCardData } from '../../core/api/catalog'
 import { useAddressOwner } from './address/useAddressOwner'
@@ -19,7 +19,7 @@ const session = useSessionStore()
 const query = ref('')
 const buyAgain = ref<ProductCardData[]>([])
 const storeName = computed(() => (catalog.homeState === 'ready' ? catalog.home?.store.name || t('catalog.storeFallback') : ''))
-const ordersPath = computed(() => (isCustomer(session.roles) ? accountPath : customerSignInPath))
+const ordersPath = computed(() => (isCustomer(session.roles) ? ordersListPath : customerSignInPath))
 const categories = computed(() => catalog.home?.categories ?? [])
 const { addresses } = useAddressOwner()
 const addressPath = computed(() => (addresses.defaultAddress || (addresses.state === 'ready' && addresses.items.length > 0) ? addressesPath : newAddressPath))

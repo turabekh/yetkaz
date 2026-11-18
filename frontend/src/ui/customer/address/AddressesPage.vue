@@ -54,6 +54,7 @@ async function confirmRemove(id: string) {
     <template v-else>
       <p v-if="errorText" class="addresses__status addresses__status--error" role="alert" data-test="addresses-error">{{ errorText }}</p>
       <p v-if="notice" class="addresses__status" role="status" data-test="addresses-notice">{{ notice }}</p>
+      <p class="addresses__hint" data-test="addresses-default-hint">{{ t('address.defaultHint') }}</p>
       <ul class="addresses__list" data-test="address-list">
         <li v-for="item in addresses.items" :key="item.id" class="addresses__item" data-test="address-item">
           <div class="addresses__info">
@@ -82,6 +83,7 @@ async function confirmRemove(id: string) {
 <style scoped>
 .addresses { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); }
 .addresses__title { margin: 0; font-size: var(--text-xl); font-weight: 800; }
+.addresses__hint { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
 .addresses__status { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-md); color: var(--ink-2); }
 .addresses__status--error { flex-direction: column; align-items: flex-start; color: var(--danger); }
 .addresses__list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }

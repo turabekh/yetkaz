@@ -68,10 +68,8 @@ export function amountToFree(quote: DeliveryQuote | null): number | null {
   return left > 0 ? left : null
 }
 
-export const checkoutOpen = false
-
-export function canCheckout(cartReady: boolean, delivery: { deliverable: boolean }, open: boolean = checkoutOpen): boolean {
-  return open && cartReady && delivery.deliverable
+export function canCheckout(cartReady: boolean, delivery: { deliverable: boolean }, orderingEnabled: boolean): boolean {
+  return orderingEnabled && cartReady && delivery.deliverable
 }
 
 export function withCoordinate(centre: ZoneDraft['centre'], axis: 'lat' | 'lng', text: string): ZoneDraft['centre'] {
