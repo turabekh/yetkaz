@@ -107,3 +107,23 @@ export interface Setting {
 export interface SettingsList {
   items: Setting[]
 }
+
+export interface PublicFlags {
+  flags: Record<string, boolean>
+}
+
+export interface AdminFlag {
+  key: string
+  label: string
+  description: string
+  default: boolean
+  enabled: boolean
+  overridden: boolean
+  updated_by: string | null
+  updated_by_username: string | null
+  updated_at: string | null
+}
+
+export interface AdminFlagList {
+  items: AdminFlag[]
+}

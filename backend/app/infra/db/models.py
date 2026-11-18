@@ -71,3 +71,14 @@ class ConfigValueRow(IdMixin, StoreScopedMixin, Base):
     updated_by: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
+
+
+class FeatureFlagRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "feature_flags"
+    __table_args__ = (UniqueConstraint("store_id", "key"),)
+
+    key: Mapped[str] = mapped_column(String(100), nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    updated_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )

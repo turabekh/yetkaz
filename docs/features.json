@@ -223,7 +223,9 @@
         "Admin page toggles flags with description and last change; audit-logged",
         "A test fails on use of an unregistered flag"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T04:27:34Z",
+      "finished_at": "2026-11-18T04:40:56Z"
     },
     {
       "id": "F-011",

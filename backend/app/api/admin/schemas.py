@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class AuditEntryOut(BaseModel):
@@ -62,3 +62,29 @@ class SettingsListOut(BaseModel):
 
 class SettingIn(BaseModel):
     value: Any
+
+
+class FlagOut(BaseModel):
+    key: str
+    label: str
+    description: str
+    default: bool
+    enabled: bool
+    overridden: bool
+    updated_by: str | None
+    updated_by_username: str | None
+    updated_at: datetime | None
+
+
+class FlagsListOut(BaseModel):
+    items: list[FlagOut]
+
+
+class FlagIn(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    enabled: bool
+
+
+class PublicFlagsOut(BaseModel):
+    flags: dict[str, bool]

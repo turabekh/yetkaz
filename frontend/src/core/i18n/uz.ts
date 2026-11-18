@@ -77,9 +77,25 @@ export default {
       secret_read_only: 'Maxfiy kalitlarni faqat serverda oʻzgartirish mumkin.',
       env_only: 'Bu qiymat server muhitidan olinadi, uni bu yerda oʻzgartirib boʻlmaydi.',
       unknown_key: 'Bu sozlama endi mavjud emas. Sahifani yangilang.'
-    }
+    },
+    flags: { unknown_key: 'Bu flag endi mavjud emas. Sahifani yangilang.' }
   },
-  adminNav: { label: 'Admin menyusi', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)' },
+  adminNav: { label: 'Admin menyusi', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari' },
+  flags: {
+    title: 'Funksiya flaglari',
+    intro: 'Doʻkon uchun funksiyalarni yoqing yoki oʻchiring.',
+    empty: 'Roʻyxatdan oʻtgan flaglar yoʻq.',
+    retry: 'Qayta urinish',
+    reset: 'Standartga qaytarish',
+    saved: 'Saqlandi',
+    on: 'Yoqilgan',
+    off: 'Oʻchirilgan',
+    default: 'Standart: {value}',
+    overridden: 'Standartdan oʻzgartirilgan',
+    changedBy: '{who} oʻzgartirdi · {when}',
+    system: 'tizim',
+    notChanged: 'Hech oʻzgartirilmagan'
+  },
   settings: {
     title: 'Sozlamalar',
     search: 'Sozlamalarni qidirish',

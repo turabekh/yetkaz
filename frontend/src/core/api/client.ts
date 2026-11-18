@@ -1,4 +1,15 @@
-import type { AuditFacets, AuditPage, Health, LoginInput, Me, Setting, SettingsList } from './types'
+import type {
+  AdminFlag,
+  AdminFlagList,
+  AuditFacets,
+  AuditPage,
+  Health,
+  LoginInput,
+  Me,
+  PublicFlags,
+  Setting,
+  SettingsList
+} from './types'
 import { ApiError, apiErrorFromResponse, networkError } from './errors'
 
 export { ApiError } from './errors'
@@ -90,6 +101,15 @@ export function createApiClient(
         headers: { 'Content-Type': 'application/json' }
       }),
     resetSetting: (key: string) => request<Setting>(`/admin/settings/${encodeURIComponent(key)}`, { method: 'DELETE' }),
+    publicFlags: () => request<PublicFlags>('/flags', undefined, { retryOnExpiry: false }),
+    listAdminFlags: () => request<AdminFlagList>('/admin/flags'),
+    updateFlag: (key: string, enabled: boolean) =>
+      request<AdminFlag>(`/admin/flags/${encodeURIComponent(key)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ enabled }),
+        headers: { 'Content-Type': 'application/json' }
+      }),
+    resetFlag: (key: string) => request<AdminFlag>(`/admin/flags/${encodeURIComponent(key)}`, { method: 'DELETE' }),
     setOnSessionLost: (handler: (() => void) | undefined) => {
       onSessionLost = handler
     }

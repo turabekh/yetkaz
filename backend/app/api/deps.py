@@ -9,6 +9,7 @@ from app.core.accounts.service import AuthService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
 from app.core.errors import DomainError
+from app.core.flags.service import FlagsService
 from app.core.settings.service import SettingsService
 
 ACCESS_COOKIE = "access_token"
@@ -91,3 +92,10 @@ def get_settings_service(
 
 
 Settings = Annotated[SettingsService, Depends(get_settings_service)]
+
+
+def get_flags_service(request: Request, session: DbSession, context: AuditCtx) -> FlagsService:
+    return request.app.state.flags_service(session, context)
+
+
+Flags = Annotated[FlagsService, Depends(get_flags_service)]

@@ -14,6 +14,7 @@ export const adminNav: readonly AdminNavItem[] = [
   { name: 'admin-home', to: '/admin', labelKey: 'adminNav.home', icon: 'o_home', roles: adminRoles },
   { name: 'admin-audit', to: '/admin/audit', labelKey: 'adminNav.audit', icon: 'o_history', roles: adminRoles },
   { name: 'admin-settings', to: '/admin/settings', labelKey: 'adminNav.settings', icon: 'o_settings', roles: adminRoles },
+  { name: 'admin-flags', to: '/admin/flags', labelKey: 'adminNav.flags', icon: 'o_toggle_on', roles: adminRoles },
   {
     name: 'admin-dev-components',
     to: '/admin/dev/components',

@@ -6,10 +6,12 @@ from app.core.accounts.service import AuthService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
+from app.core.flags.service import FlagsService
 from app.core.settings.ports import EnvironmentSource
 from app.core.settings.service import SettingsService
 from app.infra.db.repos.accounts import SqlRefreshTokenRepo, SqlStoreRepo, SqlUserRepo
 from app.infra.db.repos.audit import SqlAuditRepo
+from app.infra.db.repos.flags import SqlFlagRepo
 from app.infra.db.repos.settings import SqlConfigRepo
 from app.infra.environment import ProcessEnvironment
 
@@ -54,6 +56,17 @@ def auth_service_factory(
             throttle=throttle,
             audit=audit(session, context),
             settings=settings(session, context),
+        )
+
+    return build
+
+
+def flags_service_factory(clock: Clock) -> Callable[..., FlagsService]:
+    audit = audit_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> FlagsService:
+        return FlagsService(
+            SqlFlagRepo(session), SqlStoreRepo(session), clock, audit(session, context)
         )
 
     return build

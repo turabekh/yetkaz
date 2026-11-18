@@ -22,6 +22,7 @@ export const routes: RouteRecordRaw[] = [
       { path: '', name: 'admin-home', component: () => import('../ui/admin/AdminHomePage.vue') },
       { path: 'audit', name: 'admin-audit', component: () => import('../ui/admin/AuditPage.vue') },
       { path: 'settings', name: 'admin-settings', component: () => import('../ui/admin/SettingsPage.vue') },
+      { path: 'flags', name: 'admin-flags', component: () => import('../ui/admin/FlagsPage.vue') },
       { path: 'dev/components', name: 'admin-dev-components', component: () => import('../ui/admin/dev/ComponentGalleryPage.vue') }
     ]
   },

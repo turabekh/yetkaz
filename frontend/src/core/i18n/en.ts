@@ -79,9 +79,25 @@ const en: Messages = {
       secret_read_only: 'Secrets can only be changed on the server.',
       env_only: 'This value comes from the server environment and cannot be changed here.',
       unknown_key: 'This setting no longer exists. Reload the page.'
-    }
+    },
+    flags: { unknown_key: 'This flag no longer exists. Reload the page.' }
   },
-  adminNav: { label: 'Admin menu', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)' },
+  adminNav: { label: 'Admin menu', home: 'Home', audit: 'Audit log', settings: 'Settings', components: 'Components (dev)', flags: 'Feature flags' },
+  flags: {
+    title: 'Feature flags',
+    intro: 'Turn features on or off for the whole store.',
+    empty: 'No flags are registered.',
+    retry: 'Try again',
+    reset: 'Reset to default',
+    saved: 'Saved',
+    on: 'On',
+    off: 'Off',
+    default: 'Default: {value}',
+    overridden: 'Changed from default',
+    changedBy: 'Changed by {who} · {when}',
+    system: 'system',
+    notChanged: 'Never changed'
+  },
   settings: {
     title: 'Settings',
     search: 'Search settings',
