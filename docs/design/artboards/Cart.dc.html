@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Cart and checkout</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1D5FA8}a:hover{color:#164A84}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F5F2; font-family: 'Manrope', system-ui, sans-serif; color: #13201B; overflow: hidden; display: flex; flex-direction: column">
+
+<div style="display: flex; align-items: center; gap: 4px; padding: 8px 8px 4px">
+<a href="Home.dc.html" aria-label="Orqaga" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#13201B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<div style="font-size: 26px; font-weight: 800; line-height: 32px">Savat</div>
+</div>
+
+<div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 0">
+
+<div style="background: #FFFFFF; border: 1px solid #DCE3DE; border-radius: 16px; padding: 0 12px; display: flex; flex-direction: column">
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 60px; border-bottom: 1px solid #DCE3DE">
+<div style="display: flex; flex-direction: column; min-width: 0">
+<div style="font-size: 15px; font-weight: 600; line-height: 20px">Kartoshka</div>
+<div style="font-size: 13px; font-weight: 600; color: #4A5953; font-variant-numeric: tabular-nums">12 000 so‘m</div>
+</div>
+<div style="display: flex; align-items: center; gap: 4px">
+<button aria-label="Kamaytirish" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #DCE3DE; background: #FFFFFF; padding: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#13201B" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+<div style="width: 58px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums">2 kg</div>
+<button aria-label="Ko‘paytirish" style="width: 44px; height: 44px; border-radius: 10px; border: 0; background: #E3F2EC; padding: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6E4F" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 60px; border-bottom: 1px solid #DCE3DE">
+<div style="display: flex; flex-direction: column; min-width: 0">
+<div style="font-size: 15px; font-weight: 600; line-height: 20px">Patir non</div>
+<div style="font-size: 13px; font-weight: 600; color: #4A5953; font-variant-numeric: tabular-nums">16 000 so‘m</div>
+</div>
+<div style="display: flex; align-items: center; gap: 4px">
+<button aria-label="Kamaytirish" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #DCE3DE; background: #FFFFFF; padding: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#13201B" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+<div style="width: 58px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums">4 dona</div>
+<button aria-label="Ko‘paytirish" style="width: 44px; height: 44px; border-radius: 10px; border: 0; background: #E3F2EC; padding: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6E4F" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 60px; border-bottom: 1px solid #DCE3DE">
+<div style="display: flex; flex-direction: column; min-width: 0">
+<div style="font-size: 15px; font-weight: 600; line-height: 20px">Shakar</div>
+<div style="font-size: 13px; font-weight: 600; color: #4A5953; font-variant-numeric: tabular-nums">13 000 so‘m</div>
+</div>
+<div style="display: flex; align-items: center; gap: 4px">
+<button aria-label="Kamaytirish" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #DCE3DE; background: #FFFFFF; padding: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#13201B" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+<div style="width: 58px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums">1 kg</div>
+<button aria-label="Ko‘paytirish" style="width: 44px; height: 44px; border-radius: 10px; border: 0; background: #E3F2EC; padding: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6E4F" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 60px">
+<div style="display: flex; flex-direction: column; min-width: 0">
+<div style="font-size: 15px; font-weight: 600; line-height: 20px">Paxta yog‘i, 1 l</div>
+<div style="font-size: 13px; font-weight: 600; color: #4A5953; font-variant-numeric: tabular-nums">19 000 so‘m</div>
+</div>
+<div style="display: flex; align-items: center; gap: 4px">
+<button aria-label="Kamaytirish" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #DCE3DE; background: #FFFFFF; padding: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#13201B" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+<div style="width: 58px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums">1 dona</div>
+<button aria-label="Ko‘paytirish" style="width: 44px; height: 44px; border-radius: 10px; border: 0; background: #E3F2EC; padding: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6E4F" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+</div>
+</div>
+
+</div>
+
+<button style="background: #FFFFFF; border: 1px solid #DCE3DE; border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 12px; text-align: left; font-family: inherit; color: #13201B">
+<span style="width: 40px; height: 40px; border-radius: 999px; background: #E3F2EC; display: flex; align-items: center; justify-content: center; flex: 0 0 auto">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B6E4F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+</span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0">
+<span style="font-size: 15px; font-weight: 700; line-height: 20px">Uy</span>
+<span style="font-size: 13px; font-weight: 500; color: #4A5953; line-height: 18px">Eski bozor yonida, ko‘k darvoza · [telefon]</span>
+</span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A5953" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; font-weight: 700; color: #4A5953">Mahsulot tugagan bo‘lsa</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button aria-pressed="true" style="height: 46px; border-radius: 12px; border: 1.5px solid #0B6E4F; background: #E3F2EC; color: #13201B; font-family: inherit; font-size: 14px; font-weight: 700">So‘rang</button>
+<button aria-pressed="false" style="height: 46px; border-radius: 12px; border: 1px solid #B9C5BE; background: #FFFFFF; color: #13201B; font-family: inherit; font-size: 14px; font-weight: 600">O‘xshashi</button>
+<button aria-pressed="false" style="height: 46px; border-radius: 12px; border: 1px solid #B9C5BE; background: #FFFFFF; color: #13201B; font-family: inherit; font-size: 14px; font-weight: 600">Kerak emas</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; font-weight: 700; color: #4A5953">To‘lov</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button aria-pressed="true" style="height: 46px; border-radius: 12px; border: 1.5px solid #0B6E4F; background: #E3F2EC; color: #13201B; font-family: inherit; font-size: 14px; font-weight: 700">Naqd pul</button>
+<button aria-pressed="false" style="height: 46px; border-radius: 12px; border: 1px solid #B9C5BE; background: #FFFFFF; color: #13201B; font-family: inherit; font-size: 14px; font-weight: 600">Kartadan o‘tkazma</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 22px">
+<div style="display: flex; justify-content: space-between; color: #4A5953"><span>Mahsulotlar</span><span style="font-variant-numeric: tabular-nums">60 000 so‘m</span></div>
+<div style="display: flex; justify-content: space-between; color: #4A5953"><span>Yetkazib berish</span><span style="font-variant-numeric: tabular-nums">8 000 so‘m</span></div>
+</div>
+
+</div>
+
+<div style="padding: 12px 16px 22px; background: #FFFFFF; border-top: 1px solid #DCE3DE">
+<button style="width: 100%; height: 56px; border-radius: 14px; border: 0; background: #0B6E4F; color: #FFFFFF; font-family: inherit; display: flex; align-items: center; justify-content: space-between; padding: 0 18px">
+<span style="font-size: 17px; font-weight: 700">Buyurtma berish</span>
+<span style="font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums">68 000 so‘m</span>
+</button>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

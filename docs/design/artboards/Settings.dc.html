@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin settings and flags</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#13201B}a:hover{color:#0B6E4F}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 940px; background: #F3F5F2; font-family: 'Manrope', system-ui, sans-serif; color: #13201B; font-size: 14px">
+
+<nav aria-label="Admin menu" style="flex: 1 1 200px; background: #13201B; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 17px; font-weight: 800; color: #FFFFFF; padding: 4px 12px 16px">Yetkaz admin</div>
+<a href="#orders" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Orders</a>
+<a href="#stock" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Inventory</a>
+<a href="#staff" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Staff</a>
+<a href="#settings" aria-current="page" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; background: #0B6E4F; color: #FFFFFF; text-decoration: none; font-weight: 700">Settings</a>
+<a href="#flags" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Feature flags</a>
+<a href="#audit" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Audit log</a>
+<a href="DevProgress.dc.html" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Dev</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+
+<div style="background: #B4530A; color: #FFFFFF; padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700">
+<span style="display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Viewing as Zara (admin). Payments and password changes are off.</span>
+<button style="height: 36px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #FFFFFF; background: transparent; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 800">Stop</button>
+</div>
+
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-size: 26px; font-weight: 800; line-height: 32px">Settings</h1>
+<div style="position: relative; flex: 0 1 320px">
+<label for="ss" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search settings</label>
+<input id="ss" type="search" placeholder="Search by name or key" style="width: 100%; height: 44px; box-sizing: border-box; border: 1px solid #DCE3DE; border-radius: 12px; padding: 0 14px; font-family: inherit; font-size: 14px; background: #FFFFFF; color: #13201B">
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+<section aria-label="Groups" style="flex: 1 1 150px; min-width: 0; display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="10">
+<sc-if value="{{g.active}}" hint-placeholder-val="{{false}}"><a href="#g" aria-current="true" style="flex: 1 1 140px; height: 40px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 10px; background: #FFFFFF; border: 1.5px solid #0B6E4F; text-decoration: none; font-weight: 800"><span>{{g.name}}</span><span style="font-size: 12px; color: #4A5953; font-variant-numeric: tabular-nums">{{g.count}}</span></a></sc-if>
+<sc-if value="{{g.idle}}" hint-placeholder-val="{{true}}"><a href="#g" style="flex: 1 1 140px; height: 40px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 10px; border: 1.5px solid transparent; text-decoration: none; font-weight: 600; color: #4A5953"><span>{{g.name}}</span><span style="font-size: 12px; font-variant-numeric: tabular-nums">{{g.count}}</span></a></sc-if>
+</sc-for>
+</section>
+
+<section aria-label="Voice settings" style="flex: 4 1 440px; min-width: 0; background: #FFFFFF; border: 1px solid #DCE3DE; border-radius: 16px; display: flex; flex-direction: column">
+<div style="padding: 16px 18px; font-size: 17px; font-weight: 800; border-bottom: 1px solid #DCE3DE">Voice</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #DCE3DE">
+<div style="flex: 3 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<label for="stt" style="font-weight: 800">Speech-to-text provider</label>
+<div style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #4A5953">voice.stt_provider</div>
+<div style="font-size: 13px; color: #4A5953; line-height: 19px">Which service turns voice notes into text. With "fake" every voice note goes to the operator.</div>
+</div>
+<div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 4px">
+<select id="stt" style="height: 44px; border: 1.5px solid #B4530A; border-radius: 10px; padding: 0 10px; font-family: inherit; font-size: 14px; font-weight: 700; background: #FFFFFF; color: #13201B"><option>elevenlabs</option><option>aisha</option><option>fake</option></select>
+<div style="font-size: 12px; color: #4A5953">Default: fake · changed by owner, 2 days ago · <a href="#reset" style="font-weight: 700; color: #1D5FA8">Reset</a></div>
+</div>
+</div>
+
+<sc-for list="{{numbers}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #DCE3DE">
+<div style="flex: 3 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-weight: 800">{{s.label}}</div>
+<div style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #4A5953">{{s.key}}</div>
+<div style="font-size: 13px; color: #4A5953; line-height: 19px">{{s.help}}</div>
+</div>
+<div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 4px">
+<input type="text" inputmode="decimal" aria-label="{{s.label}}" value="{{s.value}}" style="height: 44px; box-sizing: border-box; border: 1px solid #B9C5BE; border-radius: 10px; padding: 0 12px; font-family: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: #13201B; width: 100%">
+<div style="font-size: 12px; color: #4A5953">{{s.note}}</div>
+</div>
+</div>
+</sc-for>
+
+<sc-for list="{{secrets}}" as="k" hint-placeholder-count="2">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #DCE3DE">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-weight: 800">{{k.label}}</div>
+<div style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #4A5953">{{k.env}} · set in .env, never shown here</div>
+</div>
+<sc-if value="{{k.set}}" hint-placeholder-val="{{true}}"><span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: #E3F2EC; color: #095C42; font-size: 12px; font-weight: 700"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#095C42" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Set</span></sc-if>
+<sc-if value="{{k.unset}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: #F3F5F2; border: 1px solid #B9C5BE; color: #4A5953; font-size: 12px; font-weight: 700"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4A5953" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"></path></svg>Not set</span></sc-if>
+</div>
+</sc-for>
+
+<div style="padding: 12px 18px; font-size: 13px; color: #4A5953">Changes apply at once and are written to the audit log.</div>
+</section>
+
+<section aria-label="Feature flags" style="flex: 2 1 280px; min-width: 0; background: #FFFFFF; border: 1px solid #DCE3DE; border-radius: 16px; display: flex; flex-direction: column">
+<div style="padding: 16px 18px; font-size: 17px; font-weight: 800; border-bottom: 1px solid #DCE3DE">Feature flags</div>
+<sc-for list="{{flags}}" as="f" hint-placeholder-count="7">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid #DCE3DE">
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<div style="font-weight: 800">{{f.label}}</div>
+<div style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #4A5953">{{f.key}}</div>
+</div>
+<sc-if value="{{f.on}}" hint-placeholder-val="{{false}}"><button role="switch" aria-checked="true" aria-label="{{f.label}}" style="width: 52px; height: 44px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; flex: 0 0 auto"><span style="width: 52px; height: 30px; border-radius: 999px; background: #0B6E4F; display: flex; align-items: center; justify-content: flex-end; padding: 3px; box-sizing: border-box"><span style="width: 24px; height: 24px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0B6E4F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></span></button></sc-if>
+<sc-if value="{{f.off}}" hint-placeholder-val="{{true}}"><button role="switch" aria-checked="false" aria-label="{{f.label}}" style="width: 52px; height: 44px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; flex: 0 0 auto"><span style="width: 52px; height: 30px; border-radius: 999px; background: #B9C5BE; display: flex; align-items: center; justify-content: flex-start; padding: 3px; box-sizing: border-box"><span style="width: 24px; height: 24px; border-radius: 999px; background: #FFFFFF"></span></span></button></sc-if>
+</div>
+</sc-for>
+</section>
+
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+renderVals() {
+const groupNames = [['Store', 6], ['Orders', 5], ['Delivery', 7], ['Picking', 3], ['Inventory', 4], ['Voice', 7], ['Telegram', 3], ['Payments', 4], ['Auth', 2], ['System', 3]];
+const groups = groupNames.map(function (g) {
+return { name: g[0], count: String(g[1]), active: g[0] === 'Voice', idle: g[0] !== 'Voice' };
+});
+const numbers = [
+{ label: 'Send the cart without an operator above', key: 'voice.auto_threshold', help: 'Confidence from 0 to 1. Below this, the request goes to the operator queue.', value: '0.70', note: 'Default: 0.70' },
+{ label: 'Treat a match as certain above', key: 'voice.match_sure', help: 'Score a product needs to be added without asking the customer to choose.', value: '0.80', note: 'Default: 0.80' },
+{ label: 'Longest voice note, seconds', key: 'voice.max_seconds', help: 'Longer notes get a polite request to send a shorter one.', value: '120', note: 'Default: 120 · allowed 15 to 300' },
+{ label: 'Keep audio for, days', key: 'voice.retention_days', help: 'Audio is deleted after this. Transcripts stay with the request.', value: '30', note: 'Default: 30' }
+];
+const secrets = [
+{ label: 'ElevenLabs key', env: 'ELEVENLABS_API_KEY', set: true, unset: false },
+{ label: 'Aisha key', env: 'AISHA_API_KEY', set: false, unset: true }
+];
+const rawFlags = [
+['Dev page', 'admin.dev_page', true],
+['Send voice carts automatically', 'voice.auto_propose', true],
+['Microphone in the app', 'voice.app_mic', false],
+['Yandex Delivery through API', 'delivery.yandex_api', false],
+['Click payments', 'pay.click', false],
+['Payme payments', 'pay.payme', false],
+['POS', 'pos.enabled', false]
+];
+const flags = rawFlags.map(function (f) {
+return { label: f[0], key: f[1], on: f[2], off: !f[2] };
+});
+return { groups: groups, numbers: numbers, secrets: secrets, flags: flags };
+}
+}
+</script>
+</body>
+</html>

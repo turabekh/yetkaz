@@ -1,0 +1,66 @@
+name: yetkaz
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: yetkaz
+      POSTGRES_PASSWORD: yetkaz
+      POSTGRES_DB: yetkaz
+    ports:
+      - "5442:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yetkaz -d yetkaz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  py:
+    build:
+      context: .
+      dockerfile: docker/py.Dockerfile
+    working_dir: /app
+    env_file: .env
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql+asyncpg://yetkaz:yetkaz@db:5432/yetkaz
+      TEST_DATABASE_URL: postgresql+asyncpg://yetkaz:yetkaz@db:5432/yetkaz_test
+      UV_PROJECT_ENVIRONMENT: /venv
+      REPO_DIR: /repo
+      FILES_DIR: /data
+    volumes:
+      - ./backend:/app
+      - ./:/repo:ro
+      - pyvenv:/venv
+      - uvcache:/root/.cache/uv
+      - files:/data
+    ports:
+      - "8042:8042"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "/repo/docker/py-entry.sh"]
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    working_dir: /web
+    environment:
+      API_PROXY_TARGET: http://py:8042
+    volumes:
+      - ./frontend:/web
+      - ./docker:/entry:ro
+      - webmodules:/web/node_modules
+    ports:
+      - "9042:9042"
+    command: ["sh", "/entry/web-entry.sh"]
+
+volumes:
+  pgdata:
+  pyvenv:
+  uvcache:
+  files:
+  webmodules:

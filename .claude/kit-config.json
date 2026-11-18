@@ -1,0 +1,32 @@
+{
+  "subagent_soft_seconds": 600,
+  "subagent_hard_seconds": 900,
+  "subagent_max_tool_calls": 220,
+  "lost_grace_seconds": 180,
+  "stop_gate_limit": 3,
+  "evidence_agents": ["reviewer", "verifier"],
+  "protected_paths": [
+    ".claude/hooks/",
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+    ".claude/kit-config.json",
+    "scripts/kit.py",
+    "scripts/verify.sh",
+    "scripts/autopilot.sh",
+    "scripts/comment_scan.py",
+    "docs/features.json",
+    "docs/DECISIONS.md",
+    ".env"
+  ],
+  "keeper_only_paths": [".claude/agents/", ".claude/skills/"],
+  "keeper_agents": ["kit-keeper"],
+  "host_blocked_commands": [
+    "pip", "pip3", "uv", "npm", "npx", "pnpm", "yarn", "node", "pytest", "ruff", "alembic",
+    "quasar", "uvicorn", "brew", "apt", "apt-get", "playwright", "lint-imports", "vue-tsc",
+    "eslint", "vitest", "sudo"
+  ],
+  "host_python_allowed_prefixes": ["scripts/", ".claude/hooks/"],
+  "comment_guard_exts": [".py", ".ts", ".js", ".mjs", ".cjs", ".vue"],
+  "comment_guard_roots": ["backend", "frontend", "e2e"],
+  "comment_guard_skip_dirs": ["node_modules", ".venv", "dist", ".quasar", "backend/migrations/versions", "backend/eval/voice/samples"]
+}

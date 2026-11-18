@@ -1,0 +1,1310 @@
+{
+  "version": 1,
+  "phases": [
+    {
+      "id": 0,
+      "name": "Foundation"
+    },
+    {
+      "id": 1,
+      "name": "Catalog and inventory"
+    },
+    {
+      "id": 2,
+      "name": "Ordering and fulfilment"
+    },
+    {
+      "id": 3,
+      "name": "Voice"
+    },
+    {
+      "id": 4,
+      "name": "Integrations and POS"
+    }
+  ],
+  "features": [
+    {
+      "id": "F-001",
+      "phase": 0,
+      "title": "Toolchain proof",
+      "agents": [
+        "main"
+      ],
+      "deps": [],
+      "refs": "README; Makefile",
+      "acceptance": [
+        "`make up` starts db, py and web containers and all three stay running",
+        "`make verify` exits 0 with backend and frontend steps skipped, and writes a green stamp",
+        "`python3 scripts/kit.py check` passes; `.claude/state/` is ignored by git"
+      ],
+      "status": "done",
+      "started_at": "2026-11-18T02:15:32Z",
+      "finished_at": "2026-11-18T02:16:57Z"
+    },
+    {
+      "id": "F-002",
+      "phase": 0,
+      "title": "Backend scaffold",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-001"
+      ],
+      "refs": "ARCH 2, 3, 12; D-30, D-39",
+      "acceptance": [
+        "`backend/pyproject.toml` managed by uv; FastAPI app with `GET /api/health` returning status and version",
+        "ruff, pytest and import-linter configured; layer contracts from ARCH 3 pass and a deliberate violation fails",
+        "The py container serves the API on 8042 with reload; `make verify` runs the backend steps"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-003",
+      "phase": 0,
+      "title": "Frontend scaffold",
+      "agents": [
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-001"
+      ],
+      "refs": "ARCH 2, 3; D-31, D-39",
+      "acceptance": [
+        "Quasar SPA + PWA project written by hand, TypeScript strict, Pinia, Vitest, ESLint with the `src/core` import restriction",
+        "Route groups `/`, `/staff`, `/admin` each with a placeholder layout; dev server on 9042",
+        "A health badge on `/admin` calls `/api/health` through the `src/core` API client"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-004",
+      "phase": 0,
+      "title": "Database and migrations",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-002"
+      ],
+      "refs": "ARCH 4, 12; D-32",
+      "acceptance": [
+        "Async engine and session, Alembic with a comment-free template, `make migrate`",
+        "Base mixins for `store_id` and timestamps; `stores` table; extensions pg_trgm and vector enabled",
+        "Integration test fixtures create a test database once and roll back each test"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-005",
+      "phase": 0,
+      "title": "Design tokens and base components",
+      "agents": [
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-003"
+      ],
+      "refs": "DESIGN 2-5; docs/design/",
+      "acceptance": [
+        "Tokens from `docs/design/tokens.css` drive the Quasar theme; fonts are bundled, not loaded from a CDN",
+        "Components AppButton, AppCard, QtyStepper, StatusPill, MoneyText, EmptyState, MicButton exist with tests for stepper and money formatting",
+        "A `/admin/dev/components` gallery page shows every base component in each state"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-006",
+      "phase": 0,
+      "title": "Internationalisation",
+      "agents": [
+        "frontend-builder",
+        "backend-builder"
+      ],
+      "deps": [
+        "F-003",
+        "F-002"
+      ],
+      "refs": "D-10, D-43",
+      "acceptance": [
+        "Catalogues for uz, ru and en; locale switch persists; customer default uz, admin default en",
+        "API errors use `{code, message, fields}` and the frontend translates by `code`",
+        "A test fails when a key exists in one catalogue but not the others"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-007",
+      "phase": 0,
+      "title": "Staff sign-in and roles",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-004",
+        "F-006"
+      ],
+      "refs": "ARCH 9; D-21",
+      "acceptance": [
+        "Users with argon2 hashes and roles; login, refresh, logout with httpOnly cookies; owner seeded from env",
+        "A role dependency guards endpoints; tests cover allowed and denied roles",
+        "Login page and route guards for `/staff` and `/admin`"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-008",
+      "phase": 0,
+      "title": "Audit log",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-007"
+      ],
+      "refs": "ARCH 8",
+      "acceptance": [
+        "`audit.record` called from services stores actor, action, entity, before and after",
+        "Admin page lists entries with filters by actor, action, entity and date, and shows a before/after diff"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-009",
+      "phase": 0,
+      "title": "Settings registry and admin settings page",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-008"
+      ],
+      "refs": "ARCH 8; D-40",
+      "acceptance": [
+        "Typed registry with groups, defaults, bounds and secret entries; database overrides; validation errors by key",
+        "Admin page: search, grouped list, edit, reset to default, shows who changed what; secrets show set or not set only",
+        "Changes apply without restart and are audit-logged; a test fails on reading an unregistered key"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-010",
+      "phase": 0,
+      "title": "Feature flags",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-009"
+      ],
+      "refs": "ARCH 8",
+      "acceptance": [
+        "Flag registry and table; `flags.is_on` in core; frontend flags store loaded at start",
+        "Admin page toggles flags with description and last change; audit-logged",
+        "A test fails on use of an unregistered flag"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-011",
+      "phase": 0,
+      "title": "Admin shell and staff management",
+      "agents": [
+        "frontend-builder",
+        "backend-builder"
+      ],
+      "deps": [
+        "F-007",
+        "F-005"
+      ],
+      "refs": "DESIGN 7",
+      "acceptance": [
+        "Admin layout with role-aware navigation matching DESIGN; works at phone width",
+        "Staff page: create user, set roles, reset password, deactivate; all audit-logged"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-012",
+      "phase": 0,
+      "title": "Impersonation",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-011"
+      ],
+      "refs": "ARCH 9; D-23",
+      "acceptance": [
+        "Owner and admin can start and stop viewing as any user; a banner shows on every page while active",
+        "Payment and password endpoints refuse while impersonating; every impersonated request carries both ids in the audit log"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-013",
+      "phase": 0,
+      "title": "Dev page",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-011"
+      ],
+      "refs": "ARCH 11; DESIGN 7",
+      "acceptance": [
+        "`/admin/dev` shows progress by phase, the feature in progress, blocked features, inbox questions and finished history from the kit files",
+        "Shows subagent runs with duration and outcome, the last verify result, learnings, and the kit configuration read-only",
+        "Shows system health: database, worker heartbeat when present, adapters in use, which secrets are set",
+        "Available only with `APP_ENV=dev` or flag `admin.dev_page`; refreshes every 10 seconds"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-014",
+      "phase": 0,
+      "title": "Jobs worker",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-004"
+      ],
+      "refs": "ARCH 4; D-33",
+      "acceptance": [
+        "`jobs` table and a worker process that claims with SKIP LOCKED, retries with backoff and records the last error",
+        "Worker heartbeat visible in system health; a compose service runs it",
+        "Tests cover success, retry, give-up and two workers not taking the same job"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-015",
+      "phase": 0,
+      "title": "End-to-end smoke harness",
+      "agents": [
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-009",
+        "F-013"
+      ],
+      "refs": "ARCH 12",
+      "acceptance": [
+        "Playwright runs in a container through `make e2e`; no host install",
+        "One test: staff login, change a setting, see it in the audit log",
+        "`scripts/verify.d/e2e.sh` adds the smoke run to `make verify`"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-016",
+      "phase": 0,
+      "title": "Seed and demo data",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-007"
+      ],
+      "refs": "D-01, D-03",
+      "acceptance": [
+        "`make seed` creates the store, owner, staff for each role, categories and about 40 products with uz and ru names; safe to run twice",
+        "Seed products cover piece, kg, litre and pack units and include items with shared words to exercise matching"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-101",
+      "phase": 1,
+      "title": "Categories",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-011"
+      ],
+      "refs": "PRD 6",
+      "acceptance": [
+        "Category tree with sort order and uz/ru names; cannot delete a category that has products",
+        "Admin page to add, rename, reorder and move categories"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-102",
+      "phase": 1,
+      "title": "Products",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-101"
+      ],
+      "refs": "ARCH 4; PRD 6",
+      "acceptance": [
+        "Create and edit products with unit, step, weighed flag, price, shelf location, threshold, active",
+        "Admin list with search, category and status filters, paging; price changes are audit-logged",
+        "`search_text` is maintained from names and aliases"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-103",
+      "phase": 1,
+      "title": "Barcodes and scanning",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-102"
+      ],
+      "refs": "PRD 5.5, 5.7",
+      "acceptance": [
+        "Several barcodes per product; unique within the store; lookup endpoint by code",
+        "Scanner component reads with the phone camera and accepts a USB scanner as keyboard input",
+        "Unknown code offers to attach it to an existing product or create one"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-104",
+      "phase": 1,
+      "title": "Product photos",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-102"
+      ],
+      "refs": "D-38",
+      "acceptance": [
+        "Upload through the storage port; thumbnails generated; placeholder when missing",
+        "Photo can be taken with the phone camera from the product form"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-105",
+      "phase": 1,
+      "title": "CSV import",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-103"
+      ],
+      "refs": "PRD 9",
+      "acceptance": [
+        "Upload a CSV of products with barcode, unit, price, category and opening quantity; template download",
+        "Dry run shows row-level errors and a summary; commit is all-or-nothing and creates receipt movements for opening stock"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-106",
+      "phase": 1,
+      "title": "Stock ledger",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-102"
+      ],
+      "refs": "ARCH 5",
+      "acceptance": [
+        "`InventoryService.post` inserts movements and updates levels in one transaction with ordered row locks",
+        "Reserve and release operations; availability states in, low, out",
+        "Property test: for any sequence of posts, level on_hand equals the sum of movements; concurrent posts do not lose updates"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-107",
+      "phase": 1,
+      "title": "Suppliers and receiving",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-106",
+        "F-103"
+      ],
+      "refs": "PRD 5.5",
+      "acceptance": [
+        "Suppliers list; receipt draft with scanned or searched lines, quantity, cost, optional expiry",
+        "Posting creates receipt movements and updates last cost; a posted receipt is read-only and can be reversed by a counter-document"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-108",
+      "phase": 1,
+      "title": "Write-offs and adjustments",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-106"
+      ],
+      "refs": "ARCH 5",
+      "acceptance": [
+        "Write-off with reason (damaged, expired, lost, other) and note; adjustment up or down",
+        "Both post movements, need the admin or owner role, and are audit-logged"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-109",
+      "phase": 1,
+      "title": "Stocktake",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-106",
+        "F-103"
+      ],
+      "refs": "PRD 5.6",
+      "acceptance": [
+        "Start a count for a category or all products; expected quantities are frozen at start",
+        "Count by scan or search on a phone; review shows differences and value impact",
+        "Posting creates adjustments that account for movements made during the count"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-110",
+      "phase": 1,
+      "title": "Stock overview and product history",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-106"
+      ],
+      "refs": "DESIGN 7",
+      "acceptance": [
+        "Stock page with on hand, reserved, available, value; filters for low, out and negative; matches DESIGN",
+        "Product history lists movements with type, document link, user and running balance"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-111",
+      "phase": 1,
+      "title": "Low-stock and expiry alerts",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-110",
+        "F-014"
+      ],
+      "refs": "PRD 6",
+      "acceptance": [
+        "Daily job builds the low-stock and expiring-soon lists; thresholds from product and settings",
+        "Admin widget shows both lists; the owner receives a summary through the Messenger port"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-112",
+      "phase": 1,
+      "title": "Quick sell",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-106",
+        "F-103"
+      ],
+      "refs": "PRD 5.7; D-04",
+      "acceptance": [
+        "Scan or search to add lines, change quantities, see the total, choose cash or card, complete",
+        "Completion posts in-store sale movements and stores the sale; admin can void a sale the same day with a reason",
+        "Usable one-handed on a phone and with a USB scanner on a tablet"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-113",
+      "phase": 1,
+      "title": "Inventory and sales reports",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-112"
+      ],
+      "refs": "PRD 6",
+      "acceptance": [
+        "Sales by day, category and product; stock valuation; top sellers and slow movers; date range filter",
+        "Each report exports to CSV"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-201",
+      "phase": 2,
+      "title": "Customer accounts",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-007"
+      ],
+      "refs": "ARCH 9; D-20",
+      "acceptance": [
+        "Register and sign in with phone and password, no verification code; profile with name and language",
+        "Customer and staff sessions share the mechanism but customers cannot reach staff or admin endpoints"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-202",
+      "phase": 2,
+      "title": "Telegram bot skeleton",
+      "agents": [
+        "bot-builder"
+      ],
+      "deps": [
+        "F-014"
+      ],
+      "refs": "ARCH 10; D-34",
+      "acceptance": [
+        "aiogram app with `/start`, language choice, main menu and a button that opens the Mini App",
+        "Handlers call core services and are tested with constructed updates and the fake Messenger; no network in tests",
+        "Runs with long polling as a compose service when a token is set, and idles without one"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-203",
+      "phase": 2,
+      "title": "Telegram sign-in and account linking",
+      "agents": [
+        "backend-builder",
+        "bot-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-201",
+        "F-202"
+      ],
+      "refs": "ARCH 9, 10; D-22",
+      "acceptance": [
+        "Mini App init data is verified and creates or finds the customer; tampered data is refused",
+        "Staff link Telegram with a one-time code from their profile page",
+        "`src/core/telegram.ts` wraps the Mini App API; outside Telegram it is a no-op"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-204",
+      "phase": 2,
+      "title": "Customer catalog",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-102",
+        "F-106",
+        "F-005"
+      ],
+      "refs": "PRD 5.2; DESIGN 6",
+      "acceptance": [
+        "Home with microphone button placeholder, search, buy-again slot and categories; category and product views match DESIGN",
+        "Cards show photo, name, price per unit and availability state, never the count",
+        "Inside Telegram the back button, theme and safe areas behave correctly"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-205",
+      "phase": 2,
+      "title": "Search",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-204"
+      ],
+      "refs": "ARCH 4",
+      "acceptance": [
+        "Trigram search over names and aliases in uz and ru, tolerant of typos and missing apostrophes",
+        "Results in under 300 ms on the seed catalog; recent searches kept on the device"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-206",
+      "phase": 2,
+      "title": "Cart",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-204",
+        "F-201"
+      ],
+      "refs": "PRD 5.2",
+      "acceptance": [
+        "Server-side cart per customer; steppers respect unit and step; prices are current until checkout",
+        "Lines that became unavailable are flagged; a guest cart merges on sign-in"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-207",
+      "phase": 2,
+      "title": "Addresses",
+      "agents": [
+        "backend-builder",
+        "frontend-builder",
+        "bot-builder"
+      ],
+      "deps": [
+        "F-203"
+      ],
+      "refs": "D-09",
+      "acceptance": [
+        "Address is a pin plus landmark and phone; default address; several addresses per customer",
+        "Pin can be set by sharing location in the bot or by tapping a map in the app"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-208",
+      "phase": 2,
+      "title": "Delivery zones and fees",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-207",
+        "F-009"
+      ],
+      "refs": "D-08",
+      "acceptance": [
+        "Admin editor for circular zones with fee and free-from amount",
+        "Fee calculation picks the nearest matching zone; an address outside every zone gets a clear message and cannot check out"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-209",
+      "phase": 2,
+      "title": "Checkout and order placement",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-206",
+        "F-208"
+      ],
+      "refs": "PRD 5.2; D-06, D-11, D-13",
+      "acceptance": [
+        "Checkout collects address, substitution preference and payment method (cash or transfer) and shows fee and total",
+        "Placing the order snapshots prices and address, reserves stock, assigns an order number and sets status confirmed",
+        "Minimum total and out-of-stock lines are enforced with translated messages"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-210",
+      "phase": 2,
+      "title": "Order state machine and admin orders",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-209"
+      ],
+      "refs": "ARCH 6",
+      "acceptance": [
+        "Transition table with role checks; illegal transitions raise; every transition writes an event",
+        "Admin order list with filters and an order page with timeline; operator override needs a reason and is audit-logged"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-211",
+      "phase": 2,
+      "title": "Customer notifications and order tracking",
+      "agents": [
+        "backend-builder",
+        "bot-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-210",
+        "F-202"
+      ],
+      "refs": "PRD 5.1",
+      "acceptance": [
+        "Each status change sends a bot message from an editable uz/ru template",
+        "Order page in the app shows the status steps and updates without reload"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-212",
+      "phase": 2,
+      "title": "Picker queue and pick list",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-210"
+      ],
+      "refs": "PRD 5.3; DESIGN 6",
+      "acceptance": [
+        "Queue of confirmed orders oldest first; a picker claims an order; list sorted by shelf location",
+        "Tap or scan marks a line picked; actions made offline are queued and replayed in order",
+        "Matches the picker artboard in DESIGN"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-213",
+      "phase": 2,
+      "title": "Weighed items",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-212"
+      ],
+      "refs": "D-12",
+      "acceptance": [
+        "Weighed lines ask for the actual weight; the line and order totals update",
+        "Over the allowed percentage needs customer approval through the substitution flow"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-214",
+      "phase": 2,
+      "title": "Substitutions",
+      "agents": [
+        "backend-builder",
+        "frontend-builder",
+        "bot-builder"
+      ],
+      "deps": [
+        "F-212",
+        "F-211"
+      ],
+      "refs": "D-11",
+      "acceptance": [
+        "Picker marks a line out or proposes a substitute; the order's preference decides the next step",
+        "With call-me, the customer gets approve and reject buttons in the bot and the app; a 5-minute timer job drops the line",
+        "Stock reservations follow the final outcome"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-215",
+      "phase": 2,
+      "title": "Packing and handoff",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-212"
+      ],
+      "refs": "PRD 5.3",
+      "acceptance": [
+        "Order can be packed only when every line is resolved; bag count recorded",
+        "Packing slip view lists final lines, changes and total to collect"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-216",
+      "phase": 2,
+      "title": "Own courier flow",
+      "agents": [
+        "backend-builder",
+        "bot-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-215",
+        "F-203"
+      ],
+      "refs": "PRD 5.4",
+      "acceptance": [
+        "Operator assigns a packed order to a courier; the courier gets a bot card with pin, landmark, call button and amount",
+        "Buttons Picked up, Delivered and Problem drive the order status; cash collected is recorded",
+        "The same actions exist on a `/staff/courier` page for a courier without Telegram"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-217",
+      "phase": 2,
+      "title": "Transfers and cash reconciliation",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-216"
+      ],
+      "refs": "D-06",
+      "acceptance": [
+        "Operator marks a transfer as received; orders awaiting transfer are visible",
+        "Daily report of cash collected per courier with a handed-in confirmation"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-218",
+      "phase": 2,
+      "title": "Cancellations and returns",
+      "agents": [
+        "backend-builder",
+        "frontend-builder",
+        "bot-builder"
+      ],
+      "deps": [
+        "F-214"
+      ],
+      "refs": "ARCH 5, 6",
+      "acceptance": [
+        "Customer can cancel before picking starts; operator can cancel later with a reason",
+        "Reservations are released and picked goods are returned to stock by movements"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-219",
+      "phase": 2,
+      "title": "Buy again",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-209"
+      ],
+      "refs": "PRD 5.2",
+      "acceptance": [
+        "Reorder a past order into the cart, skipping unavailable items with a notice",
+        "Home shows the customer's most frequent items"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-220",
+      "phase": 2,
+      "title": "Operations board",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-216"
+      ],
+      "refs": "DESIGN 7",
+      "acceptance": [
+        "Operator page with orders grouped by status, age indicators, and actions to assign delivery and call the customer",
+        "Updates without reload"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-301",
+      "phase": 3,
+      "title": "Voice intake",
+      "agents": [
+        "bot-builder",
+        "backend-builder"
+      ],
+      "deps": [
+        "F-202",
+        "F-014"
+      ],
+      "refs": "VOICE Pipeline 1",
+      "acceptance": [
+        "A voice message is stored through the storage port, creates a voice request, gets an acknowledgement and queues processing",
+        "Messages over the length limit get a polite refusal"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-302",
+      "phase": 3,
+      "title": "Speech-to-text port and adapters",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-301"
+      ],
+      "refs": "VOICE Pipeline 2; ARCH 7; D-35",
+      "acceptance": [
+        "Port with fake adapter; ElevenLabs and Aisha adapters written from current provider documentation, or stubbed with a live check if it cannot be reached",
+        "Provider chosen by setting; missing key falls back to the operator route",
+        "Audio is converted to the format each provider needs inside the container"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-303",
+      "phase": 3,
+      "title": "Order parser",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-301"
+      ],
+      "refs": "VOICE Pipeline 3; D-36",
+      "acceptance": [
+        "Rule parser handles uz and ru number words, halves, units and lists; a table of at least 40 phrase tests passes",
+        "LLM parser port with fake and Anthropic adapters returning the same structure; intent detection"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-304",
+      "phase": 3,
+      "title": "Catalog matcher and scoring",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-303",
+        "F-205"
+      ],
+      "refs": "VOICE Pipeline 4-6",
+      "acceptance": [
+        "Candidates from purchase history, aliases and trigram search with scores",
+        "Lines classified sure, choice or unknown; thresholds are settings; routing decision is tested on fixed cases"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-305",
+      "phase": 3,
+      "title": "Cart proposal in Telegram",
+      "agents": [
+        "bot-builder",
+        "backend-builder"
+      ],
+      "deps": [
+        "F-304",
+        "F-209"
+      ],
+      "refs": "VOICE Cart proposal; PRD 5.1",
+      "acceptance": [
+        "One message with lines, choice buttons, totals and Confirm, Edit, Cancel; edited in place",
+        "Follow-up voice or text adds to or removes from the open proposal",
+        "First-time customers are asked for location, landmark and phone before confirming; nothing is ordered without the confirm tap"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-306",
+      "phase": 3,
+      "title": "Operator console",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-304",
+        "F-220"
+      ],
+      "refs": "VOICE Operator console; DESIGN 7",
+      "acceptance": [
+        "Queue with age, audio player, transcript, parsed lines with candidates and product search",
+        "Send to customer creates a normal cart proposal; matches the operator artboard in DESIGN",
+        "A new request appears without reload and plays a sound when the setting is on"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-307",
+      "phase": 3,
+      "title": "Alias learning",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-306"
+      ],
+      "refs": "VOICE Operator console",
+      "acceptance": [
+        "An operator fix writes or strengthens a learned alias used by the matcher",
+        "Admin page to review, edit and delete aliases"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-308",
+      "phase": 3,
+      "title": "Text orders",
+      "agents": [
+        "bot-builder",
+        "backend-builder"
+      ],
+      "deps": [
+        "F-305"
+      ],
+      "refs": "VOICE Text orders",
+      "acceptance": [
+        "A typed list in the bot goes through parse, match and proposal the same way",
+        "Ordinary chat that is not an order goes to the operator as a message"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-309",
+      "phase": 3,
+      "title": "Voice in the app",
+      "agents": [
+        "frontend-builder",
+        "backend-builder"
+      ],
+      "deps": [
+        "F-305",
+        "F-204"
+      ],
+      "refs": "DESIGN 6",
+      "acceptance": [
+        "Hold-to-record microphone on the home screen uploads audio into the same pipeline",
+        "The proposal appears in the app as an editable cart; microphone permission problems are explained"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-310",
+      "phase": 3,
+      "title": "Speech evaluation harness",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-302",
+        "F-304"
+      ],
+      "refs": "VOICE Evaluation",
+      "acceptance": [
+        "`make stt-eval` runs each configured provider over the manifest and prints word error rate, item recall, wrong-product rate and latency",
+        "Ships with placeholder samples and instructions to add real recordings"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-311",
+      "phase": 3,
+      "title": "Voice retention",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-301"
+      ],
+      "refs": "VOICE Privacy",
+      "acceptance": [
+        "Daily job deletes audio older than the retention setting and keeps transcripts"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-401",
+      "phase": 4,
+      "title": "Yandex delivery, manual mode",
+      "agents": [
+        "backend-builder",
+        "frontend-builder",
+        "bot-builder"
+      ],
+      "deps": [
+        "F-216"
+      ],
+      "refs": "PRD 5.4; D-07, D-37",
+      "acceptance": [
+        "Operator picks Yandex for an order and pastes the tracking link; the customer receives it",
+        "Prepayment rule from D-07 is enforced at checkout and at assignment"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-402",
+      "phase": 4,
+      "title": "Yandex delivery, API mode",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-401"
+      ],
+      "refs": "ARCH 7; D-37",
+      "acceptance": [
+        "Adapter for estimate, create, status and cancel written from current Yandex documentation; statuses mapped to ours by a polling job",
+        "Tested against a local fake server; real-token check listed in LIVE_CHECKS"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-403",
+      "phase": 4,
+      "title": "Dispatch rules",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-401"
+      ],
+      "refs": "PRD 5.4",
+      "acceptance": [
+        "Auto-assign: own courier if one is free and the address is in zone, otherwise Yandex; rules are settings",
+        "Operator can always override"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-404",
+      "phase": 4,
+      "title": "Click payments",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-209"
+      ],
+      "refs": "D-06",
+      "acceptance": [
+        "Behind flag `pay.click`; adapter and callbacks written from current Click documentation; idempotent",
+        "Tested with a fake provider; live check listed"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-405",
+      "phase": 4,
+      "title": "Payme payments",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-209"
+      ],
+      "refs": "D-06",
+      "acceptance": [
+        "Behind flag `pay.payme`; adapter and callbacks written from current Payme documentation; idempotent",
+        "Tested with a fake provider; live check listed"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-406",
+      "phase": 4,
+      "title": "POS",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-112"
+      ],
+      "refs": "D-04",
+      "acceptance": [
+        "Shifts with opening and closing cash count; sale screen extends Quick sell with split payment and returns",
+        "Receipt print view; per-cashier shift report; all sales post in-store movements"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-407",
+      "phase": 4,
+      "title": "Owner dashboard",
+      "agents": [
+        "backend-builder",
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-113",
+        "F-220"
+      ],
+      "refs": "PRD 6",
+      "acceptance": [
+        "Today and last 7 days: orders, revenue, average pick time, average delivery time, share of voice orders, stock alerts",
+        "Every figure links to the list it was counted from"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-408",
+      "phase": 4,
+      "title": "Android app shell",
+      "agents": [
+        "frontend-builder"
+      ],
+      "deps": [
+        "F-204"
+      ],
+      "refs": "D-31",
+      "acceptance": [
+        "Capacitor configuration and build instructions for an Android wrapper of the customer routes",
+        "No host Android tooling is installed by agents; the build steps are documented for the human"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "F-409",
+      "phase": 4,
+      "title": "Production deploy guide",
+      "agents": [
+        "backend-builder"
+      ],
+      "deps": [
+        "F-014",
+        "F-202"
+      ],
+      "refs": "D-41",
+      "acceptance": [
+        "Production compose file with TLS proxy, webhook mode for the bot, backups and an environment reference",
+        "A written checklist for first deploy and for updates"
+      ],
+      "status": "todo"
+    }
+  ]
+}

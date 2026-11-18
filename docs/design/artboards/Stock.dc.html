@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Inventory stock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#13201B}a:hover{color:#0B6E4F}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 860px; background: #F3F5F2; font-family: 'Manrope', system-ui, sans-serif; color: #13201B; font-size: 14px">
+
+<nav aria-label="Asosiy menyu" style="flex: 1 1 200px; background: #13201B; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 17px; font-weight: 800; color: #FFFFFF; padding: 4px 12px 16px">[Do‘kon nomi]</div>
+<a href="#orders" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Buyurtmalar</a>
+<a href="#voice" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Ovozli buyurtmalar</a>
+<a href="#pick" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Yig‘ish</a>
+<a href="#delivery" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Yetkazish</a>
+<a href="#stock" aria-current="page" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; background: #0B6E4F; color: #FFFFFF; text-decoration: none; font-weight: 700">Ombor</a>
+<a href="#products" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Mahsulotlar</a>
+<a href="#reports" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Hisobotlar</a>
+<a href="#settings" style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: #C9D5CF; text-decoration: none; font-weight: 600">Sozlamalar</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-size: 26px; font-weight: 800; line-height: 32px">Ombor</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #B9C5BE; background: #FFFFFF; color: #13201B; font-family: inherit; font-size: 14px; font-weight: 700">Hisobdan chiqarish</button>
+<button style="height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #B9C5BE; background: #FFFFFF; color: #13201B; font-family: inherit; font-size: 14px; font-weight: 700">Sanoq o‘tkazish</button>
+<button style="height: 44px; padding: 0 18px; border-radius: 12px; border: 0; background: #0B6E4F; color: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+Tovar qabul qilish</button>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px">
+<div style="background: #FFFFFF; border: 1px solid #DCE3DE; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 600; color: #4A5953">Mahsulotlar</div>
+<div style="font-size: 32px; font-weight: 800; line-height: 38px; font-variant-numeric: tabular-nums">40</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DCE3DE; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 600; color: #4A5953">Kam qoldi</div>
+<div style="font-size: 32px; font-weight: 800; line-height: 38px; font-variant-numeric: tabular-nums; color: #B4530A">5</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DCE3DE; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 600; color: #4A5953">Tugagan</div>
+<div style="font-size: 32px; font-weight: 800; line-height: 38px; font-variant-numeric: tabular-nums; color: #B3261E">2</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DCE3DE; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 600; color: #4A5953">Ombor qiymati (so‘nggi tannarx)</div>
+<div style="font-size: 32px; font-weight: 800; line-height: 38px; font-variant-numeric: tabular-nums">18 450 000 <span style="font-size: 15px; font-weight: 700; color: #4A5953">so‘m</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<button aria-pressed="true" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: #13201B; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">Hammasi</button>
+<button aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #B9C5BE; background: #FFFFFF; color: #13201B; font-family: inherit; font-size: 13px; font-weight: 700">Kam qoldi · 5</button>
+<button aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #B9C5BE; background: #FFFFFF; color: #13201B; font-family: inherit; font-size: 13px; font-weight: 700">Tugagan · 2</button>
+<button aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #B9C5BE; background: #FFFFFF; color: #13201B; font-family: inherit; font-size: 13px; font-weight: 700">Minus · 1</button>
+<label for="sq" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Qidirish</label>
+<input id="sq" type="search" placeholder="Nomi yoki shtrix-kod" style="flex: 1 1 220px; height: 40px; box-sizing: border-box; border: 1px solid #DCE3DE; border-radius: 10px; padding: 0 12px; font-family: inherit; font-size: 14px; background: #FFFFFF; color: #13201B">
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #DCE3DE; border-radius: 16px; overflow-x: auto">
+<div style="min-width: 820px; font-size: 14px">
+<div style="display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 0.8fr) repeat(5, minmax(0, 1fr)) minmax(0, 1.6fr); align-items: center; text-align: left; color: #4A5953; font-size: 12px; background: #F8FAF8">
+<div style="padding: 12px 16px; font-weight: 700">Mahsulot</div>
+<div style="padding: 12px 8px; font-weight: 700">Javon</div>
+<div style="padding: 12px 8px; font-weight: 700; text-align: right">Qoldiq</div>
+<div style="padding: 12px 8px; font-weight: 700; text-align: right">Band</div>
+<div style="padding: 12px 8px; font-weight: 700; text-align: right">Mavjud</div>
+<div style="padding: 12px 8px; font-weight: 700; text-align: right">Chegara</div>
+<div style="padding: 12px 8px; font-weight: 700; text-align: right">Qiymat, so‘m</div>
+<div style="padding: 12px 16px 12px 8px; font-weight: 700">Holat</div>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 0.8fr) repeat(5, minmax(0, 1fr)) minmax(0, 1.6fr); align-items: center; min-height: 48px; border-top: 1px solid #DCE3DE">
+<div style="padding: 0 16px; font-weight: 700"><a href="#history" style="text-decoration: none">{{r.name}}</a></div>
+<div style="padding: 0 8px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: #4A5953">{{r.shelf}}</div>
+<div style="padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums">{{r.onHand}}</div>
+<div style="padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums; color: #4A5953">{{r.reserved}}</div>
+<div style="padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 800">{{r.available}}</div>
+<div style="padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums; color: #4A5953">{{r.threshold}}</div>
+<div style="padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums">{{r.value}}</div>
+<div style="padding: 0 16px 0 8px">
+<sc-if value="{{r.isIn}}" hint-placeholder-val="{{true}}"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #E3F2EC; color: #095C42; font-size: 12px; font-weight: 700"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#095C42" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Bor</span></sc-if>
+<sc-if value="{{r.isLow}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #FDEFDD; color: #8A3F06; font-size: 12px; font-weight: 700"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8A3F06" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v9"></path><path d="M7 10l5 5 5-5"></path><path d="M6 20h12"></path></svg>Kam qoldi</span></sc-if>
+<sc-if value="{{r.isOut}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #FBE9E7; color: #8C1D17; font-size: 12px; font-weight: 700"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8C1D17" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>Tugagan</span></sc-if>
+<sc-if value="{{r.isNeg}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #B3261E; color: #FFFFFF; font-size: 12px; font-weight: 700"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M12 6v7"></path><path d="M12 17.5h.01"></path></svg>Minus: sanang</span></sc-if>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="font-size: 13px; color: #4A5953; font-weight: 500">Mavjud = qoldiq − band (tasdiqlangan, hali yig‘ilmagan buyurtmalar). Mahsulot nomini bosing: harakatlar tarixi ochiladi.</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+const raw = [
+['Kartoshka', 'A-03', '86,5 kg', '6 kg', '80,5 kg', '20 kg', '432 500', 'in'],
+['Patir non', 'B-01', '34', '12', '22', '20', '102 000', 'in'],
+['Shakar', 'C-07', '12 kg', '3 kg', '9 kg', '15 kg', '132 000', 'low'],
+['Paxta yog‘i, 1 l', 'C-12', '48', '4', '44', '12', '720 000', 'in'],
+['Sut 3,2%, 1 l', 'D-02', '2', '2', '0', '10', '18 000', 'out'],
+['Tuxum, 10 ta', 'D-05', '9', '1', '8', '10', '126 000', 'low'],
+['Mol go‘shti, lahm', 'E-01', '−1,2 kg', '0', '−1,2 kg', '5 kg', '—', 'neg'],
+['Gazli suv 1,5 l', 'F-04', '60', '0', '60', '24', '420 000', 'in']
+];
+const rows = raw.map(function (r) {
+return { name: r[0], shelf: r[1], onHand: r[2], reserved: r[3], available: r[4], threshold: r[5], value: r[6], isIn: r[7] === 'in', isLow: r[7] === 'low', isOut: r[7] === 'out', isNeg: r[7] === 'neg' };
+});
+return { rows: rows };
+}
+}
+</script>
+</body>
+</html>

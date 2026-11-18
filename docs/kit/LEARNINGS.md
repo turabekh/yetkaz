@@ -1,0 +1,36 @@
+# Learnings
+
+Traps already hit, on this project or on the earlier kits it descends from (Jonli, Crucible, the Oct 2026 pack). Read the section for your area before you start. Add with `python3 scripts/kit.py learn "<area>" "<one line>"`.
+
+## kit
+
+- The reviewer must run in the foreground and its reply must be read before `kit.py done`. On an earlier build it ran in the background and the feature was closed before the review came back. Background tasks are now disabled in settings.
+- A subagent that hits `maxTurns` before the 15-minute clock leaves no stop event. `kit.py status` reports it as lost; finish from `docs/HANDOFF.md`, do not resend the task.
+- A reviewer that answers with zero tool calls has reviewed nothing. The stop hook bounces it once; if it happens twice, review the diff yourself.
+- macOS has no GNU `timeout`. Use `python3 scripts/kit.py timed <seconds> -- <command>`.
+- In bypass-permissions mode the allow and deny lists in settings are skipped; only the hooks protect the repo.
+- Features that wait for a key stall an unattended run. Build against the fake adapter and add a row to `docs/LIVE_CHECKS.md` instead of blocking.
+
+## docker
+
+- Images must build before the project files exist. Dockerfiles here install only the toolchain; dependencies are installed at container start into named volumes (`/venv`, `/web/node_modules`).
+- If Docker Desktop is not running, every `make` target fails with a socket error. That is a human problem: write it in INBOX and stop.
+- After changing `pyproject.toml` or `package.json`, restart the container (`make restart`) so the entry script syncs dependencies.
+
+## backend
+
+- Run `ruff check` and `ruff format --check` before calling a step finished; an earlier kit shipped six lint errors because only pytest was run.
+- Alembic's default template adds a docstring and comments. Replace `script.py.mako` with a comment-free template in F-004; `migrations/versions` is skipped by the comment guard but new templates are not.
+- Seed passwords must meet the password rule (12 characters) or `make seed` fails late.
+- Lock stock level rows in product-id order to avoid deadlocks between concurrent posts.
+
+## frontend
+
+- `npm init quasar` and `quasar create` are interactive and hang. Write `package.json`, `quasar.config.ts`, `tsconfig.json`, `index.html` and `src/` by hand.
+- The dev server must bind `0.0.0.0` and port 9042, and proxy `/api` to `API_PROXY_TARGET`.
+- Uzbek uses the modifier letter ʻ in oʻ and gʻ, but people type ' or ‘ or nothing. Normalise all of them before search and matching.
+
+## bot
+
+- Never call the Telegram API in tests. Build updates by hand and assert on the fake Messenger's outbox.
+- Callback data is limited to 64 bytes. Store the payload server-side and send a short id.

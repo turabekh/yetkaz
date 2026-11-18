@@ -1,0 +1,16 @@
+.env
+.claude/state/
+.claude/settings.local.json
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+.venv/
+node_modules/
+dist/
+.quasar/
+.DS_Store
+docs/features.tmp
+test-results/
+playwright-report/

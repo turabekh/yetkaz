@@ -1,0 +1,55 @@
+# Decisions
+
+Agents use these instead of asking. Each row has the decision, the reason, and what flipping it would touch. Existing rows are edited only by the human. Agents append new rows at the bottom with `python3 scripts/kit.py decide "..."`.
+
+## Product
+
+| ID | Decision | Reason | Flip touches |
+|---|---|---|---|
+| D-01 | Working name is **Yetkaz**. Store name, logo and phone come from config (`store.name`, `store.logo_url`, `store.phone`). | The friend's store name is not known yet. | Config only |
+| D-02 | One deployed store. Every tenant table has `store_id`; no store switcher. | Keeps the door open for more stores without building it. | Auth scope, admin UI |
+| D-03 | Range is mixed grocery and household goods. Products can be sold by piece, kg, litre or pack. Expiry tracking is optional per product. | Not confirmed by the owner; this covers both cases. | Nothing if he sells only one kind |
+| D-04 | Until the POS exists, in-store sales go through a **Quick sell** screen (barcode scan, quantities, total, cash or card). It is not a fiscal register. | Without it, walk-in sales never reduce stock and online availability is wrong. | Phase 4 POS replaces it |
+| D-05 | Online availability shows three states: in stock, low, out. Exact counts are never shown to customers. | Hides small counting errors. | Catalog API |
+| D-06 | Payment in v1: cash on delivery, or card-to-card transfer that staff mark as received. Click and Payme are phase 4 behind flags `pay.click`, `pay.payme`. | Launch without merchant contracts. | Checkout, payments |
+| D-07 | Orders delivered by Yandex require prepayment (transfer) unless config `delivery.yandex.cod_allowed` is true. | Not confirmed that Yandex couriers collect goods payment in Andijon. | Checkout rule |
+| D-08 | Delivery fee: flat fee per zone from config, free above `delivery.free_from`. Zones are circles (centre, radius km) in v1. | Simple to set up from the admin. | Zone model |
+| D-09 | Addresses are a map pin (Telegram location or map tap) plus landmark text and phone. Street and house are optional. | Local addresses are informal. | Address form |
+| D-10 | Languages: `uz` (Latin, default), `ru`, `en`. Customer and staff screens ship in `uz` and `ru`; `en` is for the admin and dev pages. Uzbek Cyrillic is out of scope. | Covers Andijon customers and the developer. | i18n catalogues |
+| D-11 | Substitution policy per order: "call me", "best match", or "do not substitute". Default "call me": the customer gets a Telegram message with approve and reject buttons, 5-minute timer, then the item is dropped. | Matches the Walmart flow without blocking the picker. | Picking, bot |
+| D-12 | Weighed items: picker enters the actual weight. Up to +10% over the requested amount is accepted without asking (`picking.overweight_pct`). | Avoids a confirmation for every bag of potatoes. | Picking |
+| D-13 | Minimum order total from config `order.min_total`, default 0. | Owner decides later. | Checkout |
+
+## Accounts
+
+| ID | Decision | Reason | Flip touches |
+|---|---|---|---|
+| D-20 | Customers sign in with Telegram (Mini App init data, or Telegram login on the PWA) or with phone and password. No SMS code, no email. SMS verification is a later flag `auth.sms_otp`. | Lowest friction; SMS costs money. | Auth |
+| D-21 | Staff sign in with username and password created by the owner. Roles: owner, admin, operator, picker, courier, cashier. One user can hold several roles. | Small team. | Auth |
+| D-22 | Couriers and pickers can link their Telegram account to their staff user so the bot can message them. | Bot is the courier app. | Bot |
+| D-23 | Impersonation: owner and admin can view the app as any user. A banner shows it, every request is audit-logged with both ids, and payments and password changes are blocked while impersonating. | Support and testing. | Auth middleware |
+
+## Technology
+
+| ID | Decision | Reason | Flip touches |
+|---|---|---|---|
+| D-30 | Backend: Python 3.13, FastAPI, SQLAlchemy 2 (async, asyncpg), Alembic, Pydantic v2, uv. Use the latest stable versions at scaffold time and pin them in `uv.lock`. | Owner's stack. | — |
+| D-31 | Frontend: one Quasar (Vue 3, TypeScript, Pinia, Vite) app in SPA + PWA mode. Three route groups: `/` customer, `/staff`, `/admin`. The same build runs as the Telegram Mini App. | One codebase for all surfaces. | — |
+| D-32 | Database: PostgreSQL 17 with `pg_trgm` and `pgvector` (image `pgvector/pgvector:pg17`). No Redis. | Owner's stack; fewer moving parts. | Jobs |
+| D-33 | Background jobs: a `jobs` table polled with `FOR UPDATE SKIP LOCKED` by a worker process. | No Redis. | Worker |
+| D-34 | Telegram: aiogram 3. Long polling in dev, webhook in production. One bot serves customers, couriers and staff, by linked role. | One bot to set up. | Bot |
+| D-35 | Speech-to-text is a port with adapters `fake`, `elevenlabs`, `aisha`. The active one is config `voice.stt_provider`, default `fake`. With `fake` or with no key, every voice note goes to the operator queue. | Provider must be chosen by test on real Andijon audio (`make stt-eval`). | Config only |
+| D-36 | Catalog matching uses trigram search plus learned aliases first, then an LLM port (`fake`, `anthropic`) for what is left. Default `fake`. | Works offline and in tests; LLM improves recall when a key exists. | Config only |
+| D-37 | Yandex Delivery has two modes: `manual` (staff book in the Yandex cabinet and paste the tracking link) and `api`. Default `manual`. | API access needs a manager-issued token. | Config only |
+| D-38 | Files (product photos, voice notes) are stored on a local volume behind a storage port. S3-compatible storage is a later adapter. | One server to start. | Storage adapter |
+| D-39 | Scaffold projects by writing the files by hand, never with interactive CLIs. | They hang in a non-interactive shell. | — |
+| D-40 | Secrets come only from `.env`. The admin shows whether each is set, never the value. | Safety. | Config registry |
+| D-41 | Production deploy is out of scope for the backlog. The compose file is for development; a deploy guide is the last feature. | Server not chosen. | — |
+| D-42 | Timestamps are stored in UTC and shown in `Asia/Tashkent`. | Single time zone. | Formatters |
+| D-43 | API errors use one shape: `{code, message, fields?}` with stable `code` strings that the frontend translates. | Three languages. | API, i18n |
+
+## Agent-added
+
+| ID | Decision | Added | Feature |
+|---|---|---|---|
+| A-01 | The repo had no commits at kickoff; F-001's commit on dev is the first commit and contains the kit itself. | 2026-11-18 | F-001 |
