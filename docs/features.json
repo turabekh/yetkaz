@@ -531,7 +531,9 @@
         "Count by scan or search on a phone; review shows differences and value impact",
         "Posting creates adjustments that account for movements made during the count"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T12:14:03Z",
+      "finished_at": "2026-11-18T12:57:58Z"
     },
     {
       "id": "F-110",

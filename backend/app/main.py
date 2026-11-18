@@ -16,6 +16,7 @@ from app.api.admin.receiving import receipts_router, suppliers_router
 from app.api.admin.settings import router as settings_router
 from app.api.admin.staff import router as staff_router
 from app.api.admin.stock import stock_router
+from app.api.admin.stocktakes import stocktakes_router
 from app.api.auth.router import router as auth_router
 from app.api.errors import install_error_handlers
 from app.api.files import router as files_router
@@ -53,6 +54,7 @@ from app.infra.inventory import (
     inventory_service_factory,
     receiving_service_factory,
     stock_adjustment_service_factory,
+    stocktake_service_factory,
 )
 from app.infra.kit.files import RepoKitFiles
 from app.seed import seed_owner_safely
@@ -116,6 +118,7 @@ def create_app(
     application.state.inventory_service = inventory_service_factory(clock)
     application.state.receiving_service = receiving_service_factory(clock)
     application.state.stock_adjustment_service = stock_adjustment_service_factory(clock)
+    application.state.stocktake_service = stocktake_service_factory(clock)
     application.state.product_import_service = product_import_service_factory(clock)
     file_storage = build_file_storage(settings.file_storage, settings.files_dir)
     images = PillowImageProcessor()
@@ -161,6 +164,7 @@ def create_app(
     application.include_router(suppliers_router)
     application.include_router(receipts_router)
     application.include_router(stock_router)
+    application.include_router(stocktakes_router)
     application.include_router(staff_barcodes_router)
     application.include_router(files_router)
     application.include_router(impersonation_router)

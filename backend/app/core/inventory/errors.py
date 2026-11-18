@@ -144,3 +144,53 @@ class StockNoteTooLong(ValidationFailed):
 class StockInvalidCursor(ValidationFailed):
     code = "stock.invalid_cursor"
     default_message = "The page cursor is not valid."
+
+
+class StocktakeNotFound(NotFound):
+    code = "stocktake.not_found"
+    default_message = "Stocktake not found."
+
+
+class StocktakeCategoryNotFound(NotFound):
+    code = "stocktake.category_not_found"
+    default_message = "Category not found."
+
+
+class StocktakeAlreadyOpen(Conflict):
+    code = "stocktake.already_open"
+    default_message = "Another stocktake is still being counted; post or cancel it first."
+
+
+class StocktakeNotCounting(Conflict):
+    code = "stocktake.not_counting"
+    default_message = "Only a stocktake that is being counted can be changed, posted or cancelled."
+
+
+class StocktakeProductOutOfScope(Conflict):
+    code = "stocktake.product_out_of_scope"
+    default_message = "This product is not part of this stocktake."
+
+
+class StocktakeEmptyScope(ValidationFailed):
+    code = "stocktake.empty_scope"
+    default_message = "There are no active products to count in this scope."
+
+
+class StocktakeQtyInvalid(ValidationFailed):
+    code = "stocktake.qty_invalid"
+    default_message = "Counted quantity must be zero or more with at most three decimal places."
+
+
+class StocktakeScopeInvalid(ValidationFailed):
+    code = "stocktake.scope_invalid"
+    default_message = "Choose all products, or a category for a category count."
+
+
+class StocktakeInvalidCursor(ValidationFailed):
+    code = "stocktake.invalid_cursor"
+    default_message = "The page cursor is not valid."
+
+
+class StocktakeNegativeResult(Conflict):
+    code = "stocktake.negative_result"
+    default_message = "Posting would leave stock below zero; recount the marked products."

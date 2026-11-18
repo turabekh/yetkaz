@@ -198,3 +198,53 @@ class StockDocument:
 class StockDocumentFilters:
     product_id: str | None = None
     kind: StockDocumentKind | None = None
+
+
+class StocktakeStatus(StrEnum):
+    COUNTING = "counting"
+    POSTED = "posted"
+    CANCELLED = "cancelled"
+
+
+class StocktakeScope(StrEnum):
+    ALL = "all"
+    CATEGORY = "category"
+
+
+@dataclass
+class Stocktake:
+    id: str
+    store_id: str
+    number: int
+    scope: StocktakeScope
+    category_id: str | None
+    status: StocktakeStatus
+    started_at: datetime
+    started_by: str | None
+    note: str | None = None
+    posted_at: datetime | None = None
+    posted_by: str | None = None
+    category_name: str | None = None
+    counted_lines: int | None = None
+    total_lines: int | None = None
+
+
+@dataclass
+class StocktakeLine:
+    id: str
+    store_id: str
+    stocktake_id: str
+    product_id: str
+    expected: Decimal
+    counted: Decimal | None = None
+    counted_at: datetime | None = None
+    counted_by: str | None = None
+    on_hand_at_count: Decimal | None = None
+    applied_difference: Decimal | None = None
+    applied_value: int | None = None
+    name_uz: str = ""
+    name_ru: str = ""
+    unit: str = "piece"
+    step: Decimal = Decimal("1.000")
+    is_weighed: bool = False
+    last_cost: int | None = None

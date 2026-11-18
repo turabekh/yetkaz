@@ -14,6 +14,8 @@ from app.core.inventory.entities import (
     StockDocument,
     StockDocumentFilters,
     StockLevel,
+    Stocktake,
+    StocktakeLine,
     Supplier,
 )
 
@@ -104,3 +106,35 @@ class StockDocumentRepo(Protocol):
     async def list_documents(
         self, store_id: str, filters: StockDocumentFilters, before_id: str | None, limit: int
     ) -> list[StockDocument]: ...
+
+
+class StocktakeRepo(Protocol):
+    async def lock_store_stocktakes(self, store_id: str) -> None: ...
+
+    async def open_stocktake(self, store_id: str) -> Stocktake | None: ...
+
+    async def category_name(self, store_id: str, category_id: str) -> str | None: ...
+
+    async def scope_products(self, store_id: str, category_id: str | None) -> list[str]: ...
+
+    async def next_number(self, store_id: str) -> int: ...
+
+    async def add(self, stocktake: Stocktake, lines: Sequence[StocktakeLine]) -> None: ...
+
+    async def get(
+        self, store_id: str, stocktake_id: str, lock: bool = False
+    ) -> Stocktake | None: ...
+
+    async def save(self, stocktake: Stocktake) -> None: ...
+
+    async def list_page(
+        self, store_id: str, before_number: int | None, limit: int
+    ) -> list[Stocktake]: ...
+
+    async def lines(self, store_id: str, stocktake_id: str) -> list[StocktakeLine]: ...
+
+    async def line(
+        self, store_id: str, stocktake_id: str, product_id: str, lock: bool = False
+    ) -> StocktakeLine | None: ...
+
+    async def save_line(self, line: StocktakeLine) -> None: ...

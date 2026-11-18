@@ -463,3 +463,74 @@ class StockDocumentRow(IdMixin, StoreScopedMixin, Base):
     created_by: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
+
+
+class StocktakeRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "stocktakes"
+    __table_args__ = (
+        UniqueConstraint("store_id", "number"),
+        CheckConstraint("status IN ('counting', 'posted', 'cancelled')", name="status"),
+        CheckConstraint("scope IN ('all', 'category')", name="scope"),
+        CheckConstraint(
+            "(scope = 'all' AND category_id IS NULL AND category_name IS NULL)"
+            " OR (scope = 'category' AND category_name IS NOT NULL)",
+            name="scope_shape",
+        ),
+        CheckConstraint("number > 0", name="number_positive"),
+        Index(
+            "uq_stocktakes_store_id_counting",
+            "store_id",
+            unique=True,
+            postgresql_where=literal_column("status = 'counting'"),
+        ),
+    )
+
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    scope: Mapped[str] = mapped_column(String(16), nullable=False)
+    category_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("categories.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    category_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="counting")
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    started_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    posted_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
+
+class StocktakeLineRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "stocktake_lines"
+    __table_args__ = (
+        UniqueConstraint("stocktake_id", "product_id"),
+        CheckConstraint("counted IS NULL OR counted >= 0", name="counted_not_negative"),
+    )
+
+    stocktake_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("stocktakes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    expected: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    counted: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
+    counted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    counted_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    on_hand_at_count: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
+    applied_difference: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
+    applied_value: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

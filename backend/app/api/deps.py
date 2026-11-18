@@ -24,6 +24,7 @@ from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
 from app.core.inventory.adjustments import StockAdjustmentService
 from app.core.inventory.receiving import ReceivingService
+from app.core.inventory.stocktake import StocktakeService
 from app.core.settings.service import SettingsService
 
 ACCESS_COOKIE = "access_token"
@@ -237,3 +238,12 @@ def get_stock_adjustment_service(
 
 
 StockAdjustments = Annotated[StockAdjustmentService, Depends(get_stock_adjustment_service)]
+
+
+def get_stocktake_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> StocktakeService:
+    return request.app.state.stocktake_service(session, context)
+
+
+Stocktakes = Annotated[StocktakeService, Depends(get_stocktake_service)]

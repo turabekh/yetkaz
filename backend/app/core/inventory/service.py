@@ -201,6 +201,14 @@ class InventoryService:
         await self.repo.save_levels([levels[p] for p in product_ids if p in touched])
         return {p: levels[p] for p in touched}
 
+    async def lock_levels(
+        self, store_id: str, product_ids: Collection[str]
+    ) -> dict[str, StockLevel]:
+        return await self.repo.lock_levels(store_id, sorted(product_ids))
+
+    async def allows_negative(self, store_id: str) -> bool:
+        return bool(await self.settings.get("inventory.allow_negative", store_id))
+
     async def levels_for(
         self, store_id: str, product_ids: Collection[str]
     ) -> dict[str, StockLevel]:
