@@ -5,6 +5,7 @@ from app.core.audit.entities import AuditContext
 from app.core.catalog.categories import CategoryService
 from app.core.catalog.photos import PhotoService
 from app.core.catalog.ports import ImageProcessor
+from app.core.catalog.product_import import ProductImportService
 from app.core.catalog.products import ProductService
 from app.core.clock import Clock
 from app.core.storage.memory import MemoryFileStorage
@@ -14,9 +15,11 @@ from app.infra.db.repos.catalog import (
     SqlCategoryRepo,
     SqlProductAliasRepo,
     SqlProductBarcodeRepo,
+    SqlProductImportRepo,
     SqlProductPhotoRepo,
     SqlProductRepo,
 )
+from app.infra.inventory import inventory_service_factory
 from app.infra.storage.local import LocalFileStorage
 
 
@@ -62,6 +65,24 @@ def photo_service_factory(
             SqlProductPhotoRepo(session),
             storage,
             images,
+            audit(session, context),
+        )
+
+    return build
+
+
+def product_import_service_factory(clock: Clock) -> Callable[..., ProductImportService]:
+    audit = audit_service_factory(clock)
+    products = product_service_factory(clock)
+    categories = category_service_factory(clock)
+    inventory = inventory_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> ProductImportService:
+        return ProductImportService(
+            products(session, context),
+            categories(session, context),
+            inventory(session, context),
+            SqlProductImportRepo(session),
             audit(session, context),
         )
 

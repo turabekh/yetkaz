@@ -9,6 +9,8 @@ from app.api.admin.audit import router as audit_router
 from app.api.admin.categories import router as categories_router
 from app.api.admin.dev import router as dev_router
 from app.api.admin.flags import router as admin_flags_router
+from app.api.admin.product_import import install_import_handlers
+from app.api.admin.product_import import router as product_import_router
 from app.api.admin.products import router as products_router
 from app.api.admin.settings import router as settings_router
 from app.api.admin.staff import router as staff_router
@@ -20,7 +22,7 @@ from app.api.health import router as health_router
 from app.api.impersonation import ImpersonationAuditMiddleware
 from app.api.impersonation import router as impersonation_router
 from app.api.staff.barcodes import router as staff_barcodes_router
-from app.api.upload_limit import PhotoUploadLimitMiddleware
+from app.api.upload_limit import UploadLimitMiddleware
 from app.core.clock import Clock, SystemClock
 from app.core.dev.service import DevService
 from app.infra.accounts import (
@@ -38,6 +40,7 @@ from app.infra.catalog import (
     build_file_storage,
     category_service_factory,
     photo_service_factory,
+    product_import_service_factory,
     product_service_factory,
 )
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
@@ -105,6 +108,7 @@ def create_app(
     application.state.category_service = category_service_factory(clock)
     application.state.product_service = product_service_factory(clock)
     application.state.inventory_service = inventory_service_factory(clock)
+    application.state.product_import_service = product_import_service_factory(clock)
     file_storage = build_file_storage(settings.file_storage, settings.files_dir)
     images = PillowImageProcessor()
     application.state.file_storage = file_storage
@@ -134,8 +138,9 @@ def create_app(
         },
     )
     application.add_middleware(ImpersonationAuditMiddleware)
-    application.add_middleware(PhotoUploadLimitMiddleware)
+    application.add_middleware(UploadLimitMiddleware)
     install_error_handlers(application)
+    install_import_handlers(application)
     application.include_router(health_router)
     application.include_router(auth_router)
     application.include_router(audit_router)
@@ -143,6 +148,7 @@ def create_app(
     application.include_router(admin_flags_router)
     application.include_router(staff_router)
     application.include_router(categories_router)
+    application.include_router(product_import_router)
     application.include_router(products_router)
     application.include_router(staff_barcodes_router)
     application.include_router(files_router)

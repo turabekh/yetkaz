@@ -12,6 +12,7 @@ from app.core.catalog.entities import (
     Product,
     ProductAlias,
     ProductBarcode,
+    ProductImport,
     ProductPhoto,
     Unit,
 )
@@ -29,6 +30,7 @@ from app.infra.db.models import (
     CategoryRow,
     ProductAliasRow,
     ProductBarcodeRow,
+    ProductImportRow,
     ProductPhotoRow,
     ProductRow,
 )
@@ -473,3 +475,23 @@ class SqlProductPhotoRepo:
                 .where(ProductPhotoRow.store_id == store_id, ProductPhotoRow.id == photo_id)
                 .values(sort=index)
             )
+
+
+class SqlProductImportRepo:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def add(self, record: ProductImport) -> None:
+        self.session.add(
+            ProductImportRow(
+                id=record.id,
+                store_id=record.store_id,
+                user_id=record.user_id,
+                filename=record.filename,
+                rows=record.rows,
+                created=record.created,
+                updated=record.updated,
+                opening_lines=record.opening_lines,
+            )
+        )
+        await self.session.flush()

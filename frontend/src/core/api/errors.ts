@@ -2,16 +2,19 @@ import type { ApiErrorBody, FieldErrors } from './types'
 
 export class ApiError extends Error {
   readonly fields: FieldErrors | null
+  readonly body: unknown
 
   constructor(
     readonly code: string,
     readonly status: number,
     message: string = code,
-    fields: FieldErrors | null = null
+    fields: FieldErrors | null = null,
+    body: unknown = null
   ) {
     super(message)
     this.name = 'ApiError'
     this.fields = fields
+    this.body = body
   }
 }
 
@@ -37,7 +40,7 @@ export function parseErrorBody(body: unknown): ApiErrorBody | null {
 
 export function apiErrorFromResponse(status: number, body: unknown): ApiError {
   const parsed = parseErrorBody(body)
-  if (parsed) return new ApiError(parsed.code, status, parsed.message, parsed.fields)
+  if (parsed) return new ApiError(parsed.code, status, parsed.message, parsed.fields, body)
   return new ApiError(status >= 500 ? 'internal' : `http.${status}`, status)
 }
 

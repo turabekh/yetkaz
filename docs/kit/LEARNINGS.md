@@ -29,6 +29,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Every date filter or day boundary uses Asia/Tashkent (D-42) via app.core.timezone.STORE_TIME_ZONE; UTC days shift results by 5 hours. (2026-11-18)
 - Starlette spools whole multipart file parts to disk with no cap before the handler runs; upload limits must be enforced in an ASGI middleware (Content-Length + counting receive), not by file.read(N). (2026-11-18)
 - InventoryService.post writes no audit rows (A-89), so every document that posts movements (receipts, write-offs, quick sell, stocktake, picking) must write its own audit row; reservations are keyed by (ref_type, ref_id, product_id), so orders should reserve per order item or sum lines per product. (2026-11-18)
+- Any future CSV export must prefix cells starting with = + - @ with a quote to prevent CSV injection; imported names are stored as written. (2026-11-18)
 
 ## frontend
 

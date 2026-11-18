@@ -7,6 +7,7 @@ from app.core.catalog.entities import (
     Product,
     ProductAlias,
     ProductBarcode,
+    ProductImport,
     ProductPhoto,
 )
 
@@ -102,3 +103,7 @@ class ProcessedImage:
 
 class ImageProcessor(Protocol):
     async def process(self, data: bytes) -> ProcessedImage: ...
+
+
+class ProductImportRepo(Protocol):
+    async def add(self, record: ProductImport) -> None: ...

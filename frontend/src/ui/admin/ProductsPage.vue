@@ -84,6 +84,7 @@ onBeforeUnmount(() => {
   <q-page class="products-page">
     <AdminPageHeader :title="t('productsAdmin.title')">
       <template #action>
+        <AppButton variant="secondary" icon="o_upload_file" :label="t('productsAdmin.import')" data-test="product-import" @click="router.push({ name: 'admin-product-import' })" />
         <AppButton icon="o_add" :label="t('productsAdmin.add')" data-test="product-add" @click="router.push({ name: 'admin-product-new' })" />
       </template>
     </AdminPageHeader>

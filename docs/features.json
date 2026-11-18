@@ -448,7 +448,9 @@
         "Upload a CSV of products with barcode, unit, price, category and opening quantity; template download",
         "Dry run shows row-level errors and a summary; commit is all-or-nothing and creates receipt movements for opening stock"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T10:37:35Z",
+      "finished_at": "2026-11-18T11:05:50Z"
     },
     {
       "id": "F-106",

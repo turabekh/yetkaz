@@ -86,3 +86,15 @@ class ProductPhoto:
 
     def key(self, size: PhotoSize) -> str:
         return self.thumb_key if size == PhotoSize.THUMB else self.full_key
+
+
+@dataclass(frozen=True)
+class ProductImport:
+    id: str
+    store_id: str
+    user_id: str | None
+    filename: str
+    rows: int
+    created: int
+    updated: int
+    opening_lines: int

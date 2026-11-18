@@ -140,3 +140,25 @@ class ProductPhotoNotFound(NotFound):
 class ProductPhotoReorderMismatch(ValidationFailed):
     code = "product.photo_reorder_mismatch"
     default_message = "The order must list every photo of this product exactly once."
+
+
+class ImportFileTooLarge(ValidationFailed):
+    code = "import.too_large"
+    status = 413
+    default_message = "The import file can be at most 2 MB."
+
+
+class ImportFinished(ValidationFailed):
+    code = "import.checked"
+    status = 200
+    default_message = "The file was checked; nothing was saved."
+
+    def __init__(self, report: dict, code: str | None = None, message: str | None = None) -> None:
+        super().__init__(code=code, message=message)
+        self.report = report
+
+
+class ImportHasErrors(ImportFinished):
+    code = "import.has_errors"
+    status = 422
+    default_message = "The file has errors; nothing was imported."

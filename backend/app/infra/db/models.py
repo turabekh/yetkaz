@@ -338,3 +338,16 @@ class StockReservationRow(IdMixin, Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ProductImportRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "product_imports"
+
+    user_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    rows: Mapped[int] = mapped_column(Integer, nullable=False)
+    created: Mapped[int] = mapped_column(Integer, nullable=False)
+    updated: Mapped[int] = mapped_column(Integer, nullable=False)
+    opening_lines: Mapped[int] = mapped_column(Integer, nullable=False)
