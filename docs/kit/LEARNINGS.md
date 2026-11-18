@@ -30,6 +30,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - `npm init quasar` and `quasar create` are interactive and hang. Write `package.json`, `quasar.config.ts`, `tsconfig.json`, `index.html` and `src/` by hand.
 - The dev server must bind `0.0.0.0` and port 9042, and proxy `/api` to `API_PROXY_TARGET`.
 - Uzbek uses the modifier letter ʻ in oʻ and gʻ, but people type ' or ‘ or nothing. Normalise all of them before search and matching.
+- Vitest component tests that mount Quasar need resolve.alias quasar -> its browser ESM build in vitest.config.ts; the default resolution loads the server build and crashes. (2026-11-18)
 
 ## bot
 

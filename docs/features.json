@@ -97,7 +97,9 @@
         "Base mixins for `store_id` and timestamps; `stores` table; extensions pg_trgm and vector enabled",
         "Integration test fixtures create a test database once and roll back each test"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T02:37:07Z",
+      "finished_at": "2026-11-18T02:47:55Z"
     },
     {
       "id": "F-005",

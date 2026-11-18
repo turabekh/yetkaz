@@ -59,3 +59,7 @@ Agents use these instead of asking. Each row has the decision, the reason, and w
 | A-05 | Frontend versions at scaffold: quasar 2.35, @quasar/app-vite 3.10, vue 3.5, vue-router 5, pinia 4, vue-i18n 11, vitest 5, eslint 10; postinstall runs quasar prepare. | 2026-11-18 | F-003 |
 | A-06 | frontend/src/css/tokens.css is a copy of docs/design/tokens.css (docs is not mounted in the web container); scripts/verify.d/tokens-sync.sh fails verify if they differ. | 2026-11-18 | F-003 |
 | A-07 | PWA uses GenerateSW; npm run build builds -m pwa; i18n default uz, fallback ru, other catalogues typed as typeof uz so missing keys fail typecheck. | 2026-11-18 | F-003 |
+| A-08 | Primary keys are UUIDv7 strings from app.core.ids.new_id; store_id is a UUID FK to stores.id. | 2026-11-18 | F-004 |
+| A-09 | DB sessions reach the API through app.state.unit_of_work set in app.main; app.api.deps.get_session never imports infra or sqlalchemy. | 2026-11-18 | F-004 |
+| A-10 | Models live in app/infra/db/models.py; Alembic revisions are named <rev>_<what> with rev id = lowercase feature id (f004). | 2026-11-18 | F-004 |
+| A-11 | API handlers take the DB session only through app.api.deps.DbSession (Depends scope='function') so commit/rollback finishes before the response is sent. | 2026-11-18 | F-004 |
