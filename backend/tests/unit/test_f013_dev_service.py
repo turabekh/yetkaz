@@ -164,6 +164,9 @@ class FakeProbe:
     async def queue_depth(self) -> int | None:
         return None
 
+    async def worker(self):
+        return None
+
 
 async def test_health_lists_adapters_and_which_secrets_are_set_without_values(tmp_path):
     health = await service(tmp_path, {"SECRET_KEY": "s3cr3t"}).health(FakeProbe(), "dev")

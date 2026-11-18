@@ -33,6 +33,7 @@ from app.core.dev.parsing import (
     whole,
 )
 from app.core.dev.ports import HealthProbe, KitFiles
+from app.core.jobs.service import worker_status
 from app.core.settings.entities import SettingDef
 from app.core.settings.ports import EnvironmentSource
 from app.core.settings.registry import REGISTRY
@@ -291,11 +292,12 @@ class DevService:
         ]
 
     async def health(self, probe: HealthProbe, app_env: str) -> DevHealth:
+        heartbeat = await probe.worker()
         return DevHealth(
             app_env=app_env,
             database=await probe.database(),
-            worker_status="absent",
-            worker_last_seen=None,
+            worker_status=worker_status(heartbeat, self.clock.now()),
+            worker_last_seen=heartbeat.last_seen if heartbeat else None,
             queue_depth=await probe.queue_depth(),
             adapters=[AdapterInUse(p, a) for p, a in sorted(self.adapters.items())],
             secrets=self.secrets(),

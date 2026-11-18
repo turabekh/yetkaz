@@ -5,6 +5,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.dev.entities import DatabaseHealth
+from app.core.jobs.entities import WorkerHeartbeat
+from app.infra.db.repos.jobs import SqlHeartbeatRepo, SqlJobRepo
 
 
 class SqlHealthProbe:
@@ -20,4 +22,15 @@ class SqlHealthProbe:
         return DatabaseHealth(True, round((time.perf_counter() - started) * 1000, 2))
 
     async def queue_depth(self) -> int | None:
-        return None
+        try:
+            async with self.session.begin_nested():
+                return await SqlJobRepo(self.session).depth()
+        except (SQLAlchemyError, OSError):
+            return None
+
+    async def worker(self) -> WorkerHeartbeat | None:
+        try:
+            async with self.session.begin_nested():
+                return await SqlHeartbeatRepo(self.session).latest()
+        except (SQLAlchemyError, OSError):
+            return None

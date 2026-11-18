@@ -306,7 +306,9 @@
         "Worker heartbeat visible in system health; a compose service runs it",
         "Tests cover success, retry, give-up and two workers not taking the same job"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T06:16:30Z",
+      "finished_at": "2026-11-18T06:35:56Z"
     },
     {
       "id": "F-015",

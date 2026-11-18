@@ -104,7 +104,7 @@ async def test_health_reports_database_worker_adapters_and_secret_names(
     assert (body["worker_status"], body["worker_last_seen"], body["queue_depth"]) == (
         "absent",
         None,
-        None,
+        0,
     )
     adapters = {a["port"]: a["adapter"] for a in body["adapters"]}
     assert adapters["password_hasher"] == "Argon2Hasher"

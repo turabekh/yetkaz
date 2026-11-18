@@ -1,6 +1,7 @@
 from typing import Protocol
 
 from app.core.dev.entities import DatabaseHealth
+from app.core.jobs.entities import WorkerHeartbeat
 
 
 class KitFiles(Protocol):
@@ -13,3 +14,5 @@ class HealthProbe(Protocol):
     async def database(self) -> DatabaseHealth: ...
 
     async def queue_depth(self) -> int | None: ...
+
+    async def worker(self) -> WorkerHeartbeat | None: ...
