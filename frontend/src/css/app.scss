@@ -1,4 +1,5 @@
 @import './tokens.css';
+@import './fonts.scss';
 
 :root,
 [data-theme="dark"] {
@@ -16,6 +17,27 @@
 body {
   font-family: var(--font);
   font-size: var(--text-md);
+  line-height: 22px;
   color: var(--ink);
   background: var(--ground);
+}
+
+:focus-visible {
+  outline: 3px solid var(--info);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

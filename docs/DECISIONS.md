@@ -63,3 +63,10 @@ Agents use these instead of asking. Each row has the decision, the reason, and w
 | A-09 | DB sessions reach the API through app.state.unit_of_work set in app.main; app.api.deps.get_session never imports infra or sqlalchemy. | 2026-11-18 | F-004 |
 | A-10 | Models live in app/infra/db/models.py; Alembic revisions are named <rev>_<what> with rev id = lowercase feature id (f004). | 2026-11-18 | F-004 |
 | A-11 | API handlers take the DB session only through app.api.deps.DbSession (Depends scope='function') so commit/rollback finishes before the response is sent. | 2026-11-18 | F-004 |
+| A-12 | Manrope is bundled from @fontsource-variable/manrope with an own @font-face named Manrope so tokens.css stays unchanged. | 2026-11-18 | F-005 |
+| A-13 | Quantities display with a decimal comma (1,5 kg); English money unit is 'sum'. | 2026-11-18 | F-005 |
+| A-14 | QtyStepper: min defaults to step; at min the minus becomes remove; long-press repeats after 450 ms every 120 ms. | 2026-11-18 | F-005 |
+| A-15 | MicButton is presentational: props state and elapsedSeconds, emits start/stop/cancel; slide beyond 80 px cancels; keyboard Space/Enter hold, Escape cancels. | 2026-11-18 | F-005 |
+| A-16 | AppButton is a native button styled only from tokens, not q-btn. | 2026-11-18 | F-005 |
+| A-17 | Uzbek catalogue text uses U+02BB (ʻ) for oʻ/gʻ everywhere, including the money unit soʻm; a test rejects U+2018 or ASCII apostrophes there. Search and matching still normalise all variants. | 2026-11-18 | F-005 |
+| A-18 | Money formatters throw on non-integer amounts instead of truncating; QtyStepper never steps below min, at min the minus emits remove. | 2026-11-18 | F-005 |

@@ -12,5 +12,46 @@ export default {
     retry: 'Qayta tekshirish',
     summary: '{label}: {state}',
     summaryWithVersion: '{label}: {state} · v{version}'
+  },
+  money: { unit: 'soʻm' },
+  units: { piece: 'dona', kg: 'kg', litre: 'l' },
+  base: {
+    loading: 'Yuklanmoqda',
+    qty: { increase: 'Koʻpaytirish', decrease: 'Kamaytirish', remove: 'Olib tashlash', value: 'Miqdor' },
+    mic: {
+      idle: 'Bosib turing va gapiring',
+      recording: 'Qoʻyib yuborsangiz joʻnatiladi',
+      sending: 'Yuborilmoqda',
+      error: 'Yaxshi eshitilmadi. Yana bir marta ayting yoki yozib yuboring.',
+      cancelHint: 'Bekor qilish uchun chetga suring',
+      label: 'Ovozli buyurtma'
+    }
+  },
+  gallery: {
+    title: 'Komponentlar',
+    buttons: 'Tugmalar',
+    cards: 'Kartalar',
+    stepper: 'Miqdor tanlagich',
+    pills: 'Holat belgilari',
+    money: 'Narxlar',
+    empty: 'Boʻsh holat',
+    mic: 'Mikrofon',
+    primary: 'Asosiy',
+    secondary: 'Ikkinchi darajali',
+    quiet: 'Oddiy',
+    danger: 'Xavfli',
+    large: 'Katta',
+    disabled: 'Oʻchirilgan',
+    cardTitle: 'Karta sarlavhasi',
+    cardBody: 'Kartaning matni shu yerda.',
+    pillDone: 'Bor',
+    pillAttention: 'Kam qoldi',
+    pillDanger: 'Tugagan',
+    pillInfo: 'Yigʻilmoqda',
+    pillNeutral: 'Yangi',
+    emptyText: 'Savatingiz hozircha boʻsh',
+    emptyAction: 'Katalogga oʻtish',
+    lastEvent: 'Oxirgi hodisa: {event}',
+    none: 'yoʻq'
   }
 }

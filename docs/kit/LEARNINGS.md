@@ -24,6 +24,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Alembic's default template adds a docstring and comments. Replace `script.py.mako` with a comment-free template in F-004; `migrations/versions` is skipped by the comment guard but new templates are not.
 - Seed passwords must meet the password rule (12 characters) or `make seed` fails late.
 - Lock stock level rows in product-id order to avoid deadlocks between concurrent posts.
+- FastAPI yield dependencies default to scope='request' (teardown after response is sent); DB sessions must use DbSession with scope='function' or a failed commit returns 200. (2026-11-18)
 
 ## frontend
 

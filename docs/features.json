@@ -117,7 +117,9 @@
         "Components AppButton, AppCard, QtyStepper, StatusPill, MoneyText, EmptyState, MicButton exist with tests for stepper and money formatting",
         "A `/admin/dev/components` gallery page shows every base component in each state"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T02:48:00Z",
+      "finished_at": "2026-11-18T03:03:37Z"
     },
     {
       "id": "F-006",
