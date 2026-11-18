@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from typing import NoReturn
 
 from app.core.accounts.entities import RefreshToken as RefreshTokenEntity
-from app.core.accounts.entities import Role, Session, Store, User
+from app.core.accounts.entities import Role, Session, Store, ThrottleLimits, User
 from app.core.accounts.errors import (
     InvalidCredentials,
     PasswordTooShort,
@@ -25,12 +25,11 @@ from app.core.accounts.ports import (
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.ids import new_id
+from app.core.settings.service import SettingsService
 
 MIN_PASSWORD_LENGTH = 12
 DEFAULT_STORE_SLUG = "main"
 DEFAULT_STORE_NAME = "Yetkaz"
-ACCESS_TTL = timedelta(minutes=15)
-REFRESH_TTL = timedelta(days=30)
 
 
 def hash_refresh_token(token: str) -> str:
@@ -56,9 +55,8 @@ class AuthService:
     clock: Clock
     throttle: LoginThrottle
     audit: AuditService
+    settings: SettingsService
     store_slug: str = DEFAULT_STORE_SLUG
-    access_ttl: timedelta = ACCESS_TTL
-    refresh_ttl: timedelta = REFRESH_TTL
 
     async def login(self, username: str, password: str, ip: str | None = None) -> Session:
         store = await self.stores.get_by_slug(self.store_slug)
@@ -66,7 +64,7 @@ class AuthService:
             raise StoreNotConfigured()
         name = normalise_username(username)
         now = self.clock.now()
-        if await self.throttle.blocked(name, ip, now):
+        if await self.throttle.blocked(name, ip, now, await self.throttle_limits(store.id)):
             raise TooManyAttempts()
         user = await self.users.get_by_username(store.id, name)
         if user is None:
@@ -87,6 +85,17 @@ class AuthService:
             actor_id=user.id,
         )
         return session
+
+    async def throttle_limits(self, store_id: str) -> ThrottleLimits:
+        return ThrottleLimits(
+            max_per_username=await self.settings.get(
+                "auth.login_max_failures_per_username", store_id
+            ),
+            max_per_ip=await self.settings.get("auth.login_max_failures_per_ip", store_id),
+            window=timedelta(
+                minutes=await self.settings.get("auth.login_failure_window_minutes", store_id)
+            ),
+        )
 
     async def fail_login(
         self,
@@ -148,8 +157,10 @@ class AuthService:
 
     async def open_session(self, user: User) -> Session:
         now = self.clock.now()
-        access_expires_at = now + self.access_ttl
-        refresh_expires_at = now + self.refresh_ttl
+        access_minutes = await self.settings.get("auth.access_ttl_minutes", user.store_id)
+        refresh_days = await self.settings.get("auth.refresh_ttl_days", user.store_id)
+        access_expires_at = now + timedelta(minutes=access_minutes)
+        refresh_expires_at = now + timedelta(days=refresh_days)
         raw_refresh = secrets.token_urlsafe(32)
         await self.refresh_tokens.add(
             RefreshTokenEntity(

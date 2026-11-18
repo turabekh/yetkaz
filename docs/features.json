@@ -202,7 +202,9 @@
         "Admin page: search, grouped list, edit, reset to default, shows who changed what; secrets show set or not set only",
         "Changes apply without restart and are audit-logged; a test fails on reading an unregistered key"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T04:06:10Z",
+      "finished_at": "2026-11-18T04:27:27Z"
     },
     {
       "id": "F-010",

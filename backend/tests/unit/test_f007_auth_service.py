@@ -24,6 +24,8 @@ from app.core.audit.fakes import InMemoryAuditRepo
 from app.core.audit.service import AuditService
 from app.core.clock import FixedClock
 from app.core.ids import new_id
+from app.core.settings.fakes import FakeEnvironment, InMemoryConfigRepo
+from app.core.settings.service import SettingsService
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.auth.tokens import JwtAccessTokens
@@ -36,6 +38,7 @@ PASSWORD = "ali-strong-pass-1"
 
 def make_service() -> AuthService:
     clock = FixedClock()
+    audit = AuditService(InMemoryAuditRepo(), clock)
     return AuthService(
         stores=InMemoryStoreRepo(),
         users=InMemoryUserRepo(),
@@ -44,7 +47,8 @@ def make_service() -> AuthService:
         access_tokens=FakeAccessTokens(),
         clock=clock,
         throttle=InMemoryLoginThrottle(),
-        audit=AuditService(InMemoryAuditRepo(), clock),
+        audit=audit,
+        settings=SettingsService(InMemoryConfigRepo(), FakeEnvironment(), clock, audit),
     )
 
 

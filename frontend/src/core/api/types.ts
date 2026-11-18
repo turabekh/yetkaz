@@ -67,3 +67,43 @@ export interface AuditFilters {
   dateFrom: string | null
   dateTo: string | null
 }
+
+export const settingGroups = [
+  'store',
+  'orders',
+  'delivery',
+  'picking',
+  'inventory',
+  'voice',
+  'telegram',
+  'payments',
+  'auth',
+  'system'
+] as const
+
+export type SettingType = 'int' | 'decimal' | 'bool' | 'str' | 'enum' | 'text' | 'json'
+
+export interface Setting {
+  key: string
+  group: string
+  type: SettingType
+  label: string
+  description: string
+  default: unknown
+  value: unknown
+  min: number | string | null
+  max: number | string | null
+  options: string[]
+  secret: boolean
+  env_var: string | null
+  read_only: boolean
+  is_set: boolean
+  overridden: boolean
+  updated_by: string | null
+  updated_by_username: string | null
+  updated_at: string | null
+}
+
+export interface SettingsList {
+  items: Setting[]
+}

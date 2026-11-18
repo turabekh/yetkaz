@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Protocol
 
-from app.core.accounts.entities import AccessClaims, RefreshToken, Store, User
+from app.core.accounts.entities import AccessClaims, RefreshToken, Store, ThrottleLimits, User
 
 
 class PasswordHasher(Protocol):
@@ -41,7 +41,9 @@ class RefreshTokenRepo(Protocol):
 
 
 class LoginThrottle(Protocol):
-    async def blocked(self, username: str, ip: str | None, now: datetime) -> bool: ...
+    async def blocked(
+        self, username: str, ip: str | None, now: datetime, limits: ThrottleLimits
+    ) -> bool: ...
 
     async def record_failure(self, username: str, ip: str | None, now: datetime) -> None: ...
 

@@ -1,4 +1,4 @@
-import type { AuditFacets, AuditPage, Health, LoginInput, Me } from './types'
+import type { AuditFacets, AuditPage, Health, LoginInput, Me, Setting, SettingsList } from './types'
 import { ApiError, apiErrorFromResponse, networkError } from './errors'
 
 export { ApiError } from './errors'
@@ -82,6 +82,14 @@ export function createApiClient(
     me: () => request<Me>('/auth/me'),
     listAudit: (query: string) => request<AuditPage>(`/admin/audit?${query}`),
     auditFacets: () => request<AuditFacets>('/admin/audit/facets'),
+    listSettings: () => request<SettingsList>('/admin/settings'),
+    updateSetting: (key: string, value: unknown) =>
+      request<Setting>(`/admin/settings/${encodeURIComponent(key)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ value }),
+        headers: { 'Content-Type': 'application/json' }
+      }),
+    resetSetting: (key: string) => request<Setting>(`/admin/settings/${encodeURIComponent(key)}`, { method: 'DELETE' }),
     setOnSessionLost: (handler: (() => void) | undefined) => {
       onSessionLost = handler
     }

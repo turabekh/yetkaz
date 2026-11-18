@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 
@@ -63,3 +63,10 @@ class Session:
     access_expires_at: datetime
     refresh_expires_at: datetime
     roles: frozenset[Role] = field(default_factory=frozenset)
+
+
+@dataclass(frozen=True)
+class ThrottleLimits:
+    max_per_username: int
+    max_per_ip: int
+    window: timedelta

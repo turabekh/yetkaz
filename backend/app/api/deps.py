@@ -9,6 +9,7 @@ from app.core.accounts.service import AuthService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
 from app.core.errors import DomainError
+from app.core.settings.service import SettingsService
 
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
@@ -81,3 +82,12 @@ def require_roles(*roles: Role | Iterable[Role]) -> Any:
         return claims
 
     return Depends(check)
+
+
+def get_settings_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> SettingsService:
+    return request.app.state.settings_service(session, context)
+
+
+Settings = Annotated[SettingsService, Depends(get_settings_service)]

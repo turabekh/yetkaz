@@ -33,3 +33,32 @@ class AuditFacetsOut(BaseModel):
     actions: list[str]
     entities: list[str]
     actors: list[AuditActorOut]
+
+
+class SettingOut(BaseModel):
+    key: str
+    group: str
+    type: str
+    label: str
+    description: str
+    default: Any
+    value: Any
+    min: int | str | None
+    max: int | str | None
+    options: list[str]
+    secret: bool
+    env_var: str | None
+    read_only: bool
+    is_set: bool
+    overridden: bool
+    updated_by: str | None
+    updated_by_username: str | None
+    updated_at: datetime | None
+
+
+class SettingsListOut(BaseModel):
+    items: list[SettingOut]
+
+
+class SettingIn(BaseModel):
+    value: Any
