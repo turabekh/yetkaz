@@ -1,0 +1,31 @@
+import { defineConfig } from '#q-app'
+
+export default defineConfig(() => ({
+  boot: ['app'],
+  css: ['app.scss'],
+  extras: ['material-icons-outlined'],
+  build: {
+    target: { browser: ['es2022', 'firefox115', 'chrome115', 'safari14'] },
+    typescript: { strict: true, vueShim: true },
+    vueRouterMode: 'history'
+  },
+  devServer: {
+    host: '0.0.0.0',
+    port: 9042,
+    open: false,
+    proxy: {
+      '/api': {
+        target: process.env.API_PROXY_TARGET ?? 'http://localhost:8042',
+        changeOrigin: true
+      }
+    }
+  },
+  framework: {
+    iconSet: 'material-icons-outlined',
+    lang: 'uz-Latn',
+    plugins: []
+  },
+  pwa: {
+    workboxMode: 'GenerateSW'
+  }
+}))

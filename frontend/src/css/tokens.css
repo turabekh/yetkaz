@@ -1,0 +1,75 @@
+:root {
+  --ground: #F3F5F2;
+  --surface: #FFFFFF;
+  --surface-2: #F8FAF8;
+  --ink: #13201B;
+  --ink-2: #4A5953;
+  --ink-inverse: #FFFFFF;
+  --line: #DCE3DE;
+  --line-strong: #B9C5BE;
+
+  --primary: #0B6E4F;
+  --primary-press: #095C42;
+  --primary-tint: #E3F2EC;
+
+  --attention: #B4530A;
+  --attention-tint: #FDEFDD;
+  --info: #1D5FA8;
+  --info-tint: #E4EEF9;
+  --danger: #B3261E;
+  --danger-tint: #FBE9E7;
+
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --text-3xl: 32px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --touch: 48px;
+  --touch-lg: 56px;
+  --mic: 72px;
+
+  --shadow-1: 0 1px 2px rgba(19, 32, 27, 0.06), 0 1px 1px rgba(19, 32, 27, 0.04);
+  --shadow-2: 0 6px 20px rgba(19, 32, 27, 0.10);
+}
+
+[data-theme="dark"] {
+  --ground: #0F1714;
+  --surface: #18231F;
+  --surface-2: #1E2B26;
+  --ink: #EAF1ED;
+  --ink-2: #A9B8B1;
+  --ink-inverse: #0F1714;
+  --line: #2A3A33;
+  --line-strong: #3D5148;
+
+  --primary: #43C295;
+  --primary-press: #38AC83;
+  --primary-tint: #173A2E;
+
+  --attention: #F0A254;
+  --attention-tint: #3A2A16;
+  --info: #7DB2F0;
+  --info-tint: #1A2C42;
+  --danger: #F2867E;
+  --danger-tint: #40201D;
+}

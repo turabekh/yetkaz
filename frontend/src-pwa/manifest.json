@@ -1,0 +1,9 @@
+{
+  "name": "Yetkaz",
+  "short_name": "Yetkaz",
+  "orientation": "portrait",
+  "background_color": "#F3F5F2",
+  "theme_color": "#0B6E4F",
+  "display": "standalone",
+  "icons": []
+}

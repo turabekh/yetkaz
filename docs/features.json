@@ -77,7 +77,9 @@
         "Route groups `/`, `/staff`, `/admin` each with a placeholder layout; dev server on 9042",
         "A health badge on `/admin` calls `/api/health` through the `src/core` API client"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T02:21:34Z",
+      "finished_at": "2026-11-18T02:36:59Z"
     },
     {
       "id": "F-004",

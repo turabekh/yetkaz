@@ -10,6 +10,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - macOS has no GNU `timeout`. Use `python3 scripts/kit.py timed <seconds> -- <command>`.
 - In bypass-permissions mode the allow and deny lists in settings are skipped; only the hooks protect the repo.
 - Features that wait for a key stall an unattended run. Build against the fake adapter and add a row to `docs/LIVE_CHECKS.md` instead of blocking.
+- The guard hook rejects any Bash command containing a host 'python3 -' invocation, even a no-op; only scripts/kit.py and scripts/comment_scan.py may run on the host. (2026-11-18)
 
 ## docker
 

@@ -1,0 +1,21 @@
+@import './tokens.css';
+
+:root,
+[data-theme="dark"] {
+  --q-primary: var(--primary);
+  --q-secondary: var(--ink-2);
+  --q-accent: var(--info);
+  --q-dark: var(--ink);
+  --q-dark-page: var(--ground);
+  --q-positive: var(--primary);
+  --q-negative: var(--danger);
+  --q-info: var(--info);
+  --q-warning: var(--attention);
+}
+
+body {
+  font-family: var(--font);
+  font-size: var(--text-md);
+  color: var(--ink);
+  background: var(--ground);
+}

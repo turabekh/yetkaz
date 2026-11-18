@@ -55,3 +55,7 @@ Agents use these instead of asking. Each row has the decision, the reason, and w
 | A-01 | The repo had no commits at kickoff; F-001's commit on dev is the first commit and contains the kit itself. | 2026-11-18 | F-001 |
 | A-02 | Backend version comes from importlib.metadata of package yetkaz-backend; pyproject version is the single source. | 2026-11-18 | F-002 |
 | A-03 | 'Only infra.db imports SQLAlchemy' is approximated by import-linter: core forbids sqlalchemy/fastapi/alembic/asyncpg and api/bot/worker forbid sqlalchemy; other infra adapters are not restricted. | 2026-11-18 | F-002 |
+| A-04 | TypeScript pinned ~6.0 because typescript-eslint 8.x supports <6.1; revisit when typescript-eslint supports TS 7. | 2026-11-18 | F-003 |
+| A-05 | Frontend versions at scaffold: quasar 2.35, @quasar/app-vite 3.10, vue 3.5, vue-router 5, pinia 4, vue-i18n 11, vitest 5, eslint 10; postinstall runs quasar prepare. | 2026-11-18 | F-003 |
+| A-06 | frontend/src/css/tokens.css is a copy of docs/design/tokens.css (docs is not mounted in the web container); scripts/verify.d/tokens-sync.sh fails verify if they differ. | 2026-11-18 | F-003 |
+| A-07 | PWA uses GenerateSW; npm run build builds -m pwa; i18n default uz, fallback ru, other catalogues typed as typeof uz so missing keys fail typecheck. | 2026-11-18 | F-003 |
