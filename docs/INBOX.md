@@ -12,4 +12,4 @@ No answer needed. F-105 needs receipt movements for opening stock, which need F-
 
 Work in progress is in `git stash` as `parked:F-105`; notes in `docs/kit/parked/F-105.md`.
 
-**Answer:** _pending_
+**Answer:** Self-resolved by the agent: F-106 (stock ledger) is done, so F-105 can post receipt movements for opening stock through InventoryService.post.
