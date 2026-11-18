@@ -6,7 +6,7 @@ import AppButton from '../../base/AppButton.vue'
 import type { MapsConfig } from '../../../core/api/addresses'
 import { locate, plainTextHtml, type Pin } from '../../../core/domain/address'
 import { errorKey } from '../../../core/i18n/errors'
-import { loadLeaflet, type LeafletModule } from './leaflet'
+import { loadLeaflet, type LeafletModule } from '../../base/map/leaflet'
 
 const props = defineProps<{ config: MapsConfig; invalid?: boolean }>()
 const pin = defineModel<Pin | null>({ required: true })

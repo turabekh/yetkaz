@@ -55,6 +55,7 @@ export const routes: RouteRecordRaw[] = [
       { path: 'stocktakes/:id', name: 'admin-stocktake', component: () => import('../ui/admin/stocktake/StocktakePage.vue') },
       { path: 'reports', name: 'admin-reports', component: () => import('../ui/admin/reports/ReportsPage.vue') },
       { path: 'categories', name: 'admin-categories', component: () => import('../ui/admin/CategoriesPage.vue') },
+      { path: 'delivery-zones', name: 'admin-delivery-zones', component: () => import('../ui/admin/delivery/DeliveryZonesPage.vue') },
       { path: 'staff', name: 'admin-staff', component: () => import('../ui/admin/StaffPage.vue') },
       { path: 'flags', name: 'admin-flags', component: () => import('../ui/admin/FlagsPage.vue') },
       { path: 'dev', name: 'admin-dev', component: () => import('../ui/admin/dev/DevPage.vue') },

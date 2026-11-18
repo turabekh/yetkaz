@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import AppButton from '../../base/AppButton.vue'
@@ -8,16 +8,22 @@ import MoneyText from '../../base/MoneyText.vue'
 import ProductPhoto from '../../base/ProductPhoto.vue'
 import StatusPill from '../../base/StatusPill.vue'
 import CartControl from './CartControl.vue'
+import CartDelivery from './CartDelivery.vue'
 import type { CartLine } from '../../../core/api/cart'
 import { localName } from '../../../core/domain/catalog'
 import { formatMoney } from '../../../core/domain/money'
+import { canCheckout as checkoutAllowed } from '../../../core/domain/delivery'
 import { unitKey } from '../../../core/domain/cart'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { useCartStore } from '../../../core/stores/cart'
+import { useCartDeliveryStore } from '../../../core/stores/cartDelivery'
 import * as telegram from '../../../core/telegram'
 
 const { t, locale } = useI18n()
 const cart = useCartStore()
+const delivery = useCartDeliveryStore()
+const cartReady = computed(() => cart.state === 'ready' && cart.view.count > 0 && cart.view.unavailable_count === 0)
+const canCheckout = computed(() => checkoutAllowed(cartReady.value, delivery))
 const useMainButton = telegram.hasMainButton()
 const router = useRouter()
 let lease: telegram.MainButtonLease | null = null
@@ -35,8 +41,10 @@ function perUnit(line: CartLine): string {
 }
 
 onMounted(() => {
-  if (useMainButton) lease = telegram.showMainButton({ text: t('cart.checkoutMain'), enabled: false }, () => undefined)
+  if (useMainButton) lease = telegram.showMainButton({ text: t('cart.checkoutMain'), enabled: canCheckout.value }, () => undefined)
 })
+
+watch(canCheckout, (enabled) => lease?.update({ text: t('cart.checkoutMain'), enabled }))
 
 onBeforeUnmount(() => lease?.release())
 </script>
@@ -75,9 +83,10 @@ onBeforeUnmount(() => lease?.release())
         <span>{{ t('cart.subtotal') }}</span>
         <MoneyText :amount="cart.view.subtotal" size="lg" />
       </div>
+      <CartDelivery />
       <div v-if="!useMainButton" class="cart__bar">
         <p class="cart__hint" data-test="checkout-soon">{{ t('cart.checkoutSoon') }}</p>
-        <AppButton size="lg" block disabled :label="t('cart.checkout')" data-test="checkout" />
+        <AppButton size="lg" block :disabled="!canCheckout" :label="t('cart.checkout')" data-test="checkout" />
       </div>
     </template>
   </q-page>

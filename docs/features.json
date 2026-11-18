@@ -783,7 +783,9 @@
         "Admin editor for circular zones with fee and free-from amount",
         "Fee calculation picks the nearest matching zone; an address outside every zone gets a clear message and cannot check out"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T20:11:16Z",
+      "finished_at": "2026-11-18T20:41:26Z"
     },
     {
       "id": "F-209",

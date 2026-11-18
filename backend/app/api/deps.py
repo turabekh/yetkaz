@@ -24,6 +24,8 @@ from app.core.catalog.photos import PhotoService
 from app.core.catalog.product_import import ProductImportService
 from app.core.catalog.products import ProductService
 from app.core.catalog.storefront import StorefrontService
+from app.core.delivery.quotes import CartDeliveryService
+from app.core.delivery.zones import DeliveryZoneService
 from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
 from app.core.inventory.adjustments import StockAdjustmentService
@@ -327,3 +329,21 @@ def get_maps_service(request: Request, session: DbSession, context: AuditCtx) ->
 
 
 Maps = Annotated[MapsService, Depends(get_maps_service)]
+
+
+def get_delivery_zone_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> DeliveryZoneService:
+    return request.app.state.delivery_zone_service(session, context)
+
+
+DeliveryZones = Annotated[DeliveryZoneService, Depends(get_delivery_zone_service)]
+
+
+def get_cart_delivery_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> CartDeliveryService:
+    return request.app.state.cart_delivery_service(session, context)
+
+
+CartDelivery = Annotated[CartDeliveryService, Depends(get_cart_delivery_service)]

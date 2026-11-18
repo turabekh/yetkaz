@@ -118,6 +118,17 @@ ENTRIES = (
         max=100_000_000,
     ),
     SettingDef(
+        "delivery.free_from",
+        T.INT,
+        "delivery",
+        "Free delivery from (UZS)",
+        "Cart subtotal from which delivery is free when a zone has no own free-from amount."
+        " 0 means no free delivery.",
+        default=0,
+        min=0,
+        max=1_000_000_000,
+    ),
+    SettingDef(
         "inventory.allow_negative",
         T.BOOL,
         "inventory",

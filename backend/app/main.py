@@ -25,6 +25,9 @@ from app.api.auth.router import public_router as public_telegram_router
 from app.api.auth.router import router as auth_router
 from app.api.cart.router import router as cart_router
 from app.api.catalog.router import router as catalog_router
+from app.api.delivery.router import admin_router as delivery_admin_router
+from app.api.delivery.router import cart_router as delivery_cart_router
+from app.api.delivery.router import public_router as delivery_public_router
 from app.api.errors import install_error_handlers
 from app.api.files import router as files_router
 from app.api.flags import router as flags_router
@@ -61,6 +64,7 @@ from app.infra.catalog import (
 )
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.health import SqlHealthProbe
+from app.infra.delivery import cart_delivery_service_factory, delivery_zone_service_factory
 from app.infra.environment import ProcessEnvironment
 from app.infra.images.pillow import PillowImageProcessor
 from app.infra.inventory import (
@@ -145,6 +149,8 @@ def create_app(
     application.state.cart_service = cart_service_factory(clock, InMemoryLoginThrottle())
     application.state.address_service = address_service_factory(clock)
     application.state.maps_service = maps_service_factory(clock)
+    application.state.delivery_zone_service = delivery_zone_service_factory(clock)
+    application.state.cart_delivery_service = cart_delivery_service_factory(clock)
     application.state.inventory_service = inventory_service_factory(clock)
     application.state.receiving_service = receiving_service_factory(clock)
     application.state.stock_adjustment_service = stock_adjustment_service_factory(clock)
@@ -210,6 +216,9 @@ def create_app(
     application.include_router(cart_router)
     application.include_router(addresses_router)
     application.include_router(public_maps_router)
+    application.include_router(delivery_admin_router)
+    application.include_router(delivery_cart_router)
+    application.include_router(delivery_public_router)
     application.include_router(staff_barcodes_router)
     application.include_router(staff_products_router)
     application.include_router(staff_sales_router)

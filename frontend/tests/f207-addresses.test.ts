@@ -36,7 +36,7 @@ const leafletState = vi.hoisted(() => ({
   markers: [] as { at: [number, number] }[]
 }))
 
-vi.mock('../src/ui/customer/address/leaflet', () => ({
+vi.mock('../src/ui/base/map/leaflet', () => ({
   loadLeaflet: async () => {
     if (leafletState.gate) await leafletState.gate
     const map = {

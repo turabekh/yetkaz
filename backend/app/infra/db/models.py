@@ -750,3 +750,29 @@ class AddressRow(IdMixin, StoreScopedMixin, Base):
     house: Mapped[str | None] = mapped_column(String(40), nullable=True)
     phone: Mapped[str] = mapped_column(String(16), nullable=False)
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class DeliveryZoneRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "delivery_zones"
+    __table_args__ = (
+        CheckConstraint("char_length(name) BETWEEN 1 AND 80", name="name_length"),
+        CheckConstraint("centre_lat BETWEEN -90 AND 90", name="centre_lat_range"),
+        CheckConstraint("centre_lng BETWEEN -180 AND 180", name="centre_lng_range"),
+        CheckConstraint("radius_km > 0 AND radius_km <= 50", name="radius_range"),
+        CheckConstraint("fee >= 0", name="fee_non_negative"),
+        CheckConstraint("free_from IS NULL OR free_from >= 0", name="free_from_non_negative"),
+        Index(
+            "uq_delivery_zones_store_name",
+            "store_id",
+            func.lower(literal_column("name")),
+            unique=True,
+        ),
+    )
+
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    centre_lat: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
+    centre_lng: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
+    radius_km: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False)
+    fee: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    free_from: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
