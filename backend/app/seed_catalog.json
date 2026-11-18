@@ -1,0 +1,102 @@
+{
+  "categories": [
+    {
+      "name_uz": "Sut mahsulotlari",
+      "name_ru": "Молочные продукты",
+      "products": [
+        {"name_uz": "Sut quyma", "name_ru": "Молоко разливное", "unit": "l", "step": "0.5", "price": 12000, "track_expiry": true},
+        {"name_uz": "Sut 3,2% 1 l", "name_ru": "Молоко 3,2% 1 л", "unit": "piece", "price": 14000, "track_expiry": true},
+        {"name_uz": "Quyultirilgan sut", "name_ru": "Сгущённое молоко", "unit": "piece", "price": 18000},
+        {"name_uz": "Qatiq 0,5 l", "name_ru": "Катык 0,5 л", "unit": "piece", "price": 8000, "track_expiry": true},
+        {"name_uz": "Smetana 20% 400 g", "name_ru": "Сметана 20% 400 г", "unit": "piece", "price": 16000, "track_expiry": true},
+        {"name_uz": "Tvorog", "name_ru": "Творог", "unit": "kg", "step": "0.1", "price": 45000, "track_expiry": true},
+        {"name_uz": "Gollandiya pishlogʻi", "name_ru": "Сыр голландский", "unit": "kg", "step": "0.1", "price": 120000},
+        {"name_uz": "Sariyogʻ 200 g", "name_ru": "Сливочное масло 200 г", "unit": "piece", "price": 28000, "track_expiry": true},
+        {"name_uz": "Tuxum 10 dona", "name_ru": "Яйца 10 шт", "unit": "pack", "price": 16000}
+      ]
+    },
+    {
+      "name_uz": "Non mahsulotlari",
+      "name_ru": "Хлеб и выпечка",
+      "products": [
+        {"name_uz": "Obi non", "name_ru": "Лепёшка оби нон", "unit": "piece", "price": 4000},
+        {"name_uz": "Patir non", "name_ru": "Лепёшка патир", "unit": "piece", "price": 6000},
+        {"name_uz": "Buxanka non", "name_ru": "Хлеб буханка", "unit": "piece", "price": 5000}
+      ]
+    },
+    {
+      "name_uz": "Meva va sabzavotlar",
+      "name_ru": "Фрукты и овощи",
+      "children": [
+        {
+          "name_uz": "Mevalar",
+          "name_ru": "Фрукты",
+          "products": [
+            {"name_uz": "Qizil olma", "name_ru": "Яблоки красные", "unit": "kg", "step": "0.1", "price": 15000},
+            {"name_uz": "Yashil olma", "name_ru": "Яблоки зелёные", "unit": "kg", "step": "0.1", "price": 14000},
+            {"name_uz": "Banan", "name_ru": "Бананы", "unit": "kg", "step": "0.1", "price": 25000},
+            {"name_uz": "Uzum", "name_ru": "Виноград", "unit": "kg", "step": "0.1", "price": 20000}
+          ]
+        },
+        {
+          "name_uz": "Sabzavotlar",
+          "name_ru": "Овощи",
+          "products": [
+            {"name_uz": "Kartoshka", "name_ru": "Картофель", "unit": "kg", "step": "0.5", "price": 6000},
+            {"name_uz": "Piyoz", "name_ru": "Лук репчатый", "unit": "kg", "step": "0.5", "price": 4000},
+            {"name_uz": "Sabzi", "name_ru": "Морковь", "unit": "kg", "step": "0.5", "price": 5000},
+            {"name_uz": "Pomidor", "name_ru": "Помидоры", "unit": "kg", "step": "0.1", "price": 12000},
+            {"name_uz": "Bodring", "name_ru": "Огурцы", "unit": "kg", "step": "0.1", "price": 10000}
+          ]
+        }
+      ]
+    },
+    {
+      "name_uz": "Bakaleya",
+      "name_ru": "Бакалея",
+      "products": [
+        {"name_uz": "Devzira guruch", "name_ru": "Рис девзира", "unit": "kg", "step": "0.5", "price": 32000},
+        {"name_uz": "Lazer guruch", "name_ru": "Рис лазер", "unit": "kg", "step": "0.5", "price": 18000},
+        {"name_uz": "Makaron 400 g", "name_ru": "Макароны 400 г", "unit": "piece", "price": 7000},
+        {"name_uz": "Un oliy nav 2 kg", "name_ru": "Мука высший сорт 2 кг", "unit": "piece", "price": 14000},
+        {"name_uz": "Paxta yogʻi quyma", "name_ru": "Хлопковое масло разливное", "unit": "l", "step": "0.5", "price": 22000},
+        {"name_uz": "Kungaboqar yogʻi 1 l", "name_ru": "Подсолнечное масло 1 л", "unit": "piece", "price": 24000},
+        {"name_uz": "Shakar", "name_ru": "Сахар", "unit": "kg", "step": "0.5", "price": 13000},
+        {"name_uz": "Yodlangan tuz 1 kg", "name_ru": "Соль йодированная 1 кг", "unit": "piece", "price": 3000}
+      ]
+    },
+    {
+      "name_uz": "Ichimliklar",
+      "name_ru": "Напитки",
+      "products": [
+        {"name_uz": "Koʻk choy 100 g", "name_ru": "Зелёный чай 100 г", "unit": "piece", "price": 12000},
+        {"name_uz": "Qora choy 100 g", "name_ru": "Чёрный чай 100 г", "unit": "piece", "price": 13000},
+        {"name_uz": "Mineral suv 1,5 l", "name_ru": "Минеральная вода 1,5 л", "unit": "piece", "price": 5000},
+        {"name_uz": "Olma sharbati 1 l", "name_ru": "Яблочный сок 1 л", "unit": "piece", "price": 15000},
+        {"name_uz": "Kvas quyma", "name_ru": "Квас разливной", "unit": "l", "step": "0.5", "price": 8000}
+      ]
+    },
+    {
+      "name_uz": "Goʻsht",
+      "name_ru": "Мясо",
+      "products": [
+        {"name_uz": "Mol goʻshti", "name_ru": "Говядина", "unit": "kg", "step": "0.1", "price": 110000, "track_expiry": true},
+        {"name_uz": "Qoʻy goʻshti", "name_ru": "Баранина", "unit": "kg", "step": "0.1", "price": 120000, "track_expiry": true},
+        {"name_uz": "Tovuq goʻshti", "name_ru": "Курица", "unit": "kg", "step": "0.1", "price": 38000, "track_expiry": true}
+      ]
+    },
+    {
+      "name_uz": "Uy-roʻzgʻor buyumlari",
+      "name_ru": "Хозтовары",
+      "products": [
+        {"name_uz": "Duru sovuni", "name_ru": "Мыло Duru", "unit": "piece", "price": 7000},
+        {"name_uz": "Xoʻjalik sovuni", "name_ru": "Хозяйственное мыло", "unit": "piece", "price": 5000},
+        {"name_uz": "Suyuq sovun 500 ml", "name_ru": "Жидкое мыло 500 мл", "unit": "piece", "price": 15000},
+        {"name_uz": "Kir yuvish kukuni 3 kg", "name_ru": "Стиральный порошок 3 кг", "unit": "piece", "price": 55000},
+        {"name_uz": "Hojatxona qogʻozi 4 dona", "name_ru": "Туалетная бумага 4 шт", "unit": "pack", "price": 12000},
+        {"name_uz": "Salfetka 100 dona", "name_ru": "Салфетки 100 шт", "unit": "pack", "price": 6000},
+        {"name_uz": "Gugurt 10 quti", "name_ru": "Спички 10 коробков", "unit": "pack", "price": 3000}
+      ]
+    }
+  ]
+}

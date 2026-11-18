@@ -1,3 +1,7 @@
 # Inbox
 
 Questions from the agents to the human. Agents add entries with `python3 scripts/kit.py block F-xxx "question"`. The human answers with `python3 scripts/kit.py unblock F-xxx "answer"`, which puts the feature back in the queue.
+
+## Kit proposal (retro after F-015, 2026-11-18)
+
+Not a blocking question. The subagent hard stop (900 s) is enforced by `.claude/hooks/guard.py` between tool calls, so a single long Bash call is not interrupted: the F-015 frontend-builder ran 2235 s because a ~2 GB `docker pull` hung inside one call. Proposal for the protected hook: when a subagent issues a Bash call, cap its `timeout` to the time left before the hard stop. Until then, builders are told (LEARNINGS e2e) to pull large images in the background.

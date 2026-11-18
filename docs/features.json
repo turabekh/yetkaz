@@ -346,7 +346,9 @@
         "`make seed` creates the store, owner, staff for each role, categories and about 40 products with uz and ru names; safe to run twice",
         "Seed products cover piece, kg, litre and pack units and include items with shared words to exercise matching"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T07:24:23Z",
+      "finished_at": "2026-11-18T07:40:01Z"
     },
     {
       "id": "F-101",

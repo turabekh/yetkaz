@@ -14,6 +14,7 @@ class AppSettings(BaseSettings):
     secret_key: str = ""
     owner_username: str = "owner"
     owner_password: str = ""
+    demo_staff_password: str = ""
     seed_on_startup: bool = True
     repo_dir: str = "/repo"
 

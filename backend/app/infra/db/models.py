@@ -1,7 +1,20 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -108,3 +121,56 @@ class WorkerHeartbeatRow(Base):
     last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     poll_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
     version: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class CategoryRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "categories"
+    __table_args__ = (
+        UniqueConstraint("store_id", "parent_id", "name_uz", postgresql_nulls_not_distinct=True),
+    )
+
+    parent_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("categories.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    name_uz: Mapped[str] = mapped_column(String(200), nullable=False)
+    name_ru: Mapped[str] = mapped_column(String(200), nullable=False)
+    sort: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class ProductRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "products"
+    __table_args__ = (
+        UniqueConstraint("store_id", "name_uz"),
+        CheckConstraint("unit IN ('piece', 'kg', 'l', 'pack')", name="unit"),
+        CheckConstraint("step > 0", name="step_positive"),
+        CheckConstraint("price >= 0", name="price_not_negative"),
+        Index(
+            "ix_products_search_text_trgm",
+            "search_text",
+            postgresql_using="gin",
+            postgresql_ops={"search_text": "gin_trgm_ops"},
+        ),
+        Index("ix_products_store_id_active", "store_id", "active"),
+    )
+
+    category_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("categories.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    name_uz: Mapped[str] = mapped_column(String(200), nullable=False)
+    name_ru: Mapped[str] = mapped_column(String(200), nullable=False)
+    unit: Mapped[str] = mapped_column(String(8), nullable=False)
+    step: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    is_weighed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    price: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    last_cost: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    shelf_location: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    track_expiry: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    low_stock_threshold: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    search_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
