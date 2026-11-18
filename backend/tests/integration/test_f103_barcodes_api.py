@@ -114,6 +114,7 @@ async def test_picker_looks_up_a_known_code_and_gets_404_for_unknown(client, sto
             "name_ru": "Non-ru",
             "unit": "piece",
             "step": "1.000",
+            "is_weighed": False,
             "price": 4000,
             "active": True,
             "barcodes": ["0042", "ABC/1"],

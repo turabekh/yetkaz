@@ -5,11 +5,14 @@ from typing import Any, Protocol
 
 from app.core.inventory.entities import (
     Movement,
+    ProductLabel,
     Receipt,
     ReceiptFilters,
     ReceiptLine,
     ReceiptTotals,
     Reservation,
+    StockDocument,
+    StockDocumentFilters,
     StockLevel,
     Supplier,
 )
@@ -91,3 +94,13 @@ class ReceivingRepo(Protocol):
     async def save_line(self, line: ReceiptLine) -> None: ...
 
     async def delete_line(self, store_id: str, line_id: str) -> None: ...
+
+
+class StockDocumentRepo(Protocol):
+    async def product_label(self, store_id: str, product_id: str) -> ProductLabel | None: ...
+
+    async def add_document(self, document: StockDocument) -> None: ...
+
+    async def list_documents(
+        self, store_id: str, filters: StockDocumentFilters, before_id: str | None, limit: int
+    ) -> list[StockDocument]: ...

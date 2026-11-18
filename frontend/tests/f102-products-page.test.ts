@@ -76,7 +76,8 @@ function makeRouter() {
     routes: [
       { path: '/admin/products', name: 'admin-products', component: empty },
       { path: '/admin/products/new', name: 'admin-product-new', component: empty },
-      { path: '/admin/products/:id', name: 'admin-product-edit', component: empty }
+      { path: '/admin/products/:id', name: 'admin-product-edit', component: empty },
+      { path: '/admin/stock/adjust', name: 'admin-stock-adjust', component: empty }
     ]
   })
 }
@@ -231,6 +232,20 @@ describe('product form page', () => {
     }
     await wrapper.find('[data-test="product-unit"]').setValue('pack')
     expect(wrapper.find('[data-test="product-weighed"]').exists()).toBe(false)
+  })
+
+  it('links an existing product to write off or adjust with the product prefilled', async () => {
+    stubApi()
+    const { wrapper, router } = await mountPage(ProductFormPage, '/admin/products/p1')
+    await wrapper.find('[data-test="product-stock-adjust"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/admin/stock/adjust?product=p1')
+  })
+
+  it('has no write off link on a new product', async () => {
+    stubApi()
+    const { wrapper } = await mountPage(ProductFormPage, '/admin/products/new')
+    expect(wrapper.find('[data-test="product-stock-adjust"]').exists()).toBe(false)
   })
 
   it('edits by sending only changed fields and shows learned aliases read-only', async () => {

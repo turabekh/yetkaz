@@ -52,3 +52,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 
 - Pull mcr.microsoft.com/playwright:v1.65.1-noble before the first make e2e (about 2 GB); a foreground pull runs past tool and subagent time limits. (2026-11-18)
 - The browser reaches the app as http://web:9042, so the Vite dev server needs allowedHosts ['localhost','web'], and Playwright needs testIdAttribute 'data-test' to match the app's hooks. (2026-11-18)
+
+## testing
+
+- HTTP integration tests share one session that is not rolled back on a handler error, so 'nothing was written after a refusal' must be proven through the real unit_of_work_factory (or by ordering writes so the refusal happens first), not over the test client. (2026-11-18)

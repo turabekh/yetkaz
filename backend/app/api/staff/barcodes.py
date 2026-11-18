@@ -18,6 +18,7 @@ class ScannedProductOut(BaseModel):
     name_ru: str
     unit: str
     step: str
+    is_weighed: bool
     price: int
     active: bool
     barcodes: list[str]
@@ -40,6 +41,7 @@ async def lookup_barcode(
             name_ru=product.name_ru,
             unit=product.unit.value,
             step=str(product.step),
+            is_weighed=product.is_weighed,
             price=product.price,
             active=product.active,
             barcodes=detail.barcodes,

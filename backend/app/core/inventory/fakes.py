@@ -7,11 +7,14 @@ from typing import Any
 
 from app.core.inventory.entities import (
     Movement,
+    ProductLabel,
     Receipt,
     ReceiptFilters,
     ReceiptLine,
     ReceiptTotals,
     Reservation,
+    StockDocument,
+    StockDocumentFilters,
     StockLevel,
     Supplier,
 )
@@ -200,3 +203,33 @@ class InMemoryReceivingRepo:
 
     async def delete_line(self, store_id: str, line_id: str) -> None:
         self.receipt_lines.pop(line_id, None)
+
+
+class InMemoryStockDocumentRepo:
+    def __init__(self) -> None:
+        self.labels: dict[tuple[str, str], ProductLabel] = {}
+        self.documents: list[StockDocument] = []
+
+    async def product_label(self, store_id: str, product_id: str) -> ProductLabel | None:
+        return self.labels.get((store_id, product_id))
+
+    async def add_document(self, document: StockDocument) -> None:
+        self.documents.append(replace(document))
+
+    async def list_documents(
+        self, store_id: str, filters: StockDocumentFilters, before_id: str | None, limit: int
+    ) -> list[StockDocument]:
+        found = [
+            replace(d, product=self.labels.get((d.store_id, d.product_id)))
+            for d in self.documents
+            if d.store_id == store_id
+            and (filters.product_id is None or d.product_id == filters.product_id)
+            and (filters.kind is None or d.kind == filters.kind)
+        ]
+        found.sort(key=lambda d: (d.created_at, d.id), reverse=True)
+        if before_id is not None:
+            anchor = next((d for d in self.documents if d.id == before_id), None)
+            if anchor is None:
+                return []
+            found = [d for d in found if (d.created_at, d.id) < (anchor.created_at, anchor.id)]
+        return found[:limit]

@@ -119,3 +119,28 @@ class ReceiptFieldInvalid(ValidationFailed):
 class ReceiptProductInactive(Conflict):
     code = "receipt.product_inactive"
     default_message = "This product is archived and cannot be received."
+
+
+class StockQtyInvalid(ValidationFailed):
+    code = "stock.qty_invalid"
+    default_message = "Quantity needs at most three decimal places and must not be zero."
+
+
+class StockReasonInvalid(ValidationFailed):
+    code = "stock.reason_invalid"
+    default_message = "Choose a write-off reason: damaged, expired, lost or other."
+
+
+class StockNoteRequired(ValidationFailed):
+    code = "stock.note_required"
+    default_message = "A note is required here."
+
+
+class StockNoteTooLong(ValidationFailed):
+    code = "stock.note_too_long"
+    default_message = "The note can be at most 500 characters."
+
+
+class StockInvalidCursor(ValidationFailed):
+    code = "stock.invalid_cursor"
+    default_message = "The page cursor is not valid."

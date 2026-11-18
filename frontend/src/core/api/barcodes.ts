@@ -7,6 +7,7 @@ export interface BarcodeProduct {
   name_ru: string
   unit: ProductUnit
   step: string
+  is_weighed: boolean
   price: number
   active: boolean
   barcodes: string[]

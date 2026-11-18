@@ -18,6 +18,7 @@ export const adminNav: readonly AdminNavItem[] = [
   { name: 'admin-scan', to: '/admin/scan', labelKey: 'adminNav.scan', icon: 'o_qr_code_scanner', roles: adminRoles },
   { name: 'admin-suppliers', to: '/admin/suppliers', labelKey: 'adminNav.suppliers', icon: 'o_local_shipping', roles: adminRoles },
   { name: 'admin-receipts', to: '/admin/receipts', labelKey: 'adminNav.receipts', icon: 'o_move_to_inbox', roles: adminRoles },
+  { name: 'admin-stock-adjust', to: '/admin/stock/adjust', labelKey: 'adminNav.stockAdjust', icon: 'o_remove_shopping_cart', roles: adminRoles },
   { name: 'admin-categories', to: '/admin/categories', labelKey: 'adminNav.categories', icon: 'o_category', roles: adminRoles },
   { name: 'admin-staff', to: '/admin/staff', labelKey: 'adminNav.staff', icon: 'o_group', roles: adminRoles },
   { name: 'admin-audit', to: '/admin/audit', labelKey: 'adminNav.audit', icon: 'o_history', roles: adminRoles },

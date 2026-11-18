@@ -15,6 +15,7 @@ from app.api.admin.products import router as products_router
 from app.api.admin.receiving import receipts_router, suppliers_router
 from app.api.admin.settings import router as settings_router
 from app.api.admin.staff import router as staff_router
+from app.api.admin.stock import stock_router
 from app.api.auth.router import router as auth_router
 from app.api.errors import install_error_handlers
 from app.api.files import router as files_router
@@ -48,7 +49,11 @@ from app.infra.db.engine import build_engine, build_session_factory, unit_of_wor
 from app.infra.db.repos.health import SqlHealthProbe
 from app.infra.environment import ProcessEnvironment
 from app.infra.images.pillow import PillowImageProcessor
-from app.infra.inventory import inventory_service_factory, receiving_service_factory
+from app.infra.inventory import (
+    inventory_service_factory,
+    receiving_service_factory,
+    stock_adjustment_service_factory,
+)
 from app.infra.kit.files import RepoKitFiles
 from app.seed import seed_owner_safely
 from app.settings import AppSettings, get_settings
@@ -110,6 +115,7 @@ def create_app(
     application.state.product_service = product_service_factory(clock)
     application.state.inventory_service = inventory_service_factory(clock)
     application.state.receiving_service = receiving_service_factory(clock)
+    application.state.stock_adjustment_service = stock_adjustment_service_factory(clock)
     application.state.product_import_service = product_import_service_factory(clock)
     file_storage = build_file_storage(settings.file_storage, settings.files_dir)
     images = PillowImageProcessor()
@@ -154,6 +160,7 @@ def create_app(
     application.include_router(products_router)
     application.include_router(suppliers_router)
     application.include_router(receipts_router)
+    application.include_router(stock_router)
     application.include_router(staff_barcodes_router)
     application.include_router(files_router)
     application.include_router(impersonation_router)

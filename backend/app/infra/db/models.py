@@ -433,3 +433,33 @@ class ReceiptLineRow(IdMixin, StoreScopedMixin, Base):
     unit_cost: Mapped[int] = mapped_column(BigInteger, nullable=False)
     expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     sort: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class StockDocumentRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "stock_documents"
+    __table_args__ = (
+        CheckConstraint("kind IN ('writeoff', 'adjustment')", name="kind"),
+        CheckConstraint(
+            "reason IS NULL OR reason IN ('damaged', 'expired', 'lost', 'other')", name="reason"
+        ),
+        CheckConstraint(
+            "(kind = 'writeoff' AND reason IS NOT NULL AND qty < 0)"
+            " OR (kind = 'adjustment' AND reason IS NULL AND qty <> 0)",
+            name="kind_shape",
+        ),
+        Index("ix_stock_documents_store_id_created_at", "store_id", "created_at"),
+    )
+
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )

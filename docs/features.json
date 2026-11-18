@@ -509,7 +509,9 @@
         "Write-off with reason (damaged, expired, lost, other) and note; adjustment up or down",
         "Both post movements, need the admin or owner role, and are audit-logged"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T11:43:54Z",
+      "finished_at": "2026-11-18T12:13:57Z"
     },
     {
       "id": "F-109",

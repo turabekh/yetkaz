@@ -159,3 +159,42 @@ class ReceiptView:
 class ReceiptTotals:
     total: int
     line_count: int
+
+
+class StockDocumentKind(StrEnum):
+    WRITEOFF = "writeoff"
+    ADJUSTMENT = "adjustment"
+
+
+class WriteoffReason(StrEnum):
+    DAMAGED = "damaged"
+    EXPIRED = "expired"
+    LOST = "lost"
+    OTHER = "other"
+
+
+@dataclass(frozen=True)
+class ProductLabel:
+    name_uz: str
+    name_ru: str
+    unit: str
+
+
+@dataclass
+class StockDocument:
+    id: str
+    store_id: str
+    kind: StockDocumentKind
+    product_id: str
+    qty: Decimal
+    reason: WriteoffReason | None = None
+    note: str | None = None
+    created_by: str | None = None
+    created_at: datetime | None = None
+    product: ProductLabel | None = None
+
+
+@dataclass(frozen=True)
+class StockDocumentFilters:
+    product_id: str | None = None
+    kind: StockDocumentKind | None = None

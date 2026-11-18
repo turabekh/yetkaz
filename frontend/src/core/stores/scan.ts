@@ -17,6 +17,7 @@ function summaryOf(detail: ProductDetail): BarcodeProduct {
     name_ru: detail.name_ru,
     unit: detail.unit,
     step: detail.step,
+    is_weighed: detail.is_weighed,
     price: detail.price,
     active: detail.active,
     barcodes: detail.barcodes

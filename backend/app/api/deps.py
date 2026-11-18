@@ -22,6 +22,7 @@ from app.core.catalog.product_import import ProductImportService
 from app.core.catalog.products import ProductService
 from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
+from app.core.inventory.adjustments import StockAdjustmentService
 from app.core.inventory.receiving import ReceivingService
 from app.core.settings.service import SettingsService
 
@@ -227,3 +228,12 @@ def get_receiving_service(
 
 
 Receiving = Annotated[ReceivingService, Depends(get_receiving_service)]
+
+
+def get_stock_adjustment_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> StockAdjustmentService:
+    return request.app.state.stock_adjustment_service(session, context)
+
+
+StockAdjustments = Annotated[StockAdjustmentService, Depends(get_stock_adjustment_service)]
