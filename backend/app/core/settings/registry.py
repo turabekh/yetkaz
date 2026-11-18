@@ -70,6 +70,15 @@ ENTRIES = (
         max=Decimal("999999.999"),
     ),
     SettingDef(
+        "catalog.show_out_of_stock",
+        T.BOOL,
+        "inventory",
+        "Show out-of-stock products",
+        "When on, customers see out-of-stock products after available ones in category"
+        " lists; when off, they are hidden from the lists.",
+        default=True,
+    ),
+    SettingDef(
         "alerts.daily_time",
         T.ENUM,
         "inventory",

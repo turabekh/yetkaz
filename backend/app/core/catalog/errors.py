@@ -162,3 +162,18 @@ class ImportHasErrors(ImportFinished):
     code = "import.has_errors"
     status = 422
     default_message = "The file has errors; nothing was imported."
+
+
+class CatalogCategoryNotFound(NotFound):
+    code = "catalog.category_not_found"
+    default_message = "Category not found."
+
+
+class CatalogProductNotFound(NotFound):
+    code = "catalog.product_not_found"
+    default_message = "Product not found."
+
+
+class CatalogCursorInvalid(ValidationFailed):
+    code = "catalog.cursor_invalid"
+    default_message = "The page cursor is invalid."

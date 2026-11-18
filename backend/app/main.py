@@ -21,6 +21,7 @@ from app.api.admin.stock_alerts import stock_alerts_router
 from app.api.admin.stocktakes import stocktakes_router
 from app.api.auth.router import public_router as public_telegram_router
 from app.api.auth.router import router as auth_router
+from app.api.catalog.router import router as catalog_router
 from app.api.errors import install_error_handlers
 from app.api.files import router as files_router
 from app.api.flags import router as flags_router
@@ -51,6 +52,7 @@ from app.infra.catalog import (
     photo_service_factory,
     product_import_service_factory,
     product_service_factory,
+    storefront_service_factory,
 )
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.health import SqlHealthProbe
@@ -132,6 +134,7 @@ def create_app(
     application.state.telegram_link_service = telegram_link_service_factory(clock, throttle)
     application.state.category_service = category_service_factory(clock)
     application.state.product_service = product_service_factory(clock)
+    application.state.storefront_service = storefront_service_factory(clock)
     application.state.inventory_service = inventory_service_factory(clock)
     application.state.receiving_service = receiving_service_factory(clock)
     application.state.stock_adjustment_service = stock_adjustment_service_factory(clock)
@@ -193,6 +196,7 @@ def create_app(
     application.include_router(stock_router)
     application.include_router(stocktakes_router)
     application.include_router(reports_router)
+    application.include_router(catalog_router)
     application.include_router(staff_barcodes_router)
     application.include_router(staff_products_router)
     application.include_router(staff_sales_router)

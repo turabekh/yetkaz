@@ -23,6 +23,7 @@ const surfaceVars = ref<Record<string, string>>({})
 const telegramErrorText = computed(() =>
   session.telegramError ? t('telegram.signInFailed', { reason: translateErrorCode(t, session.telegramError) }) : ''
 )
+const showBack = computed(() => !inTelegram && route.name !== 'customer-home')
 const cleanups: (() => void)[] = []
 
 function hasPreviousPage(): boolean {
@@ -92,6 +93,9 @@ onUnmounted(() => {
     <q-header v-if="!inTelegram" class="bg-primary text-white">
       <ImpersonationBanner />
       <q-toolbar>
+        <button v-if="showBack" type="button" class="customer-header__back" data-test="browser-back" :aria-label="t('catalog.back')" @click="goBack">
+          <q-icon name="o_arrow_back" size="24px" />
+        </button>
         <q-toolbar-title data-test="layout-title">{{ title }}</q-toolbar-title>
         <LocaleSwitch />
         <router-link v-if="signedInCustomer" data-test="profile-link" class="customer-header__link" :to="accountPath" :aria-label="t('account.profile')">
@@ -134,6 +138,21 @@ onUnmounted(() => {
   font-weight: 600;
   text-decoration: none;
 }
+.customer-header__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  margin-right: var(--space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-inverse);
+  cursor: pointer;
+}
+.customer-header__back:focus-visible { outline: 2px solid var(--ink-inverse); }
 .customer-header__link:focus-visible { outline: 2px solid var(--ink-inverse); }
 .customer-telegram-note {
   display: flex;

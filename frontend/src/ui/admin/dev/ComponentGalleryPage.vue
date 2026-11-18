@@ -11,6 +11,8 @@ import EmptyState from '../../base/EmptyState.vue'
 import MicButton, { type MicState } from '../../base/MicButton.vue'
 import BarcodeScanner from '../../base/BarcodeScanner.vue'
 import ProductPhoto from '../../base/ProductPhoto.vue'
+import ProductCard from '../../base/ProductCard.vue'
+import type { ProductCardData } from '../../../core/api/catalog'
 
 const { t } = useI18n()
 
@@ -22,6 +24,11 @@ const atMax = ref(5)
 const lastEvent = ref('')
 const micStates: MicState[] = ['idle', 'recording', 'sending', 'error']
 const samplePhoto = { thumb_url: '/api/files/products/sample/thumb', full_url: '/api/files/products/sample/full' }
+const sampleCards: ProductCardData[] = [
+  { id: 'g1', name_uz: 'Patir non', name_ru: 'Лепёшка патир', unit: 'piece', step: '1.000', is_weighed: false, price: 4000, availability: 'in', photo: null },
+  { id: 'g2', name_uz: 'Kartoshka', name_ru: 'Картофель', unit: 'kg', step: '0.500', is_weighed: true, price: 12000, availability: 'low', photo: null },
+  { id: 'g3', name_uz: 'Kungaboqar yogʻi', name_ru: 'Подсолнечное масло', unit: 'l', step: '1.000', is_weighed: false, price: 21000, availability: 'out', photo: null }
+]
 const variants = ['primary', 'secondary', 'quiet', 'danger'] as const
 
 function record(event: string) {
@@ -67,6 +74,12 @@ function record(event: string) {
         <div class="gallery__photo"><ProductPhoto :photo="null" :alt="t('gallery.photoAlt')" /></div>
         <div class="gallery__photo"><ProductPhoto :photo="samplePhoto" :alt="t('gallery.photoAlt')" /></div>
         <div class="gallery__photo gallery__photo--full"><ProductPhoto :photo="null" size="full" :alt="t('gallery.photoAlt')" /></div>
+      </div>
+    </AppCard>
+
+    <AppCard :title="t('gallery.productCard')" data-test="gallery-product-card">
+      <div class="gallery__row">
+        <div v-for="card in sampleCards" :key="card.id" class="gallery__card"><ProductCard :product="card" /></div>
       </div>
     </AppCard>
 
@@ -126,6 +139,7 @@ function record(event: string) {
 .gallery__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .gallery__row--baseline { align-items: baseline; }
 .gallery__photo { width: 64px; }
+.gallery__card { width: 160px; }
 .gallery__photo--full { width: 200px; }
 @media (min-width: 768px) { .gallery { padding: var(--space-6); } }
 </style>

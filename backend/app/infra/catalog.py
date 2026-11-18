@@ -7,10 +7,12 @@ from app.core.catalog.photos import PhotoService
 from app.core.catalog.ports import ImageProcessor
 from app.core.catalog.product_import import ProductImportService
 from app.core.catalog.products import ProductService
+from app.core.catalog.storefront import StorefrontService
 from app.core.clock import Clock
 from app.core.storage.memory import MemoryFileStorage
 from app.core.storage.ports import FileStorage
-from app.infra.accounts import audit_service_factory
+from app.infra.accounts import audit_service_factory, settings_service_factory
+from app.infra.db.repos.accounts import SqlStoreRepo
 from app.infra.db.repos.catalog import (
     SqlCategoryRepo,
     SqlProductAliasRepo,
@@ -19,6 +21,7 @@ from app.infra.db.repos.catalog import (
     SqlProductPhotoRepo,
     SqlProductRepo,
 )
+from app.infra.db.repos.storefront import SqlStorefrontRepo
 from app.infra.inventory import inventory_service_factory
 from app.infra.storage.local import LocalFileStorage
 
@@ -84,6 +87,24 @@ def product_import_service_factory(clock: Clock) -> Callable[..., ProductImportS
             inventory(session, context),
             SqlProductImportRepo(session),
             audit(session, context),
+        )
+
+    return build
+
+
+def storefront_service_factory(clock: Clock) -> Callable[..., StorefrontService]:
+    inventory = inventory_service_factory(clock)
+    settings = settings_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> StorefrontService:
+        return StorefrontService(
+            stores=SqlStoreRepo(session),
+            categories=SqlCategoryRepo(session),
+            products=SqlProductRepo(session),
+            photos=SqlProductPhotoRepo(session),
+            shelves=SqlStorefrontRepo(session),
+            inventory=inventory(session, context),
+            settings=settings(session, context),
         )
 
     return build

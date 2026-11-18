@@ -1,18 +1,97 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import MicButton from '../base/MicButton.vue'
+import CatalogStatus from './catalog/CatalogStatus.vue'
+import CategoryTiles from './catalog/CategoryTiles.vue'
+import { useCatalogStore } from '../../core/stores/catalog'
+import { searchQuery } from '../../core/domain/catalog'
+import { accountPath, customerSignInPath, isCustomer } from '../../core/auth/access'
+import { useSessionStore } from '../../core/stores/session'
+import type { ProductCardData } from '../../core/api/catalog'
 
 const { t } = useI18n()
+const router = useRouter()
+const catalog = useCatalogStore()
+const session = useSessionStore()
+const query = ref('')
+const buyAgain = ref<ProductCardData[]>([])
+const storeName = computed(() => (catalog.homeState === 'ready' ? catalog.home?.store.name || t('catalog.storeFallback') : ''))
+const ordersPath = computed(() => (isCustomer(session.roles) ? accountPath : customerSignInPath))
+const categories = computed(() => catalog.home?.categories ?? [])
+
+function submitSearch() {
+  const q = searchQuery(query.value)
+  if (q) void router.push({ name: 'customer-search', query: { q } })
+}
+
+onMounted(() => {
+  if (catalog.homeState !== 'ready') void catalog.loadHome()
+})
 </script>
 
 <template>
-  <q-page class="placeholder-page">
-    <h1 class="placeholder-page__title">{{ t('customer.title') }}</h1>
-    <p class="placeholder-page__text">{{ t('customer.placeholder') }}</p>
+  <q-page class="home">
+    <header class="home__head">
+      <div class="home__head-text">
+        <h1 class="home__store" :class="{ 'home__store--pending': !storeName }" :aria-busy="!storeName" data-test="store-name">{{ storeName }}</h1>
+        <router-link :to="accountPath" class="home__address" data-test="address-link">
+          <q-icon name="o_place" size="16px" />
+          <span>{{ t('catalog.addAddress') }}</span>
+          <q-icon name="o_expand_more" size="14px" data-test="address-chevron" />
+        </router-link>
+      </div>
+      <router-link :to="ordersPath" class="home__orders" :aria-label="t('catalog.myOrders')" data-test="orders-link">
+        <q-icon name="o_receipt_long" size="22px" />
+      </router-link>
+    </header>
+
+    <section class="home__mic" data-test="mic-block">
+      <MicButton disabled :hint="t('catalog.micSoon')" />
+      <div class="home__mic-text">
+        <h2 class="home__mic-title">{{ t('catalog.micTitle') }}</h2>
+        <p class="home__mic-hint">{{ t('catalog.micHint') }}</p>
+      </div>
+    </section>
+
+    <form class="home__search" role="search" data-test="search-form" @submit.prevent="submitSearch">
+      <q-icon name="o_search" size="20px" class="home__search-icon" />
+      <input v-model="query" type="search" enterkeyhint="search" class="home__search-input" :aria-label="t('catalog.search')" :placeholder="t('catalog.search')" data-test="search-input">
+    </form>
+
+    <section v-if="buyAgain.length" class="home__section" data-test="buy-again">
+      <h2 class="home__section-title">{{ t('catalog.buyAgain') }}</h2>
+    </section>
+
+    <section class="home__section" data-test="categories">
+      <h2 class="home__section-title">{{ t('catalog.categories') }}</h2>
+      <CatalogStatus :state="catalog.homeState" :empty="categories.length === 0" :empty-text="t('catalog.noCategories')" @retry="catalog.loadHome()">
+        <CategoryTiles :tiles="categories" />
+      </CatalogStatus>
+    </section>
   </q-page>
 </template>
 
 <style scoped>
-.placeholder-page { padding: var(--space-4); }
-.placeholder-page__title { font-size: var(--text-2xl); line-height: 1.2; margin: 0 0 var(--space-2); }
-.placeholder-page__text { color: var(--ink-2); margin: 0 0 var(--space-4); }
+.home { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); padding-bottom: var(--space-6); }
+.home__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.home__head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.home__store--pending { min-height: 26px; min-width: 160px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.home__orders { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: var(--touch); height: var(--touch); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); }
+.home__orders:focus-visible { outline: 2px solid var(--primary); }
+.home__store { margin: 0; font-size: var(--text-xl); font-weight: 800; line-height: 26px; }
+.home__address { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); text-decoration: none; align-self: flex-start; }
+.home__address:focus-visible { outline: 2px solid var(--primary); }
+.home__mic { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--primary); color: var(--ink-inverse); }
+.home__mic :deep(.mic__caption) { color: var(--ink-inverse); }
+.home__mic-text { display: flex; flex-direction: column; gap: var(--space-1); }
+.home__mic-title { margin: 0; font-size: var(--text-xl); font-weight: 800; line-height: 25px; }
+.home__mic-hint { margin: 0; font-size: var(--text-sm); line-height: 19px; }
+.home__search { position: relative; }
+.home__search-icon { position: absolute; left: var(--space-3); top: 14px; color: var(--ink-2); }
+.home__search-input { width: 100%; height: var(--touch); box-sizing: border-box; padding: 0 var(--space-3) 0 44px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--text-md); }
+.home__search-input:focus-visible { outline: 2px solid var(--primary); }
+.home__section { display: flex; flex-direction: column; gap: var(--space-3); }
+.home__section-title { margin: 0; font-size: var(--text-lg); font-weight: 700; line-height: 24px; }
 </style>

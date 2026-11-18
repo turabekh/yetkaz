@@ -4,8 +4,10 @@ import { useI18n } from 'vue-i18n'
 
 export type MicState = 'idle' | 'recording' | 'sending' | 'error'
 
-const props = withDefaults(defineProps<{ state?: MicState; elapsedSeconds?: number; cancelDistance?: number }>(), {
+const props = withDefaults(defineProps<{ state?: MicState; elapsedSeconds?: number; cancelDistance?: number; disabled?: boolean; hint?: string | undefined }>(), {
   state: 'idle',
+  disabled: false,
+  hint: undefined,
   elapsedSeconds: 0,
   cancelDistance: 80
 })
@@ -20,10 +22,10 @@ const timer = computed(() => {
   return `${Math.floor(total / 60)}:${(total % 60).toString().padStart(2, '0')}`
 })
 const icon = computed(() => (props.state === 'error' ? 'o_mic_off' : props.state === 'sending' ? 'o_upload' : 'o_mic'))
-const hint = computed(() => t(`base.mic.${props.state}`))
+const hint = computed(() => props.hint ?? t(`base.mic.${props.state}`))
 
 function begin() {
-  if (holding || props.state === 'sending') return
+  if (holding || props.disabled || props.state === 'sending') return
   holding = true
   emit('start')
 }
@@ -74,6 +76,7 @@ function onKeyUp(event: KeyboardEvent) {
       type="button"
       class="mic__button"
       :aria-label="t('base.mic.label')"
+      :disabled="disabled"
       :aria-pressed="state === 'recording' ? 'true' : 'false'"
       :aria-busy="state === 'sending' ? 'true' : undefined"
       @pointerdown="onPointerDown"
@@ -118,6 +121,7 @@ function onKeyUp(event: KeyboardEvent) {
 .mic--recording .mic__button { background: var(--primary-press); }
 .mic--error .mic__button { background: var(--danger); }
 .mic--sending .mic__button { cursor: progress; }
+.mic__button:disabled { background: var(--surface-2); color: var(--ink-2); box-shadow: none; cursor: not-allowed; }
 .mic__ring {
   position: absolute;
   inset: -8px;

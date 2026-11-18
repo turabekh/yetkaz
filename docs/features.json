@@ -700,7 +700,9 @@
         "Cards show photo, name, price per unit and availability state, never the count",
         "Inside Telegram the back button, theme and safe areas behave correctly"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T17:17:50Z",
+      "finished_at": "2026-11-18T17:47:00Z"
     },
     {
       "id": "F-205",

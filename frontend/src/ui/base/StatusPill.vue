@@ -1,11 +1,11 @@
 <script setup lang="ts">
 export type StatusTone = 'done' | 'info' | 'attention' | 'danger' | 'neutral'
 
-defineProps<{ tone: StatusTone; icon: string; label: string }>()
+withDefaults(defineProps<{ tone: StatusTone; icon: string; label: string; live?: boolean }>(), { live: false })
 </script>
 
 <template>
-  <span class="status-pill" :class="`status-pill--${tone}`" role="status">
+  <span class="status-pill" :class="`status-pill--${tone}`" :role="live ? 'status' : undefined">
     <q-icon :name="icon" size="16px" />
     <span>{{ label }}</span>
   </span>

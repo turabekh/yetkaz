@@ -34,7 +34,7 @@ onMounted(() => {
 
 <template>
   <div class="health-badge">
-    <StatusPill :tone="view.tone" :icon="view.icon" :label="label" />
+    <StatusPill live :tone="view.tone" :icon="view.icon" :label="label" />
     <q-btn
       v-if="health.state === 'down'"
       flat

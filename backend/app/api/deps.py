@@ -21,6 +21,7 @@ from app.core.catalog.categories import CategoryService
 from app.core.catalog.photos import PhotoService
 from app.core.catalog.product_import import ProductImportService
 from app.core.catalog.products import ProductService
+from app.core.catalog.storefront import StorefrontService
 from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
 from app.core.inventory.adjustments import StockAdjustmentService
@@ -286,3 +287,12 @@ def get_report_service(request: Request, session: DbSession, context: AuditCtx) 
 
 
 Reports = Annotated[ReportService, Depends(get_report_service)]
+
+
+def get_storefront_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> StorefrontService:
+    return request.app.state.storefront_service(session, context)
+
+
+Storefront = Annotated[StorefrontService, Depends(get_storefront_service)]
