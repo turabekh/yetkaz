@@ -20,6 +20,8 @@ from app.core.accounts.fakes import (
     PlainHasher,
 )
 from app.core.accounts.service import AuthService, hash_refresh_token
+from app.core.audit.fakes import InMemoryAuditRepo
+from app.core.audit.service import AuditService
 from app.core.clock import FixedClock
 from app.core.ids import new_id
 from app.infra.auth.passwords import Argon2Hasher
@@ -33,14 +35,16 @@ PASSWORD = "ali-strong-pass-1"
 
 
 def make_service() -> AuthService:
+    clock = FixedClock()
     return AuthService(
         stores=InMemoryStoreRepo(),
         users=InMemoryUserRepo(),
         refresh_tokens=InMemoryRefreshTokenRepo(),
         hasher=PlainHasher(),
         access_tokens=FakeAccessTokens(),
-        clock=FixedClock(),
+        clock=clock,
         throttle=InMemoryLoginThrottle(),
+        audit=AuditService(InMemoryAuditRepo(), clock),
     )
 
 

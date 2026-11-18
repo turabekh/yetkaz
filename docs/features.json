@@ -181,7 +181,9 @@
         "`audit.record` called from services stores actor, action, entity, before and after",
         "Admin page lists entries with filters by actor, action, entity and date, and shows a before/after diff"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T03:44:27Z",
+      "finished_at": "2026-11-18T04:06:06Z"
     },
     {
       "id": "F-009",

@@ -26,3 +26,44 @@ export interface LoginInput {
   username: string
   password: string
 }
+
+export type Snapshot = Record<string, unknown>
+
+export interface AuditEntry {
+  id: string
+  created_at: string
+  actor_id: string | null
+  actor_username: string | null
+  impersonator_id: string | null
+  impersonator_username: string | null
+  action: string
+  entity: string
+  entity_id: string | null
+  before: Snapshot | null
+  after: Snapshot | null
+  ip: string | null
+}
+
+export interface AuditPage {
+  items: AuditEntry[]
+  next_cursor: string | null
+}
+
+export interface AuditActor {
+  id: string
+  username: string
+}
+
+export interface AuditFacets {
+  actions: string[]
+  entities: string[]
+  actors: AuditActor[]
+}
+
+export interface AuditFilters {
+  actorId: string | null
+  action: string | null
+  entity: string | null
+  dateFrom: string | null
+  dateTo: string | null
+}

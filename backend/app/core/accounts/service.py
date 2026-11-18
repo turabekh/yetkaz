@@ -1,7 +1,8 @@
 import hashlib
 import secrets
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
+from typing import NoReturn
 
 from app.core.accounts.entities import RefreshToken as RefreshTokenEntity
 from app.core.accounts.entities import Role, Session, Store, User
@@ -21,6 +22,7 @@ from app.core.accounts.ports import (
     StoreRepo,
     UserRepo,
 )
+from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.ids import new_id
 
@@ -53,6 +55,7 @@ class AuthService:
     access_tokens: AccessTokens
     clock: Clock
     throttle: LoginThrottle
+    audit: AuditService
     store_slug: str = DEFAULT_STORE_SLUG
     access_ttl: timedelta = ACCESS_TTL
     refresh_ttl: timedelta = REFRESH_TTL
@@ -68,13 +71,42 @@ class AuthService:
         user = await self.users.get_by_username(store.id, name)
         if user is None:
             await self.hasher.hash(password)
-            await self.throttle.record_failure(name, ip, now)
-            raise InvalidCredentials()
-        if not await self.hasher.verify(user.password_hash, password) or not user.active:
-            await self.throttle.record_failure(name, ip, now)
-            raise InvalidCredentials()
+            await self.fail_login(store.id, None, name, ip, now, "unknown_user")
+        elif not await self.hasher.verify(user.password_hash, password):
+            await self.fail_login(store.id, user.id, name, ip, now, "wrong_password")
+        elif not user.active:
+            await self.fail_login(store.id, user.id, name, ip, now, "inactive")
         await self.throttle.reset(name)
-        return await self.open_session(user)
+        session = await self.open_session(user)
+        await self.audit.record(
+            "auth.login",
+            "user",
+            user.id,
+            after={"username": user.username, "roles": user.roles},
+            store_id=user.store_id,
+            actor_id=user.id,
+        )
+        return session
+
+    async def fail_login(
+        self,
+        store_id: str,
+        user_id: str | None,
+        username: str,
+        ip: str | None,
+        now: datetime,
+        reason: str,
+    ) -> NoReturn:
+        await self.throttle.record_failure(username, ip, now)
+        await self.audit.record(
+            "auth.login_failed",
+            "user",
+            user_id,
+            after={"username": username, "reason": reason},
+            store_id=store_id,
+            actor_id=user_id,
+        )
+        raise InvalidCredentials()
 
     async def refresh(self, refresh_token: str | None) -> Session:
         if not refresh_token:
@@ -97,8 +129,16 @@ class AuthService:
         if not refresh_token:
             return
         stored = await self.refresh_tokens.get_by_hash(hash_refresh_token(refresh_token))
-        if stored is not None and stored.revoked_at is None:
-            await self.refresh_tokens.revoke(stored.id, self.clock.now())
+        if stored is None or stored.revoked_at is not None:
+            return
+        if await self.refresh_tokens.revoke(stored.id, self.clock.now()):
+            await self.audit.record(
+                "auth.logout",
+                "user",
+                stored.user_id,
+                store_id=stored.store_id,
+                actor_id=stored.user_id,
+            )
 
     async def me(self, user_id: str) -> User:
         user = await self.users.get(user_id)

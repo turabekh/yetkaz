@@ -5,6 +5,8 @@ class InvalidCredentials(DomainError):
     code = "auth.invalid_credentials"
     status = 401
     default_message = "Username or password is wrong."
+    # AI-CONTEXT: keep_changes commits the auth.login_failed audit row before the 401.
+    keep_changes = True
 
 
 class NotSignedIn(DomainError):

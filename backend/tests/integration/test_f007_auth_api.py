@@ -14,7 +14,7 @@ from app.core.accounts.entities import ADMIN_ROLES, STAFF_ROLES, Role, User
 from app.core.clock import FixedClock
 from app.core.ids import new_id
 from app.infra.auth.passwords import Argon2Hasher
-from app.infra.db.models import RefreshTokenRow, StoreRow, UserRow
+from app.infra.db.models import AuditLogRow, RefreshTokenRow, StoreRow, UserRow
 from app.infra.db.repos.accounts import SqlRefreshTokenRepo, SqlStoreRepo, SqlUserRepo
 from app.main import create_app
 from app.seed import seed_owner_safely
@@ -353,6 +353,7 @@ async def test_replay_revocation_is_committed_by_the_real_unit_of_work(migrated_
         assert live == 0
     finally:
         async with AsyncSession(engine) as cleanup:
+            await cleanup.execute(delete(AuditLogRow))
             await cleanup.execute(delete(RefreshTokenRow))
             await cleanup.execute(delete(UserRow))
             await cleanup.execute(delete(StoreRow))

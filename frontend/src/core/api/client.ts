@@ -1,4 +1,4 @@
-import type { Health, LoginInput, Me } from './types'
+import type { AuditFacets, AuditPage, Health, LoginInput, Me } from './types'
 import { ApiError, apiErrorFromResponse, networkError } from './errors'
 
 export { ApiError } from './errors'
@@ -80,6 +80,8 @@ export function createApiClient(
     login: (input: LoginInput) => postJson<Me>('/auth/login', input, { retryOnExpiry: false }),
     logout: () => request<void>('/auth/logout', { method: 'POST' }, { retryOnExpiry: false }),
     me: () => request<Me>('/auth/me'),
+    listAudit: (query: string) => request<AuditPage>(`/admin/audit?${query}`),
+    auditFacets: () => request<AuditFacets>('/admin/audit/facets'),
     setOnSessionLost: (handler: (() => void) | undefined) => {
       onSessionLost = handler
     }

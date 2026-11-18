@@ -1,0 +1,28 @@
+import type { Role } from '../api/types'
+
+export interface AdminNavItem {
+  name: string
+  to: string
+  labelKey: string
+  icon: string
+  roles: readonly Role[]
+}
+
+const adminRoles: readonly Role[] = ['owner', 'admin']
+
+export const adminNav: readonly AdminNavItem[] = [
+  { name: 'admin-home', to: '/admin', labelKey: 'adminNav.home', icon: 'o_home', roles: adminRoles },
+  { name: 'admin-audit', to: '/admin/audit', labelKey: 'adminNav.audit', icon: 'o_history', roles: adminRoles },
+  {
+    name: 'admin-dev-components',
+    to: '/admin/dev/components',
+    labelKey: 'adminNav.components',
+    icon: 'o_widgets',
+    roles: adminRoles
+  }
+]
+
+export function visibleNav(userRoles: readonly string[] | null, items: readonly AdminNavItem[] = adminNav): AdminNavItem[] {
+  if (!userRoles) return []
+  return items.filter((item) => item.roles.some((role) => userRoles.includes(role)))
+}

@@ -5,11 +5,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.admin.audit import router as audit_router
 from app.api.auth.router import router as auth_router
 from app.api.errors import install_error_handlers
 from app.api.health import router as health_router
 from app.core.clock import Clock, SystemClock
-from app.infra.accounts import auth_service_factory
+from app.infra.accounts import audit_service_factory, auth_service_factory
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.auth.tokens import JwtAccessTokens
@@ -68,9 +69,11 @@ def create_app(
     application.state.auth_service = auth_service_factory(
         Argon2Hasher(), access_tokens, clock, InMemoryLoginThrottle()
     )
+    application.state.audit_service = audit_service_factory(clock)
     install_error_handlers(application)
     application.include_router(health_router)
     application.include_router(auth_router)
+    application.include_router(audit_router)
     return application
 
 

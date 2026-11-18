@@ -52,6 +52,10 @@ const ru: Messages = {
     forbidden: 'У вас нет прав на это действие.',
     unauthorized: 'Войдите, чтобы продолжить.',
     validation: { failed: 'Проверьте поля.' },
+    audit: {
+      invalid_cursor: 'Список изменился. Загрузите его заново.',
+      invalid_date_range: 'Дата начала позже даты окончания.'
+    },
     domain: { error: 'Не удалось выполнить действие.' },
     field: {
       invalid: 'Неверное значение',
@@ -60,6 +64,47 @@ const ru: Messages = {
       string_too_long: 'Слишком длинно',
       int_parsing: 'Введите целое число',
       float_parsing: 'Введите число'
+    }
+  },
+  adminNav: { label: 'Меню администратора', home: 'Главная', audit: 'Журнал аудита', components: 'Компоненты (dev)' },
+  audit: {
+    title: 'Журнал аудита',
+    filters: 'Фильтры',
+    actor: 'Кто',
+    action: 'Действие',
+    entity: 'Объект',
+    dateFrom: 'С',
+    dateTo: 'По',
+    any: 'Все',
+    apply: 'Применить',
+    reset: 'Сбросить',
+    time: 'Время',
+    impersonator: 'Под чьим именем',
+    summaryColumn: 'Кратко',
+    system: 'Система',
+    none: '—',
+    empty: 'По этим фильтрам записей нет.',
+    retry: 'Повторить',
+    loadMore: 'Загрузить ещё',
+    diffTitle: 'До и после',
+    field: 'Поле',
+    before: 'До',
+    after: 'После',
+    noChanges: 'В этой записи нет данных до и после.',
+    close: 'Закрыть',
+    facetsError: 'Не удалось загрузить варианты фильтров.',
+    kind: { added: 'Добавлено', removed: 'Удалено', changed: 'Изменено', unchanged: 'Без изменений' },
+    summary: {
+      login: '{username} вошёл в систему',
+      logout: 'Вышел из системы',
+      loginFailed: {
+        unknown_user: 'Неудачный вход: пользователя {username} нет',
+        wrong_password: 'Неудачный вход {username}: неверный пароль',
+        inactive: 'Неудачный вход {username}: учётная запись отключена',
+        other: 'Неудачный вход {username}'
+      },
+      subject: '{name}',
+      entityId: 'ID {id}'
     }
   },
   base: {

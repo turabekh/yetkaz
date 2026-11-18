@@ -25,6 +25,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Seed passwords must meet the password rule (12 characters) or `make seed` fails late.
 - Lock stock level rows in product-id order to avoid deadlocks between concurrent posts.
 - FastAPI yield dependencies default to scope='request' (teardown after response is sent); DB sessions must use DbSession with scope='function' or a failed commit returns 200. (2026-11-18)
+- Tests that swap app.state.unit_of_work for a flush-only fake cannot prove commit/rollback behaviour; add one test through the real unit_of_work_factory for any feature that depends on it. (2026-11-18)
 
 ## frontend
 

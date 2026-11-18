@@ -52,6 +52,10 @@ const en: Messages = {
     forbidden: 'You are not allowed to do this.',
     unauthorized: 'Sign in to continue.',
     validation: { failed: 'Please check the fields.' },
+    audit: {
+      invalid_cursor: 'The list has changed. Load it again.',
+      invalid_date_range: 'The start date is after the end date.'
+    },
     domain: { error: 'This action could not be completed.' },
     field: {
       invalid: 'Invalid value',
@@ -60,6 +64,47 @@ const en: Messages = {
       string_too_long: 'Too long',
       int_parsing: 'Enter a whole number',
       float_parsing: 'Enter a number'
+    }
+  },
+  adminNav: { label: 'Admin menu', home: 'Home', audit: 'Audit log', components: 'Components (dev)' },
+  audit: {
+    title: 'Audit log',
+    filters: 'Filters',
+    actor: 'Actor',
+    action: 'Action',
+    entity: 'Entity',
+    dateFrom: 'From',
+    dateTo: 'To',
+    any: 'Any',
+    apply: 'Apply',
+    reset: 'Reset',
+    time: 'Time',
+    impersonator: 'Impersonator',
+    summaryColumn: 'Summary',
+    system: 'System',
+    none: '—',
+    empty: 'No entries match these filters.',
+    retry: 'Try again',
+    loadMore: 'Load more',
+    diffTitle: 'Before and after',
+    field: 'Field',
+    before: 'Before',
+    after: 'After',
+    noChanges: 'This entry has no before or after data.',
+    close: 'Close',
+    facetsError: 'Filter choices could not be loaded.',
+    kind: { added: 'Added', removed: 'Removed', changed: 'Changed', unchanged: 'Same' },
+    summary: {
+      login: '{username} signed in',
+      logout: 'Signed out',
+      loginFailed: {
+        unknown_user: 'Failed sign-in: unknown user {username}',
+        wrong_password: 'Failed sign-in for {username}: wrong password',
+        inactive: 'Failed sign-in for {username}: account disabled',
+        other: 'Failed sign-in for {username}'
+      },
+      subject: '{name}',
+      entityId: 'ID {id}'
     }
   },
   base: {

@@ -6,6 +6,9 @@ from fastapi import Depends, Request
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.accounts.errors import ForbiddenRole, NotSignedIn
 from app.core.accounts.service import AuthService
+from app.core.audit.entities import AuditContext
+from app.core.audit.service import AuditService
+from app.core.errors import DomainError
 
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
@@ -20,11 +23,40 @@ async def get_session(request: Request) -> AsyncIterator[Any]:
 DbSession = Annotated[Any, Depends(get_session, scope="function")]
 
 
-def get_auth_service(request: Request, session: DbSession) -> AuthService:
-    return request.app.state.auth_service(session)
+def optional_claims(request: Request) -> AccessClaims | None:
+    token = request.cookies.get(ACCESS_COOKIE)
+    if not token:
+        return None
+    try:
+        return request.app.state.access_tokens.decode(token, request.app.state.clock.now())
+    except DomainError:
+        return None
+
+
+def get_audit_context(request: Request) -> AuditContext:
+    claims = optional_claims(request)
+    return AuditContext(
+        store_id=claims.store_id if claims else None,
+        actor_id=claims.user_id if claims else None,
+        ip=request.client.host if request.client else None,
+    )
+
+
+AuditCtx = Annotated[AuditContext, Depends(get_audit_context)]
+
+
+def get_auth_service(request: Request, session: DbSession, context: AuditCtx) -> AuthService:
+    return request.app.state.auth_service(session, context)
 
 
 Auth = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def get_audit_service(request: Request, session: DbSession, context: AuditCtx) -> AuditService:
+    return request.app.state.audit_service(session, context)
+
+
+Audit = Annotated[AuditService, Depends(get_audit_service)]
 
 
 def get_current_claims(request: Request) -> AccessClaims:
