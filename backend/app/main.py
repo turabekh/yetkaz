@@ -13,6 +13,7 @@ from app.api.admin.couriers import router as admin_couriers_router
 from app.api.admin.dev import router as dev_router
 from app.api.admin.flags import router as admin_flags_router
 from app.api.admin.orders import router as admin_orders_router
+from app.api.admin.payments import router as admin_payments_router
 from app.api.admin.product_import import install_import_handlers
 from app.api.admin.product_import import router as product_import_router
 from app.api.admin.products import router as products_router
@@ -89,6 +90,7 @@ from app.infra.order_placement import (
     order_status_service_factory,
 )
 from app.infra.orders import cart_service_factory
+from app.infra.payments import payment_service_factory
 from app.infra.picking import picking_service_factory
 from app.infra.reports import report_service_factory
 from app.infra.sales import sale_service_factory
@@ -173,6 +175,7 @@ def create_app(
     application.state.order_status_service = order_status_service_factory(clock)
     application.state.picking_service = picking_service_factory(clock)
     application.state.delivery_service = delivery_service_factory(clock)
+    application.state.payment_service = payment_service_factory(clock)
     application.state.report_service = report_service_factory(clock)
     application.state.messenger = build_messenger()
     application.state.alert_service = alert_service_factory(clock, application.state.messenger)
@@ -248,6 +251,7 @@ def create_app(
     application.include_router(staff_picking_router)
     application.include_router(staff_courier_router)
     application.include_router(admin_couriers_router)
+    application.include_router(admin_payments_router)
     return application
 
 

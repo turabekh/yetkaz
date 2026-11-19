@@ -4,6 +4,7 @@ import { api, type ApiClient } from './client'
 import type { ApprovalDecision, OrderStatus, PaymentMethod, SubstitutionPolicy } from './orders'
 import type { WeightApproval, WeightRequest } from './picking'
 import type { ProductUnit } from './products'
+import type { Payment } from './payments'
 
 export const adminOrderStatuses = ['confirmed', 'picking', 'awaiting_customer', 'packed', 'out_for_delivery', 'delivery_failed', 'delivered', 'cancelled'] as const
 export type AdminOrderStatus = (typeof adminOrderStatuses)[number]
@@ -105,6 +106,10 @@ export interface AdminOrderDetail {
   allowed_events: OrderEventKind[]
   packing?: PackingSlip | null
   delivery?: Delivery | null
+  payments?: Payment[]
+  amount_paid?: number
+  amount_due?: number
+  overpaid?: number
 }
 
 export interface AdminOrderQuery {

@@ -14,9 +14,10 @@ import { normalizeReason, reasonValid } from '../domain/adminOrders'
 import { errorCodeOf } from '../i18n/errors'
 import { courierApi, type CourierApi, type CourierOption, type Delivery, type ProblemReason } from '../api/courier'
 import { collectsCash, parseCash, problemNoteMax } from '../domain/courier'
+import { paymentsApi, type PaymentsApi } from '../api/payments'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
-export type DeliveryActionKind = 'picked_up' | 'delivered' | 'problem'
+export type DeliveryActionKind = 'picked_up' | 'delivered' | 'problem' | 'void_payment'
 export const adminOrdersPageSize = 50
 
 export const useAdminOrdersStore = defineStore('adminOrders', {
@@ -231,7 +232,7 @@ export const useAdminOrderStore = defineStore('adminOrder', {
       }
       return this.run('override', (id) => client.override(id, toStatus, normalizeReason(reason)), client)
     },
-    async deliveryAction(kind: DeliveryActionKind, action: () => Promise<Delivery>, client: AdminOrdersApi): Promise<boolean> {
+    async deliveryAction(kind: DeliveryActionKind, action: () => Promise<unknown>, client: AdminOrdersApi): Promise<boolean> {
       const id = this.orderId
       if (!id || this.pending) return false
       this.pending = true
@@ -267,6 +268,13 @@ export const useAdminOrderStore = defineStore('adminOrder', {
         }
       }
       return this.deliveryAction('delivered', () => courier.delivered(delivery.id, cash), client)
+    },
+    voidPayment(paymentId: string, reason: string, payments: PaymentsApi = paymentsApi(), client: AdminOrdersApi = adminOrdersApi()) {
+      if (!reasonValid(reason)) {
+        this.actionErrorCode = 'order.reason_required'
+        return Promise.resolve(false)
+      }
+      return this.deliveryAction('void_payment', () => payments.void(paymentId, normalizeReason(reason)), client)
     },
     problemOnBehalf(deliveryId: string, reason: ProblemReason, note: string, courier: CourierApi = courierApi(), client: AdminOrdersApi = adminOrdersApi()) {
       const cleaned = note.trim().slice(0, problemNoteMax) || null

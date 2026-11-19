@@ -41,6 +41,7 @@ You build the frontend part of one feature for Yetkaz. You are given the feature
 - When the plan names an artboard, open it before coding and list each intentional deviation under "Decisions taken" in HANDOFF.
 - Tick in HANDOFF only acceptance lines your slice fully proves.
 - Report a fix only after re-running the specific test that proves it. While iterating run the feature's test files, lint and typecheck; run `make verify` once at the end with a 600000 ms timeout (it takes ~5 minutes).
+- When `make verify` is red, save the full output to a scratch file and grep FAIL before rerunning, so flaky tests are identified.
 - Run through the container only: `docker compose exec -T web npm run lint`, `npm run typecheck`, `npm run test`.
 - No comments. One `AI-CONTEXT:` line only where a future change would otherwise break something non-obvious.
 

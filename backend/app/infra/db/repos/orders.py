@@ -143,6 +143,7 @@ def to_order(row: OrderRow, items: list[OrderItem]) -> Order:
         bag_count=row.bag_count,
         packed_at=row.packed_at,
         packed_by=row.packed_by,
+        amount_paid=row.amount_paid,
     )
 
 

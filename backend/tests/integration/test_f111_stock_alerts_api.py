@@ -245,6 +245,13 @@ async def test_failing_scheduled_run_retries_and_next_run_stays_queued_after_com
     worker = wired_worker(db_engine, committed_store, clock, "c", {DAILY_ALERTS: handler})
     await worker.run_once()
     clock.at = datetime(2026, 3, 10, 3, 0, tzinfo=UTC)
+    async with build_session_factory(db_engine)() as session:
+        await session.execute(
+            update(JobRow)
+            .where(JobRow.store_id == committed_store, JobRow.status == "queued")
+            .values(run_at=datetime(2000, 1, 1, tzinfo=UTC))
+        )
+        await session.commit()
     await worker.run_once()
     rows = await committed_jobs(db_engine, committed_store)
     queued = sorted((r.run_at, r.dedupe_key) for r in rows if r.status == "queued")

@@ -23,11 +23,13 @@ from app.infra.db.repos.couriers import SqlCourierCardRepo, SqlDeliveryRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.telegram import SqlCallbackRepo
 from app.infra.order_placement import order_status_service_factory
+from app.infra.payments import payment_service_factory
 
 
 def delivery_service_factory(clock: Clock) -> Callable[..., DeliveryService]:
     status = order_status_service_factory(clock)
     audit = audit_service_factory(clock)
+    payments = payment_service_factory(clock)
 
     def build(session: Any, context: AuditContext | None = None) -> DeliveryService:
         return DeliveryService(
@@ -36,6 +38,7 @@ def delivery_service_factory(clock: Clock) -> Callable[..., DeliveryService]:
             jobs=JobsService(SqlJobRepo(session), clock),
             audit=audit(session, context),
             clock=clock,
+            cash=payments(session, context),
         )
 
     return build

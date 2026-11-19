@@ -108,6 +108,12 @@ class DeliveryRepo(Protocol):
     async def save(self, delivery: Delivery) -> None: ...
 
 
+class CashRecorder(Protocol):
+    async def record_cash(
+        self, order: Order, delivery_id: str, amount: int, actor: OrderActor
+    ) -> object: ...
+
+
 def clean_note(note: str | None) -> str | None:
     if note is None:
         return None
@@ -130,6 +136,7 @@ class DeliveryService:
     jobs: JobsService
     audit: AuditService
     clock: Clock
+    cash: CashRecorder | None = None
 
     async def couriers(self, actor: OrderActor) -> list[Courier]:
         self.dispatcher(actor)
@@ -218,6 +225,8 @@ class DeliveryService:
         delivery.cash_expected = expected
         delivery.cash_collected = cash
         await self.finish(delivery, actor, "delivery.delivered", force=cash != expected)
+        if self.cash is not None:
+            await self.cash.record_cash(order, delivery.id, cash, actor)
         return await self.view(delivery)
 
     async def problem(

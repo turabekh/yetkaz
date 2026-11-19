@@ -1,13 +1,12 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from app.core.orders.payment_due import amount_due
 from app.core.orders.placement import Order, OrderItem
 
 BAG_MIN = 1
 BAG_MAX = 20
 ZERO = Decimal("0.000")
-CASH = "cash"
-PAID = "paid"
 
 
 @dataclass(frozen=True)
@@ -52,9 +51,7 @@ class PackingSlip:
 
 
 def amount_to_collect(order: Order) -> int:
-    if order.payment_method != CASH and order.payment_status == PAID:
-        return 0
-    return order.total
+    return amount_due(order.total, order.amount_paid)
 
 
 def final_qty(item: OrderItem) -> Decimal:

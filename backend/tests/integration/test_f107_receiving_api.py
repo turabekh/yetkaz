@@ -62,12 +62,11 @@ async def last_cost(db_session, product_id: str) -> int | None:
     )
 
 
-async def audit_actions(db_session, prefix: str) -> list[AuditLogRow]:
-    rows = await db_session.scalars(
-        select(AuditLogRow)
-        .where(AuditLogRow.action.like(f"{prefix}%"))
-        .order_by(AuditLogRow.created_at, AuditLogRow.id)
-    )
+async def audit_actions(db_session, prefix: str, store_id: str | None = None) -> list[AuditLogRow]:
+    query = select(AuditLogRow).where(AuditLogRow.action.like(f"{prefix}%"))
+    if store_id is not None:
+        query = query.where(AuditLogRow.store_id == store_id)
+    rows = await db_session.scalars(query.order_by(AuditLogRow.created_at, AuditLogRow.id))
     return list(rows)
 
 

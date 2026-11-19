@@ -201,11 +201,13 @@ class SqlPickingRepo(PickingRepo):
             .execution_options(synchronize_session="fetch")
         )
 
-    async def set_totals(self, store_id: str, order_id: str, subtotal: int, total: int) -> None:
+    async def set_totals(
+        self, store_id: str, order_id: str, subtotal: int, total: int, payment_status: str
+    ) -> None:
         await self.session.execute(
             update(OrderRow)
             .where(OrderRow.store_id == store_id, OrderRow.id == order_id)
-            .values(subtotal=subtotal, total=total)
+            .values(subtotal=subtotal, total=total, payment_status=payment_status)
             .execution_options(synchronize_session="fetch")
         )
 

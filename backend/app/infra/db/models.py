@@ -811,6 +811,7 @@ class OrderRow(IdMixin, StoreScopedMixin, Base):
         CheckConstraint(
             "subtotal >= 0 AND delivery_fee >= 0 AND total >= 0", name="money_not_negative"
         ),
+        CheckConstraint("amount_paid >= 0", name="amount_paid_not_negative"),
         CheckConstraint(
             "bag_count IS NULL OR (bag_count >= 1 AND bag_count <= 20)", name="bag_count_range"
         ),
@@ -827,6 +828,9 @@ class OrderRow(IdMixin, StoreScopedMixin, Base):
     substitution_policy: Mapped[str] = mapped_column(String(16), nullable=False)
     payment_method: Mapped[str] = mapped_column(String(16), nullable=False)
     payment_status: Mapped[str] = mapped_column(String(16), nullable=False)
+    amount_paid: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
     address: Mapped[dict] = mapped_column(JSONB, nullable=False)
     delivery_zone_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False),
@@ -1071,3 +1075,67 @@ class DeliveryRow(IdMixin, StoreScopedMixin, Base):
     cash_collected: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     telegram_chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     telegram_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+
+class PaymentRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "payments"
+    __table_args__ = (
+        CheckConstraint("method IN ('cash', 'transfer')", name="method"),
+        CheckConstraint("status IN ('received', 'voided')", name="status"),
+        CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint(
+            "status = 'received' OR (voided_at IS NOT NULL AND void_reason IS NOT NULL)",
+            name="voided_has_reason",
+        ),
+        Index("ix_payments_store_id_received_at", "store_id", "received_at"),
+    )
+
+    order_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("orders.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    method: Mapped[str] = mapped_column(String(16), nullable=False)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    delivery_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("deliveries.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    received_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    voided_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    void_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+
+class CashHandoverRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "cash_handovers"
+    __table_args__ = (
+        UniqueConstraint("store_id", "courier_id", "day"),
+        CheckConstraint(
+            "expected >= 0 AND received >= 0 AND collected >= 0", name="money_not_negative"
+        ),
+    )
+
+    courier_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    expected: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    collected: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    received: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    difference: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    confirmed_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)

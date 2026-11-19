@@ -20,7 +20,14 @@ from app.core.orders.machine import Actor
 from app.core.orders.placement import OrderStatus
 from app.core.orders.status import OrderActor
 from app.infra.couriers import delivery_service_factory
-from app.infra.db.models import AuditLogRow, DeliveryRow, JobRow, OrderEventRow, UserRow
+from app.infra.db.models import (
+    AuditLogRow,
+    DeliveryRow,
+    JobRow,
+    OrderEventRow,
+    PaymentRow,
+    UserRow,
+)
 from app.infra.db.repos.couriers import SqlDeliveryRepo
 from app.infra.order_placement import order_status_service_factory
 from tests.integration.test_f209_orders_db import adjust, clock, committed, place
@@ -56,6 +63,7 @@ async def crew(committed):
         "zara": ids["zara"],
     }
     async with unit_of_work() as session:
+        await session.execute(delete(PaymentRow).where(PaymentRow.store_id == store_id))
         await session.execute(delete(DeliveryRow).where(DeliveryRow.store_id == store_id))
         await session.execute(delete(JobRow).where(JobRow.store_id == store_id))
 

@@ -100,11 +100,11 @@ async def test_adjust_up_or_down_posts_a_signed_adjust_movement(
 
 
 async def test_write_off_and_adjust_write_audit_rows_with_on_hand_before_and_after(
-    client, owner, db_session
+    client, owner, db_session, store_id
 ):
     rice = await stocked(client, db_session, owner)
     await client.post(WRITEOFFS, json={"product_id": rice, "qty": "1", "reason": "expired"})
-    rows = await audit_actions(db_session, "stock.")
+    rows = [r for r in await audit_actions(db_session, "stock.", store_id) if r.entity_id == rice]
     assert [r.action for r in rows] == ["stock.adjust", "stock.writeoff"]
     assert (rows[0].after["on_hand_before"], rows[0].after["on_hand_after"]) == ("0.000", "10.000")
     writeoff = rows[1]

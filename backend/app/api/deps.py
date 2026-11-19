@@ -37,6 +37,7 @@ from app.core.inventory.stocktake import StocktakeService
 from app.core.orders.cart import CartService
 from app.core.orders.placement import OrderPlacementService
 from app.core.orders.status import OrderStatusService
+from app.core.payments.service import PaymentService
 from app.core.reports.service import ReportService
 from app.core.sales.quick_sell import SaleService
 from app.core.settings.service import SettingsService
@@ -385,3 +386,10 @@ def get_delivery_service(
 
 
 Deliveries = Annotated[DeliveryService, Depends(get_delivery_service)]
+
+
+def get_payment_service(request: Request, session: DbSession, context: AuditCtx) -> PaymentService:
+    return request.app.state.payment_service(session, context)
+
+
+Payments = Annotated[PaymentService, Depends(get_payment_service)]

@@ -1,0 +1,61 @@
+from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
+
+
+class PaymentNotFound(NotFound):
+    code = "payment.not_found"
+    default_message = "Payment not found."
+
+
+class PaymentForbidden(Forbidden):
+    code = "payment.forbidden"
+    default_message = "Only operators and admins handle payments."
+
+
+class PaymentAlreadyPaid(Conflict):
+    code = "payment.already_paid"
+    default_message = "This order is already paid."
+
+
+class PaymentNotTransfer(Conflict):
+    code = "payment.not_transfer"
+    default_message = "This order is not paid by transfer."
+
+
+class PaymentOrderCancelled(Conflict):
+    code = "payment.order_cancelled"
+    default_message = "This order is cancelled."
+
+
+class PaymentAlreadyVoided(Conflict):
+    code = "payment.already_voided"
+    default_message = "This payment is already voided."
+
+
+class PaymentInvalid(ValidationFailed):
+    code = "payment.invalid"
+    default_message = "Some payment fields are invalid."
+
+
+class PaymentAmountMismatch(Conflict):
+    code = "payment.amount_mismatch"
+    default_message = "The amount differs from the amount due; add a note explaining why."
+
+
+class PaymentVoidNotAllowed(Conflict):
+    code = "payment.void_not_allowed"
+    default_message = "Only transfer payments can be voided."
+
+
+class CashCourierInvalid(ValidationFailed):
+    code = "cash.courier_invalid"
+    default_message = "Choose a courier."
+
+
+class CashDayInvalid(ValidationFailed):
+    code = "cash.day_invalid"
+    default_message = "The day cannot be in the future."
+
+
+class CashHandoverLocked(Conflict):
+    code = "cash.handover_locked"
+    default_message = "A handover can only be changed on the same day."

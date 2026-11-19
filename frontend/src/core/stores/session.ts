@@ -12,6 +12,8 @@ import { useOrdersStore } from './orders'
 import { usePickListStore, usePickQueueStore } from './picking'
 import { usePackingStore } from './packing'
 import { useCourierStore } from './courier'
+import { usePaymentsStore } from './payments'
+import { useAdminOrderStore } from './adminOrders'
 
 export type SessionStatus = 'unknown' | 'signed_in' | 'signed_out'
 
@@ -39,6 +41,8 @@ function resetSessionScopedStores() {
   usePickListStore().resetForSession()
   usePackingStore().resetForSession()
   useCourierStore().resetForSession()
+  usePaymentsStore().resetForSession()
+  useAdminOrderStore().$reset()
 }
 
 const sessionScopedMessages = {

@@ -3,7 +3,7 @@ import time
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import insert, select
+from sqlalchemy import insert, select, text
 
 from app.core.catalog.search import normalise_search_text
 from app.core.catalog.seeding import CatalogSeeder
@@ -240,6 +240,7 @@ async def test_search_p95_under_300ms_with_2000_extra_products(
     )
     await db_session.flush()
     await db_session.execute(select(1).where(ProductRow.store_id == store_id))
+    await db_session.execute(text("ANALYZE products"))
     search = application.state.customer_search(db_session)
     await search.search("warm up", ip="198.51.100.1")
     timings = []

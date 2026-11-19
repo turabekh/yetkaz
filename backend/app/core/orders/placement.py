@@ -132,6 +132,7 @@ class Order:
     bag_count: int | None = None
     packed_at: datetime | None = None
     packed_by: str | None = None
+    amount_paid: int = 0
 
 
 @dataclass(frozen=True)

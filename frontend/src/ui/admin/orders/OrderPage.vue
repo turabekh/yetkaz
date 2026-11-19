@@ -14,6 +14,7 @@ import AppCard from '../../base/AppCard.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
 import OrderDelivery from './OrderDelivery.vue'
+import OrderPayments from './OrderPayments.vue'
 
 type Panel = { kind: 'event'; event: OrderEventKind } | { kind: 'override' } | null
 
@@ -209,6 +210,7 @@ watch(
         </AppCard>
 
         <OrderDelivery :key="order.id" />
+        <OrderPayments :key="`pay-${order.id}`" />
         <AppCard v-if="order.note" :title="t('adminOrders.noteCard')" data-test="order-note">
           <p class="order-page__line">{{ order.note }}</p>
         </AppCard>

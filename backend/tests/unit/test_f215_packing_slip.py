@@ -85,18 +85,18 @@ def test_slip_for_a_mixed_order_lists_final_qty_and_changes_out_substituted_and_
 
 
 @pytest.mark.parametrize(
-    ("method", "status", "expected"),
+    ("method", "paid", "expected"),
     [
-        ("cash", "unpaid", 68000),
-        ("cash", "paid", 68000),
-        ("transfer", "unpaid", 68000),
-        ("transfer", "paid", 0),
+        ("cash", 0, 68000),
+        ("cash", 68000, 0),
+        ("transfer", 0, 68000),
+        ("transfer", 60000, 8000),
+        ("transfer", 68000, 0),
+        ("transfer", 70000, 0),
     ],
 )
-def test_amount_to_collect_is_total_for_cash_and_unpaid_transfer_and_zero_for_paid_transfer(
-    method, status, expected
-):
-    assert amount_to_collect(order(method, status)) == expected
+def test_amount_to_collect_is_the_amount_due_for_cash_and_transfer(method, paid, expected):
+    assert amount_to_collect(replace(order(method, "unpaid"), amount_paid=paid)) == expected
 
 
 def test_amount_to_collect_follows_the_current_total_after_weights():

@@ -7,13 +7,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.approvals import ApprovalOut, approval_out
 from app.api.delivery_out import DeliveryOut, delivery_out
-from app.api.deps import Deliveries, OrderStatuses, Picking, require_roles
+from app.api.deps import Deliveries, OrderStatuses, Payments, Picking, require_roles
 from app.api.packing import SlipOut, slip_out
+from app.api.payments_out import PaymentOut, payment_out
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.delivery.couriers import DeliveryService
 from app.core.fulfilment.picking import PickingService
 from app.core.notifications.service import Notification
 from app.core.orders.machine import REASON_MAX, OrderEventKind, actors_for
+from app.core.orders.payment_due import amount_due, overpaid
 from app.core.orders.placement import OrderStatus
 from app.core.orders.status import (
     OrderActor,
@@ -24,6 +26,7 @@ from app.core.orders.status import (
     PersonRef,
     tashkent_range,
 )
+from app.core.payments.service import PaymentService
 
 router = APIRouter(prefix="/api/admin/orders", tags=["admin"])
 
@@ -117,6 +120,9 @@ class OrderDetailOut(BaseModel):
     substitution_policy: str
     payment_method: str
     payment_status: str
+    amount_paid: int
+    amount_due: int
+    overpaid: int
     address: AddressOut
     delivery_zone_id: str | None
     delivery_zone_name: str | None
@@ -130,6 +136,7 @@ class OrderDetailOut(BaseModel):
     allowed_events: list[str]
     packing: SlipOut | None = None
     delivery: DeliveryOut | None = None
+    payments: list[PaymentOut] = Field(default_factory=list)
 
 
 class EventIn(BaseModel):
@@ -193,6 +200,9 @@ def detail_out(detail: OrderDetail, packing: SlipOut | None = None) -> OrderDeta
         substitution_policy=o.substitution_policy,
         payment_method=o.payment_method,
         payment_status=o.payment_status,
+        amount_paid=o.amount_paid,
+        amount_due=amount_due(o.total, o.amount_paid),
+        overpaid=overpaid(o.total, o.amount_paid),
         address=AddressOut(
             lat=a.get("lat"),
             lng=a.get("lng"),
@@ -291,11 +301,13 @@ async def full_detail(
     service: OrderStatusService,
     picking: PickingService,
     deliveries: DeliveryService,
+    payments: PaymentService,
 ) -> OrderDetailOut:
     packing = await picking.packing(order_id, actor)
     out = detail_out(await service.detail(order_id, actor), slip_out(packing) if packing else None)
     delivery = await deliveries.for_order(order_id, actor)
     out.delivery = delivery_out(delivery) if delivery else None
+    out.payments = [payment_out(p) for p in await payments.for_order(order_id, actor)]
     return out
 
 
@@ -312,10 +324,11 @@ async def assign_courier(
     service: OrderStatuses,
     picking: Picking,
     deliveries: Deliveries,
+    payments: Payments,
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await deliveries.assign(str(order_id), str(body.courier_id), actor)
-    return await full_detail(str(order_id), actor, service, picking, deliveries)
+    return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
 
 
 @router.get("/{order_id}", response_model=OrderDetailOut, response_model_by_alias=True)
@@ -325,8 +338,11 @@ async def get_order(
     service: OrderStatuses,
     picking: Picking,
     deliveries: Deliveries,
+    payments: Payments,
 ) -> OrderDetailOut:
-    return await full_detail(str(order_id), actor_of(claims), service, picking, deliveries)
+    return await full_detail(
+        str(order_id), actor_of(claims), service, picking, deliveries, payments
+    )
 
 
 @router.post("/{order_id}/events", response_model=OrderDetailOut, response_model_by_alias=True)
@@ -337,10 +353,11 @@ async def post_event(
     service: OrderStatuses,
     picking: Picking,
     deliveries: Deliveries,
+    payments: Payments,
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await service.transition(str(order_id), body.event, actor, body.reason)
-    return await full_detail(str(order_id), actor, service, picking, deliveries)
+    return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
 
 
 @router.post("/{order_id}/override", response_model=OrderDetailOut, response_model_by_alias=True)
@@ -351,10 +368,11 @@ async def override_status(
     service: OrderStatuses,
     picking: Picking,
     deliveries: Deliveries,
+    payments: Payments,
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await service.override(str(order_id), body.to_status, body.reason, actor)
-    return await full_detail(str(order_id), actor, service, picking, deliveries)
+    return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
 
 
 @router.post(
@@ -370,9 +388,10 @@ async def answer_approval(
     service: OrderStatuses,
     picking: Picking,
     deliveries: Deliveries,
+    payments: Payments,
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await picking.answer(
         str(order_id), str(request_id), body.decision == "approve", actor, body.note
     )
-    return await full_detail(str(order_id), actor, service, picking, deliveries)
+    return await full_detail(str(order_id), actor, service, picking, deliveries, payments)

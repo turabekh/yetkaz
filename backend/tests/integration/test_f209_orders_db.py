@@ -30,6 +30,8 @@ clock = FixedClock()
 build = order_placement_service_factory(clock)
 adjust = stock_adjustment_service_factory(clock)
 TABLES = (
+    "payments",
+    "cash_handovers",
     "order_events",
     "order_items",
     "orders",

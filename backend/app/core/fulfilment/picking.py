@@ -44,6 +44,7 @@ from app.core.jobs.entities import JobContext
 from app.core.jobs.registry import SUBSTITUTION_EXPIRE, SUBSTITUTION_NOTIFY, Handler
 from app.core.orders.cart import line_total
 from app.core.orders.machine import Actor, OrderEventKind, clean_reason
+from app.core.orders.payment_due import payment_status_for
 from app.core.orders.placement import (
     ORDER_REF,
     ApprovalRequest,
@@ -185,7 +186,9 @@ class PickingRepo(Protocol):
         weight_approval: str | None,
     ) -> None: ...
 
-    async def set_totals(self, store_id: str, order_id: str, subtotal: int, total: int) -> None: ...
+    async def set_totals(
+        self, store_id: str, order_id: str, subtotal: int, total: int, payment_status: str
+    ) -> None: ...
 
     async def add_request(self, request: ApprovalRequest) -> None: ...
 
@@ -518,8 +521,13 @@ class PickingService:
     async def retotal(self, order: Order, actor: OrderActor) -> None:
         lines = await self.repo.lines(actor.store_id, order.id)
         subtotal = sum(line.item.line_total for line in lines)
+        total = subtotal + order.delivery_fee
         await self.repo.set_totals(
-            actor.store_id, order.id, subtotal, subtotal + order.delivery_fee
+            actor.store_id,
+            order.id,
+            subtotal,
+            total,
+            payment_status_for(total, order.amount_paid),
         )
 
     async def answer(

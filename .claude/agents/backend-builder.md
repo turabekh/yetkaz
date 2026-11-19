@@ -40,6 +40,10 @@ You build the backend part of one feature for Yetkaz. You are given the feature 
 - Any customer-facing output (API, bot, notification) derives from the same customer-safe projection as the timeline; test that staff-only fields (override reasons, internal notes) never reach it.
 - Services enforce ownership for customer actors themselves; do not rely on a router role gate.
 - Report a fix only after re-running the specific test that proves it. While iterating run the feature's test files, lint and typecheck; run `make verify` once at the end with a 600000 ms timeout (it takes ~5 minutes).
+- Any new per-order state must define and test what happens on cancel and on override out of every status it depends on (pending requests, packing fields, active deliveries).
+- Staff endpoints returning customer phone/address are limited to the caller's current work (claimed/assigned, active or today); detail endpoints use the same scope as their list.
+- Never catch a DomainError inside `async with unit_of_work()`; let it escape and reply outside, or half the writes commit.
+- When `make verify` is red, save the full output to a scratch file and grep FAIL before rerunning, so flaky tests are identified.
 - Run through the container only: `docker compose exec -T py uv run pytest -q path`, `uv run ruff check .`, `uv run ruff format .`, `uv run lint-imports`.
 - No comments, no docstrings. One `AI-CONTEXT:` line only where a future change would otherwise break something non-obvious.
 

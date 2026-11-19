@@ -974,7 +974,9 @@
         "Operator marks a transfer as received; orders awaiting transfer are visible",
         "Daily report of cash collected per courier with a handed-in confirmation"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-19T05:34:35Z",
+      "finished_at": "2026-11-19T10:59:56Z"
     },
     {
       "id": "F-218",
