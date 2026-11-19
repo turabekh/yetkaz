@@ -4,10 +4,12 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.deps import CurrentClaims, OrderPlacement
+from app.api.approvals import ApprovalOut, approval_out
+from app.api.deps import CurrentClaims, OrderPlacement, Picking
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.orders.cart import CartOwner
-from app.core.orders.errors import OrderCustomersOnly
+from app.core.orders.errors import OrderCustomersOnly, OrderImpersonationBlocked
+from app.core.orders.machine import Actor
 from app.core.orders.placement import (
     NOTE_MAX,
     CheckoutOptions,
@@ -17,6 +19,7 @@ from app.core.orders.placement import (
     PlaceRequest,
     SubstitutionPolicy,
 )
+from app.core.orders.status import OrderActor
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 checkout_router = APIRouter(prefix="/api/checkout", tags=["orders"])
@@ -37,7 +40,13 @@ class PlaceIn(BaseModel):
     expected_total: Annotated[int, Field(ge=0, le=MONEY_MAX, strict=True)] | None = None
 
 
+class ApprovalIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: Literal["approve", "reject"]
+
+
 class OrderItemOut(BaseModel):
+    id: str
     product_id: str
     name_uz: str
     name_ru: str
@@ -46,6 +55,9 @@ class OrderItemOut(BaseModel):
     unit_price: int
     line_total: int
     status: str
+    picked_qty: str | None
+    weight_approval: str | None
+    request: ApprovalOut | None
 
 
 class OrderAddressOut(BaseModel):
@@ -73,6 +85,7 @@ class OrderOut(BaseModel):
     total: int
     note: str | None
     items: list[OrderItemOut]
+    original_subtotal: int | None
 
 
 class TimelineStepOut(BaseModel):
@@ -127,9 +140,11 @@ def order_out(order: Order) -> OrderOut:
         subtotal=order.subtotal,
         delivery_fee=order.delivery_fee,
         total=order.total,
+        original_subtotal=order.original_subtotal,
         note=order.note,
         items=[
             OrderItemOut(
+                id=i.id,
                 product_id=i.product_id,
                 name_uz=i.name_uz,
                 name_ru=i.name_ru,
@@ -138,6 +153,9 @@ def order_out(order: Order) -> OrderOut:
                 unit_price=i.unit_price,
                 line_total=i.line_total,
                 status=i.status,
+                picked_qty=str(i.picked_qty) if i.picked_qty is not None else None,
+                weight_approval=i.weight_approval,
+                request=approval_out(i.request),
             )
             for i in order.items
         ],
@@ -261,3 +279,23 @@ async def checkout_options(
 ) -> CheckoutOptionsOut:
     no_store(response)
     return options_out(await orders.options(customer_owner(request, claims)))
+
+
+@router.post("/{order_id}/approvals/{request_id}", response_model=OrderTrackOut)
+async def answer_approval(
+    order_id: UUID,
+    request_id: UUID,
+    body: ApprovalIn,
+    request: Request,
+    response: Response,
+    claims: CurrentClaims,
+    orders: OrderPlacement,
+    picking: Picking,
+) -> OrderTrackOut:
+    no_store(response)
+    owner = customer_owner(request, claims)
+    if owner.impersonator_id is not None:
+        raise OrderImpersonationBlocked()
+    actor = OrderActor(claims.store_id, claims.user_id, frozenset({Actor.CUSTOMER}))
+    await picking.answer(str(order_id), str(request_id), body.decision == "approve", actor)
+    return track_out(await orders.track(owner, str(order_id)))

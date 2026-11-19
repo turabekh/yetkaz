@@ -54,6 +54,7 @@ onBeforeUnmount(() => {
           <span class="pick-queue__meta">{{ t('picking.itemCount', { done: item.picked_count, total: item.item_count }) }}</span>
           <span v-if="item.picker && item.picker.id === myId" class="pick-queue__mine" data-test="pick-queue-mine">{{ t('picking.mine') }}</span>
           <span v-else-if="item.picker" class="pick-queue__meta">{{ item.picker.name ? t('picking.takenBy', { name: item.picker.name }) : t('picking.takenBySomeone') }}</span>
+          <span v-if="item.status === 'awaiting_customer'" class="pick-queue__await" data-test="pick-queue-awaiting"><q-icon name="hourglass_empty" size="16px" />{{ t('picking.awaitingBadge') }}</span>
         </div>
         <AppButton
           :label="item.picker && item.picker.id === myId ? t('picking.open') : t('picking.claim')"
@@ -77,4 +78,5 @@ onBeforeUnmount(() => {
 .pick-queue__number { font-size: var(--text-lg); font-weight: 700; }
 .pick-queue__meta { color: var(--ink-2); font-size: var(--text-sm); }
 .pick-queue__mine { font-weight: 700; color: var(--primary); }
+.pick-queue__await { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 700; color: var(--attention); }
 </style>

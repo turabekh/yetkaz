@@ -1,11 +1,12 @@
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.deps import OrderStatuses, require_roles
+from app.api.approvals import ApprovalOut, approval_out
+from app.api.deps import OrderStatuses, Picking, require_roles
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.notifications.service import Notification
 from app.core.orders.machine import REASON_MAX, OrderEventKind, actors_for
@@ -63,6 +64,8 @@ class ItemOut(BaseModel):
     unit_price: int
     line_total: int
     status: str
+    weight_approval: str | None
+    request: ApprovalOut | None
 
 
 class AddressOut(BaseModel):
@@ -116,6 +119,7 @@ class OrderDetailOut(BaseModel):
     total: int
     note: str | None
     items: list[ItemOut]
+    original_subtotal: int | None
     events: list[EventOut]
     allowed_events: list[str]
 
@@ -124,6 +128,12 @@ class EventIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     event: OrderEventKind
     reason: Annotated[str, Field(max_length=REASON_MAX)] | None = None
+
+
+class ApprovalIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: Literal["approve", "reject"]
+    note: Annotated[str, Field(max_length=REASON_MAX)] | None = None
 
 
 class OverrideIn(BaseModel):
@@ -189,6 +199,7 @@ def detail_out(detail: OrderDetail) -> OrderDetailOut:
         subtotal=o.subtotal,
         delivery_fee=o.delivery_fee,
         total=o.total,
+        original_subtotal=o.original_subtotal,
         note=o.note,
         items=[
             ItemOut(
@@ -202,6 +213,8 @@ def detail_out(detail: OrderDetail) -> OrderDetailOut:
                 unit_price=i.unit_price,
                 line_total=i.line_total,
                 status=i.status,
+                weight_approval=i.weight_approval,
+                request=approval_out(i.request),
             )
             for i in o.items
         ],
@@ -282,4 +295,24 @@ async def override_status(
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await service.override(str(order_id), body.to_status, body.reason, actor)
+    return detail_out(await service.detail(str(order_id), actor))
+
+
+@router.post(
+    "/{order_id}/approvals/{request_id}",
+    response_model=OrderDetailOut,
+    response_model_by_alias=True,
+)
+async def answer_approval(
+    order_id: UUID,
+    request_id: UUID,
+    body: ApprovalIn,
+    claims: OrderClaims,
+    service: OrderStatuses,
+    picking: Picking,
+) -> OrderDetailOut:
+    actor = actor_of(claims)
+    await picking.answer(
+        str(order_id), str(request_id), body.decision == "approve", actor, body.note
+    )
     return detail_out(await service.detail(str(order_id), actor))

@@ -8,7 +8,7 @@ import {
   type OrderEventKind,
   type PaymentStatus
 } from '../api/adminOrders'
-import type { PaymentMethod } from '../api/orders'
+import type { ApprovalDecision, PaymentMethod } from '../api/orders'
 import { presetRange, type RangePreset } from '../domain/reportRange'
 import { normalizeReason, reasonValid } from '../domain/adminOrders'
 import { errorCodeOf } from '../i18n/errors'
@@ -135,7 +135,7 @@ export const useAdminOrderStore = defineStore('adminOrder', {
     state: 'idle' as LoadState,
     errorCode: null as string | null,
     pending: false,
-    pendingAction: null as OrderEventKind | 'override' | null,
+    pendingAction: null as OrderEventKind | 'override' | ApprovalDecision | null,
     actionErrorCode: null as string | null,
     actionDone: false
   }),
@@ -168,7 +168,7 @@ export const useAdminOrderStore = defineStore('adminOrder', {
         return
       }
     },
-    async run(kind: OrderEventKind | 'override', action: (id: string) => Promise<AdminOrderDetail>, client: AdminOrdersApi): Promise<boolean> {
+    async run(kind: OrderEventKind | 'override' | ApprovalDecision, action: (id: string) => Promise<AdminOrderDetail>, client: AdminOrdersApi): Promise<boolean> {
       const id = this.orderId
       if (!id || this.pending) return false
       this.pending = true
@@ -188,6 +188,10 @@ export const useAdminOrderStore = defineStore('adminOrder', {
         this.pending = false
         this.pendingAction = null
       }
+    },
+    answer(requestId: string, decision: ApprovalDecision, note: string = '', client: AdminOrdersApi = adminOrdersApi()) {
+      const cleaned = normalizeReason(note) || null
+      return this.run(decision, (id) => client.answer(id, requestId, decision, cleaned), client)
     },
     transition(event: OrderEventKind, reason: string | null = null, client: AdminOrdersApi = adminOrdersApi()) {
       const cleaned = reason === null ? null : normalizeReason(reason) || null

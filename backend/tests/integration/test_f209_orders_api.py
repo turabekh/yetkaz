@@ -78,6 +78,7 @@ async def test_placing_snapshots_prices_and_address_reserves_stock_numbers_and_c
     assert order["address"]["landmark"] == INSIDE["landmark"]
     assert order["items"] == [
         {
+            "id": order["items"][0]["id"],
             "product_id": shop["olma"],
             "name_uz": "Olma",
             "name_ru": "Olma-ru",
@@ -86,6 +87,9 @@ async def test_placing_snapshots_prices_and_address_reserves_stock_numbers_and_c
             "unit_price": 12000,
             "line_total": 24000,
             "status": "pending",
+            "picked_qty": None,
+            "weight_approval": None,
+            "request": None,
         }
     ]
     after = await level(db_session, shop["olma"])

@@ -19,6 +19,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
     literal_column,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -843,6 +844,7 @@ class OrderRow(IdMixin, StoreScopedMixin, Base):
     picking_started_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    original_subtotal: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
 class OrderItemRow(IdMixin, StoreScopedMixin, Base):
@@ -851,6 +853,10 @@ class OrderItemRow(IdMixin, StoreScopedMixin, Base):
         CheckConstraint("requested_qty > 0", name="requested_qty_positive"),
         CheckConstraint("unit_price >= 0 AND line_total >= 0", name="money_not_negative"),
         CheckConstraint("status IN ('pending', 'picked', 'substituted', 'out')", name="status"),
+        CheckConstraint(
+            "weight_approval IS NULL OR weight_approval IN ('pending', 'approved', 'rejected')",
+            name="weight_approval",
+        ),
     )
 
     order_id: Mapped[str] = mapped_column(
@@ -878,6 +884,7 @@ class OrderItemRow(IdMixin, StoreScopedMixin, Base):
         nullable=True,
         index=True,
     )
+    weight_approval: Mapped[str | None] = mapped_column(String(16), nullable=True)
     sort: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
@@ -953,3 +960,41 @@ class PickActionRow(IdMixin, StoreScopedMixin, Base):
     kind: Mapped[str] = mapped_column(String(8), nullable=False)
     qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class SubstitutionRequestRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "substitution_requests"
+    __table_args__ = (
+        CheckConstraint("kind IN ('overweight')", name="kind"),
+        CheckConstraint("status IN ('pending', 'approved', 'rejected', 'expired')", name="status"),
+        CheckConstraint("proposed_qty > 0 AND proposed_line_total >= 0", name="proposed_positive"),
+        Index(
+            "uq_substitution_requests_pending_item",
+            "order_item_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
+        Index("ix_substitution_requests_order_id_status", "order_id", "status"),
+    )
+
+    order_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False
+    )
+    order_item_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("order_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    proposed_qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    proposed_line_total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    answered_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )

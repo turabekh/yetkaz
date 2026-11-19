@@ -1,5 +1,6 @@
 import { api, type ApiClient } from './client'
-import type { OrderStatus, PaymentMethod, SubstitutionPolicy } from './orders'
+import type { ApprovalDecision, OrderStatus, PaymentMethod, SubstitutionPolicy } from './orders'
+import type { WeightApproval, WeightRequest } from './picking'
 import type { ProductUnit } from './products'
 
 export const adminOrderStatuses = ['confirmed', 'picking', 'awaiting_customer', 'packed', 'out_for_delivery', 'delivery_failed', 'delivered', 'cancelled'] as const
@@ -48,6 +49,8 @@ export interface AdminOrderItem {
   unit_price: number
   line_total: number
   status: string
+  weight_approval?: WeightApproval
+  request?: WeightRequest | null
 }
 
 export interface OrderTimelineEvent {
@@ -91,6 +94,7 @@ export interface AdminOrderDetail {
   delivery_zone_id: string | null
   delivery_zone_name: string | null
   subtotal: number
+  original_subtotal?: number
   delivery_fee: number
   total: number
   note: string | null
@@ -136,7 +140,9 @@ export function adminOrdersApi(client: ApiClient = api) {
     transition: (id: string, event: OrderEventKind, reason: string | null) =>
       client.request<AdminOrderDetail>(`${path(id)}/events`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(reason ? { event, reason } : { event }) }),
     override: (id: string, toStatus: AdminOrderStatus, reason: string) =>
-      client.request<AdminOrderDetail>(`${path(id)}/override`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ to_status: toStatus, reason }) })
+      client.request<AdminOrderDetail>(`${path(id)}/override`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ to_status: toStatus, reason }) }),
+    answer: (id: string, requestId: string, decision: ApprovalDecision, note: string | null) =>
+      client.request<AdminOrderDetail>(`${path(id)}/approvals/${encodeURIComponent(requestId)}`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(note ? { decision, note } : { decision }) })
   }
 }
 

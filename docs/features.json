@@ -888,7 +888,9 @@
         "Weighed lines ask for the actual weight; the line and order totals update",
         "Over the allowed percentage needs customer approval through the substitution flow"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-19T00:59:19Z",
+      "finished_at": "2026-11-19T01:49:41Z"
     },
     {
       "id": "F-214",

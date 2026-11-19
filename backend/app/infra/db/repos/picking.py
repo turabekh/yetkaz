@@ -1,3 +1,5 @@
+from dataclasses import replace
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -13,7 +15,7 @@ from app.core.fulfilment.picking import (
     QueueEntry,
     first_name,
 )
-from app.core.orders.placement import OrderStatus
+from app.core.orders.placement import ApprovalRequest, OrderStatus
 from app.core.orders.status import PersonRef
 from app.infra.db.models import (
     OrderItemRow,
@@ -21,9 +23,10 @@ from app.infra.db.models import (
     PickActionRow,
     ProductBarcodeRow,
     ProductRow,
+    SubstitutionRequestRow,
     UserRow,
 )
-from app.infra.db.repos.orders import person_ref, to_item
+from app.infra.db.repos.orders import pending_requests, person_ref, to_item, to_request
 
 
 class SqlPickingRepo(PickingRepo):
@@ -43,7 +46,9 @@ class SqlPickingRepo(PickingRepo):
             .group_by(OrderItemRow.order_id)
             .subquery()
         )
-        in_picking = OrderRow.status == OrderStatus.PICKING.value
+        in_picking = OrderRow.status.in_(
+            [OrderStatus.PICKING.value, OrderStatus.AWAITING_CUSTOMER.value]
+        )
         conditions = [
             OrderRow.status == OrderStatus.CONFIRMED.value,
             in_picking & OrderRow.picker_id.is_(None),
@@ -124,8 +129,13 @@ class SqlPickingRepo(PickingRepo):
             )
             for product_id, code in found:
                 codes.setdefault(product_id, []).append(code)
+        asks = await pending_requests(self.session, [order_id])
         return [
-            PickLine(to_item(row), shelf, tuple(codes.get(row.product_id, ())))
+            PickLine(
+                replace(to_item(row), request=asks.get(row.id)),
+                shelf,
+                tuple(codes.get(row.product_id, ())),
+            )
             for row, shelf in rows
         ]
 
@@ -170,13 +180,85 @@ class SqlPickingRepo(PickingRepo):
             raise PickingActionConflict() from exc
 
     async def set_item(
-        self, store_id: str, item_id: str, status: str, picked_qty: Decimal | None
+        self,
+        store_id: str,
+        item_id: str,
+        status: str,
+        picked_qty: Decimal | None,
+        line_total: int,
+        weight_approval: str | None,
     ) -> None:
         await self.session.execute(
             update(OrderItemRow)
             .where(OrderItemRow.store_id == store_id, OrderItemRow.id == item_id)
-            .values(status=status, picked_qty=picked_qty)
+            .values(
+                status=status,
+                picked_qty=picked_qty,
+                line_total=line_total,
+                weight_approval=weight_approval,
+            )
             .execution_options(synchronize_session="fetch")
+        )
+
+    async def set_totals(self, store_id: str, order_id: str, subtotal: int, total: int) -> None:
+        await self.session.execute(
+            update(OrderRow)
+            .where(OrderRow.store_id == store_id, OrderRow.id == order_id)
+            .values(subtotal=subtotal, total=total)
+            .execution_options(synchronize_session="fetch")
+        )
+
+    async def add_request(self, request: ApprovalRequest) -> None:
+        self.session.add(
+            SubstitutionRequestRow(
+                id=request.id,
+                store_id=request.store_id,
+                order_id=request.order_id,
+                order_item_id=request.order_item_id,
+                kind=request.kind,
+                proposed_qty=request.proposed_qty,
+                proposed_line_total=request.proposed_line_total,
+                status=request.status,
+                created_by=request.created_by,
+                created_at=request.created_at,
+            )
+        )
+        await self.session.flush()
+
+    async def request(self, store_id: str, request_id: str) -> ApprovalRequest | None:
+        row = await self.session.scalar(
+            select(SubstitutionRequestRow)
+            .where(
+                SubstitutionRequestRow.store_id == store_id,
+                SubstitutionRequestRow.id == request_id,
+            )
+            .execution_options(populate_existing=True)
+        )
+        return to_request(row) if row else None
+
+    async def answer_request(
+        self, store_id: str, request_id: str, status: str, by: str | None, at: datetime
+    ) -> None:
+        await self.session.execute(
+            update(SubstitutionRequestRow)
+            .where(
+                SubstitutionRequestRow.store_id == store_id,
+                SubstitutionRequestRow.id == request_id,
+            )
+            .values(status=status, answered_by=by, answered_at=at)
+            .execution_options(synchronize_session="fetch")
+        )
+
+    async def pending_count(self, store_id: str, order_id: str) -> int:
+        return int(
+            await self.session.scalar(
+                select(func.count()).where(
+                    SubstitutionRequestRow.store_id == store_id,
+                    SubstitutionRequestRow.order_id == order_id,
+                    SubstitutionRequestRow.status == "pending",
+                )
+            )
+            or 0
         )
 
     async def pending_item_by_barcode(self, store_id: str, order_id: str, code: str) -> str | None:

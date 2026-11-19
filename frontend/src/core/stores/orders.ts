@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ordersApi, type Order, type OrdersApi } from '../api/orders'
+import { ordersApi, type ApprovalDecision, type Order, type OrdersApi } from '../api/orders'
 import { errorCodeOf } from '../i18n/errors'
 import { isTerminal } from '../domain/orderTracking'
 
@@ -15,7 +15,9 @@ function initial() {
     currentError: null as string | null,
     moreState: 'idle' as OrdersLoadState,
     seq: 0,
-    currentSeq: 0
+    currentSeq: 0,
+    answeringId: null as string | null,
+    answerError: null as string | null
   }
 }
 
@@ -91,6 +93,25 @@ export const useOrdersStore = defineStore('orders', {
       if (poll.changed || poll.status !== order.status) await this.loadOne(id, client)
       const latest = this.current?.id === id ? this.current.status : poll.status
       return !isTerminal(latest)
+    },
+    async answer(requestId: string, decision: ApprovalDecision, client: OrdersApi = ordersApi()): Promise<boolean> {
+      const order = this.current
+      if (!order || this.answeringId) return false
+      this.answeringId = requestId
+      this.answerError = null
+      const seq = this.currentSeq + 1
+      this.currentSeq = seq
+      try {
+        const updated = await client.answer(order.id, requestId, decision)
+        if (seq === this.currentSeq) this.current = updated
+        return true
+      } catch (error) {
+        this.answerError = errorCodeOf(error)
+        if (seq === this.currentSeq) await this.loadOne(order.id, client)
+        return false
+      } finally {
+        this.answeringId = null
+      }
     },
     resetForSession() {
       const seq = this.seq + 1

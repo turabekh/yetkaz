@@ -14,7 +14,13 @@ export interface OrderAddress {
   label: string | null
 }
 
+import type { WeightApproval, WeightRequest } from './picking'
+
 export interface OrderItem {
+  id?: string
+  picked_qty?: string | null
+  weight_approval?: WeightApproval
+  request?: WeightRequest | null
   product_id: string
   name_uz: string
   name_ru: string
@@ -38,11 +44,14 @@ export interface Order {
   address: OrderAddress
   delivery_zone_name: string | null
   subtotal: number
+  original_subtotal?: number
   delivery_fee: number
   total: number
   note: string | null
   items: OrderItem[]
 }
+
+export type ApprovalDecision = 'approve' | 'reject'
 
 export interface OrderTimelineEntry {
   status: OrderStatus
@@ -84,7 +93,9 @@ export function ordersApi(client: ApiClient = api) {
       client.request<{ items: Order[]; next_cursor: string | null }>(cursor ? `/orders?cursor=${encodeURIComponent(cursor)}` : '/orders'),
     get: (id: string) => client.request<Order>(`/orders/${encodeURIComponent(id)}`),
     status: (id: string, sinceVersion: string | null) =>
-      client.request<OrderStatusPoll>(`/orders/${encodeURIComponent(id)}/status${sinceVersion === null ? '' : `?since_version=${encodeURIComponent(sinceVersion)}`}`)
+      client.request<OrderStatusPoll>(`/orders/${encodeURIComponent(id)}/status${sinceVersion === null ? '' : `?since_version=${encodeURIComponent(sinceVersion)}`}`),
+    answer: (id: string, requestId: string, decision: ApprovalDecision) =>
+      client.request<Order>(`/orders/${encodeURIComponent(id)}/approvals/${encodeURIComponent(requestId)}`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ decision }) })
   }
 }
 

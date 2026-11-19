@@ -232,14 +232,14 @@ describe('pick list page', () => {
     })
     const { wrapper } = await mountPage(PickListPage, '/staff/picking/o1')
     await wrapper.findAll('[data-test="pick-check"]')[0]?.trigger('click')
-    await wrapper.findAll('[data-test="pick-check"]')[1]?.trigger('click')
+    await wrapper.findAll('[data-test="pick-check"]')[2]?.trigger('click')
     await flushPromises()
     expect(wrapper.get('[data-test="pick-pending"]').text()).toBe('2 ta amal yuborilmagan')
     down = false
     calls.length = 0
     await vi.advanceTimersByTimeAsync(1000)
     await flushPromises()
-    expect(calls).toEqual(['/api/staff/picking/orders/o1/items/a/pick', '/api/staff/picking/orders/o1/items/b/pick'])
+    expect(calls).toEqual(['/api/staff/picking/orders/o1/items/a/pick', '/api/staff/picking/orders/o1/items/c/pick'])
     expect(wrapper.find('[data-test="pick-pending"]').exists()).toBe(false)
   })
 
@@ -305,20 +305,20 @@ describe('picking review fixes', () => {
     const first = await mountPage(PickListPage, '/staff/picking/o1')
     down = true
     setOnline(false)
-    await first.wrapper.findAll('[data-test="pick-check"]')[1]?.trigger('click')
+    await first.wrapper.findAll('[data-test="pick-check"]')[2]?.trigger('click')
     await flushPromises()
     expect(localStorage.getItem(listKey('u1', 'o1'))).not.toBeNull()
     mounted.splice(0).forEach((wrapper) => wrapper.unmount())
 
     const second = await mountPage(PickListPage, '/staff/picking/o1')
     expect(second.wrapper.find('[data-test="pick-load-error"]').exists()).toBe(false)
-    expect(second.wrapper.findAll('[data-test="pick-line"]')[1]?.attributes('data-status')).toBe('picked')
+    expect(second.wrapper.findAll('[data-test="pick-line"]')[2]?.attributes('data-status')).toBe('picked')
     expect(second.wrapper.get('[data-test="pick-pending"]').text()).toBe('1 ta amal yuborilmagan')
     down = false
     setOnline(true)
     window.dispatchEvent(new Event('online'))
     await flushPromises()
-    expect(calls).toEqual(['/api/staff/picking/orders/o1/items/b/pick'])
+    expect(calls).toEqual(['/api/staff/picking/orders/o1/items/c/pick'])
     expect(second.wrapper.find('[data-test="pick-pending"]').exists()).toBe(false)
   })
 

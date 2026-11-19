@@ -1,10 +1,12 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.api.approvals import ApprovalOut, approval_out
 from app.api.deps import Picking, require_roles
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.fulfilment.picking import PickLine, PickList, QueueEntry
@@ -16,11 +18,21 @@ router = APIRouter(prefix="/api/staff/picking", tags=["staff"])
 PICKING_ROLES = frozenset({Role.PICKER, Role.OPERATOR, Role.OWNER, Role.ADMIN})
 PickerClaims = Annotated[AccessClaims, require_roles(PICKING_ROLES)]
 CODE_MAX = 64
+WeightIn = Annotated[
+    Decimal,
+    Field(gt=0, le=Decimal("999999999.999"), max_digits=12, decimal_places=3, allow_inf_nan=False),
+]
 
 
 class ActionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     client_action_id: UUID
+
+
+class PickIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    client_action_id: UUID
+    qty: WeightIn | None = None
 
 
 class ScanIn(BaseModel):
@@ -63,6 +75,10 @@ class PickLineOut(BaseModel):
     shelf_location: str | None
     zone: str | None
     barcodes: list[str]
+    unit_price: int
+    line_total: int
+    weight_approval: str | None
+    request: ApprovalOut | None
 
 
 class ProgressOut(BaseModel):
@@ -81,6 +97,11 @@ class PickListOut(BaseModel):
     picker: PersonOut | None
     progress: ProgressOut
     lines: list[PickLineOut]
+    subtotal: int
+    delivery_fee: int
+    total: int
+    original_subtotal: int | None
+    overweight_pct: int
 
 
 def actor_of(claims: AccessClaims) -> OrderActor:
@@ -120,6 +141,10 @@ def line_out(line: PickLine) -> PickLineOut:
         shelf_location=line.shelf_location,
         zone=line.zone,
         barcodes=list(line.barcodes),
+        unit_price=item.unit_price,
+        line_total=item.line_total,
+        weight_approval=item.weight_approval,
+        request=approval_out(item.request),
     )
 
 
@@ -136,6 +161,11 @@ def pick_list_out(view: PickList) -> PickListOut:
         picker=person_out(view.picker),
         progress=ProgressOut(done=view.done, total=view.total),
         lines=[line_out(line) for line in view.lines],
+        subtotal=order.subtotal,
+        delivery_fee=order.delivery_fee,
+        total=order.total,
+        original_subtotal=order.original_subtotal,
+        overweight_pct=view.overweight_pct,
     )
 
 
@@ -163,10 +193,10 @@ async def release(order_id: UUID, claims: PickerClaims, service: Picking) -> Res
 
 @router.post("/orders/{order_id}/items/{item_id}/pick")
 async def pick(
-    order_id: UUID, item_id: UUID, body: ActionIn, claims: PickerClaims, service: Picking
+    order_id: UUID, item_id: UUID, body: PickIn, claims: PickerClaims, service: Picking
 ) -> PickLineOut:
     line = await service.pick(
-        str(order_id), str(item_id), str(body.client_action_id), actor_of(claims)
+        str(order_id), str(item_id), str(body.client_action_id), actor_of(claims), body.qty
     )
     return line_out(line)
 

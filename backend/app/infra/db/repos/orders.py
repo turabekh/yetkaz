@@ -1,10 +1,18 @@
 from collections import defaultdict
+from dataclasses import replace
 from typing import Any
 
 from sqlalchemy import func, or_, select, text, update
 
 from app.core.accounts.phone import SEPARATORS
-from app.core.orders.placement import FIRST_NUMBER, Order, OrderEvent, OrderItem, OrderRepo
+from app.core.orders.placement import (
+    FIRST_NUMBER,
+    ApprovalRequest,
+    Order,
+    OrderEvent,
+    OrderItem,
+    OrderRepo,
+)
 from app.core.orders.status import (
     OrderAdminRepo,
     OrderFilters,
@@ -12,7 +20,13 @@ from app.core.orders.status import (
     PersonRef,
     TimelineEntry,
 )
-from app.infra.db.models import OrderEventRow, OrderItemRow, OrderRow, UserRow
+from app.infra.db.models import (
+    OrderEventRow,
+    OrderItemRow,
+    OrderRow,
+    SubstitutionRequestRow,
+    UserRow,
+)
 
 
 def to_item(row: OrderItemRow) -> OrderItem:
@@ -32,7 +46,39 @@ def to_item(row: OrderItemRow) -> OrderItem:
         sort=row.sort,
         status=row.status,
         picked_qty=row.picked_qty,
+        weight_approval=row.weight_approval,
     )
+
+
+def to_request(row: SubstitutionRequestRow) -> ApprovalRequest:
+    return ApprovalRequest(
+        id=row.id,
+        store_id=row.store_id,
+        order_id=row.order_id,
+        order_item_id=row.order_item_id,
+        kind=row.kind,
+        proposed_qty=row.proposed_qty,
+        proposed_line_total=row.proposed_line_total,
+        status=row.status,
+        created_by=row.created_by,
+        created_at=row.created_at,
+        answered_at=row.answered_at,
+        answered_by=row.answered_by,
+    )
+
+
+async def pending_requests(session: Any, order_ids: list[str]) -> dict[str, ApprovalRequest]:
+    if not order_ids:
+        return {}
+    found = await session.scalars(
+        select(SubstitutionRequestRow)
+        .where(
+            SubstitutionRequestRow.order_id.in_(order_ids),
+            SubstitutionRequestRow.status == "pending",
+        )
+        .execution_options(populate_existing=True)
+    )
+    return {r.order_item_id: to_request(r) for r in found}
 
 
 def to_order(row: OrderRow, items: list[OrderItem]) -> Order:
@@ -56,6 +102,7 @@ def to_order(row: OrderRow, items: list[OrderItem]) -> Order:
         client_id=row.client_id,
         placed_at=row.placed_at,
         items=items,
+        original_subtotal=row.original_subtotal,
     )
 
 
@@ -77,10 +124,12 @@ class SqlOrderRepo(OrderRepo):
             select(OrderItemRow)
             .where(OrderItemRow.order_id.in_([r.id for r in rows]))
             .order_by(OrderItemRow.sort)
+            .execution_options(populate_existing=True)
         )
+        asks = await pending_requests(self.session, [r.id for r in rows])
         grouped: dict[str, list[OrderItem]] = defaultdict(list)
         for item in found:
-            grouped[item.order_id].append(to_item(item))
+            grouped[item.order_id].append(replace(to_item(item), request=asks.get(item.id)))
         return [to_order(r, grouped[r.id]) for r in rows]
 
     async def by_client_id(self, store_id: str, client_id: str) -> Order | None:
@@ -118,6 +167,7 @@ class SqlOrderRepo(OrderRepo):
                 note=order.note,
                 client_id=order.client_id,
                 placed_at=order.placed_at,
+                original_subtotal=order.original_subtotal,
             )
         )
         await self.session.flush()
@@ -204,22 +254,39 @@ class SqlOrderRepo(OrderRepo):
 
     async def status_for_customer(
         self, store_id: str, customer_id: str, order_id: str
-    ) -> tuple[str, int] | None:
+    ) -> tuple[str, int, str] | None:
         count = (
             select(func.count(OrderEventRow.id))
             .where(OrderEventRow.order_id == OrderRow.id)
             .scalar_subquery()
         )
+        requests = (
+            select(func.count(SubstitutionRequestRow.id))
+            .where(SubstitutionRequestRow.order_id == OrderRow.id)
+            .scalar_subquery()
+        )
+        answered = (
+            select(func.count(SubstitutionRequestRow.id))
+            .where(
+                SubstitutionRequestRow.order_id == OrderRow.id,
+                SubstitutionRequestRow.status != "pending",
+            )
+            .scalar_subquery()
+        )
         row = (
             await self.session.execute(
-                select(OrderRow.status, count).where(
+                select(OrderRow.status, count, requests, answered, OrderRow.total).where(
                     OrderRow.store_id == store_id,
                     OrderRow.customer_id == customer_id,
                     OrderRow.id == order_id,
                 )
             )
         ).first()
-        return (row[0], int(row[1])) if row else None
+        if row is None:
+            return None
+        status, events, asked, done, total = row
+        # AI-CONTEXT: A-128 version must also change on weight requests and totals.
+        return status, int(events), f"{int(events)}.{int(asked)}.{int(done)}.{int(total)}"
 
 
 def like_pattern(text_value: str) -> str:
@@ -251,6 +318,28 @@ class SqlOrderAdminRepo(OrderAdminRepo):
             .execution_options(populate_existing=True)
         )
         return (await self.orders.with_items([row]))[0] if row else None
+
+    async def expire_requests(self, store_id: str, order_id: str, at: Any) -> None:
+        await self.session.execute(
+            update(SubstitutionRequestRow)
+            .where(
+                SubstitutionRequestRow.store_id == store_id,
+                SubstitutionRequestRow.order_id == order_id,
+                SubstitutionRequestRow.status == "pending",
+            )
+            .values(status="expired", answered_at=at)
+            .execution_options(synchronize_session="fetch")
+        )
+        await self.session.execute(
+            update(OrderItemRow)
+            .where(
+                OrderItemRow.store_id == store_id,
+                OrderItemRow.order_id == order_id,
+                OrderItemRow.weight_approval == "pending",
+            )
+            .values(weight_approval=None)
+            .execution_options(synchronize_session="fetch")
+        )
 
     async def set_status(self, store_id: str, order_id: str, status: str) -> None:
         await self.session.execute(

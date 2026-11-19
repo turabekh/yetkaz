@@ -1,4 +1,4 @@
-from app.core.errors import Conflict, Forbidden, NotFound
+from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 
 
 class PickingOrderNotFound(NotFound):
@@ -44,3 +44,33 @@ class PickingActionConflict(Conflict):
 class PickingStockNegative(Conflict):
     code = "picking.stock_negative"
     default_message = "Picking this line would take stock below zero, which the store forbids."
+
+
+class PickingWeightRequired(ValidationFailed):
+    code = "picking.weight_required"
+    default_message = "Enter the weight for this weighed line."
+
+
+class PickingWeightNotAllowed(ValidationFailed):
+    code = "picking.weight_not_allowed"
+    default_message = "Only weighed lines take a weight."
+
+
+class PickingWeightInvalid(ValidationFailed):
+    code = "picking.weight_invalid"
+    default_message = "The weight must be above zero with at most three decimals."
+
+
+class PickingAwaitingCustomer(Conflict):
+    code = "picking.awaiting_customer"
+    default_message = "This line waits for the customer to approve the weight."
+
+
+class ApprovalNotFound(NotFound):
+    code = "approval.not_found"
+    default_message = "This approval request was not found."
+
+
+class ApprovalNotPending(Conflict):
+    code = "approval.not_pending"
+    default_message = "This approval request was already answered."

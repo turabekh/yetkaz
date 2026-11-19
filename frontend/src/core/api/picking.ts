@@ -3,6 +3,14 @@ import type { ProductUnit } from './products'
 
 export type PickLineStatus = 'pending' | 'picked'
 
+export type WeightApproval = null | 'pending' | 'approved' | 'rejected'
+
+export interface WeightRequest {
+  id: string
+  proposed_qty: string
+  proposed_line_total: number
+}
+
 export interface PickerRef {
   id: string
   name: string | null
@@ -33,6 +41,10 @@ export interface PickLine {
   shelf_location: string | null
   zone: string | null
   barcodes: string[]
+  unit_price?: number
+  line_total?: number
+  weight_approval?: WeightApproval
+  request?: WeightRequest | null
 }
 
 export interface PickList {
@@ -46,6 +58,11 @@ export interface PickList {
   picker: PickerRef | null
   progress: { done: number; total: number }
   lines: PickLine[]
+  subtotal?: number
+  delivery_fee?: number
+  total?: number
+  original_subtotal?: number
+  overweight_pct?: number
 }
 
 const jsonHeaders = { 'Content-Type': 'application/json' }
@@ -59,8 +76,8 @@ export function pickingApi(client: ApiClient = api) {
     queue: () => client.request<{ items: PickQueueItem[] }>(`${base}/queue`),
     get: (id: string) => client.request<PickList>(order(id)),
     claim: (id: string) => post<PickList>(`${order(id)}/claim`),
-    pick: (id: string, itemId: string, clientActionId: string, signal?: AbortSignal) =>
-      post<PickLine>(`${order(id)}/items/${encodeURIComponent(itemId)}/pick`, { client_action_id: clientActionId }, signal),
+    pick: (id: string, itemId: string, clientActionId: string, signal?: AbortSignal, qty: string | null = null) =>
+      post<PickLine>(`${order(id)}/items/${encodeURIComponent(itemId)}/pick`, qty === null ? { client_action_id: clientActionId } : { client_action_id: clientActionId, qty }, signal),
     unpick: (id: string, itemId: string, clientActionId: string, signal?: AbortSignal) =>
       post<PickLine>(`${order(id)}/items/${encodeURIComponent(itemId)}/unpick`, { client_action_id: clientActionId }, signal),
     scan: (id: string, code: string, clientActionId: string, signal?: AbortSignal) =>

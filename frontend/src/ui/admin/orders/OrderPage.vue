@@ -24,6 +24,11 @@ const reason = ref('')
 const target = ref<AdminOrderStatus | ''>('')
 
 const order = computed(() => store.order)
+const approvalNote = ref('')
+const approvals = computed(() => (order.value?.items ?? []).filter((item) => item.weight_approval === 'pending' && item.request))
+async function answerFor(requestId: string, decision: 'approve' | 'reject') {
+  if (await store.answer(requestId, decision, approvalNote.value)) approvalNote.value = ''
+}
 const look = computed(() => (order.value ? orderStatusLook(order.value.status) : null))
 const targets = computed(() => (order.value ? overrideTargets(adminOrderStatuses, order.value.status) : []))
 const canConfirm = computed(() => {
@@ -200,6 +205,22 @@ watch(
         </AppCard>
       </div>
 
+      <AppCard v-if="approvals.length > 0" :title="t('adminOrders.approvals.title')" data-test="order-approvals">
+        <div v-for="item in approvals" :key="item.request?.id" class="order-page__approval" data-test="order-approval">
+          <strong>{{ itemName(item) }}</strong>
+          <span data-test="approval-line">{{ t('adminOrders.approvals.line', { requested: qty(item.requested_qty, item), proposed: qty(item.request?.proposed_qty ?? null, item) }) }}</span>
+          <MoneyText :amount="item.request?.proposed_line_total ?? item.line_total" size="md" />
+          <div class="order-page__buttons">
+            <AppButton variant="secondary" :disabled="store.pending" :label="t('adminOrders.approvals.reject')" data-test="approval-reject" @click="item.request && answerFor(item.request.id, 'reject')" />
+            <AppButton :disabled="store.pending" :label="t('adminOrders.approvals.approve')" data-test="approval-approve" @click="item.request && answerFor(item.request.id, 'approve')" />
+          </div>
+        </div>
+        <label class="order-page__field">
+          <span>{{ t('adminOrders.approvals.note') }}</span>
+          <textarea v-model="approvalNote" rows="2" :maxlength="reasonMax" data-test="approval-note" />
+        </label>
+      </AppCard>
+
       <AppCard :title="t('adminOrders.itemsCard')">
         <div class="order-page__table-wrap">
           <table class="order-page__table">
@@ -256,6 +277,7 @@ watch(
 .order-page__buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .order-page__panel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); }
 .order-page__field { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); }
+.order-page__approval { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
 .order-page__field select, .order-page__field textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
 .order-page__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-3); }
 .order-page__strong { font-weight: 700; margin: 0; }

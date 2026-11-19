@@ -24,10 +24,14 @@ const checkout = useCheckoutStore()
 const id = computed(() => String(route.params.id ?? ''))
 const order = computed(() => (orders.current?.id === id.value ? orders.current : null))
 const look = computed(() => (order.value ? orderStatusLook(order.value.status) : null))
+const approvals = computed(() => (order.value?.status === 'awaiting_customer' ? order.value.items : []).filter((item) => item.weight_approval === 'pending' && item.request))
+function unitOf(item: OrderItem): string {
+  return t(unitKey(item.unit))
+}
 const transferCard = computed(() => checkout.options?.transfer_card ?? null)
 
 function itemLine(item: OrderItem): string {
-  return t('orders.qtyPrice', { qty: formatQty(item.requested_qty, t(unitKey(item.unit))), price: formatMoney(item.unit_price, t('money.unit')) })
+  return t('orders.qtyPrice', { qty: formatQty(item.picked_qty ?? item.requested_qty, t(unitKey(item.unit))), price: formatMoney(item.unit_price, t('money.unit')) })
 }
 
 let poller: VisiblePoller | null = null
@@ -70,6 +74,18 @@ watch(order, (value) => {
       <h1 class="order__title" data-test="order-number">{{ t('orders.number', { number: order.number }) }}</h1>
       <StatusPill v-if="look" :tone="look.tone" :icon="look.icon" :label="t(look.key)" data-test="order-status" />
       <OrderTracking :order="order" />
+      <section v-for="item in approvals" :key="item.request?.id" class="order__approval" role="region" :aria-label="t('orders.approval.title')" data-test="order-approval">
+        <h2 class="order__approval-title"><q-icon name="o_scale" size="22px" />{{ t('orders.approval.title') }}</h2>
+        <span class="order__name">{{ localName(item, locale) }}</span>
+        <span data-test="approval-requested">{{ t('orders.approval.requested', { qty: formatQty(item.requested_qty, unitOf(item)) }) }}</span>
+        <span class="order__approval-proposed" data-test="approval-proposed">{{ t('orders.approval.proposed', { qty: formatQty(item.request?.proposed_qty ?? item.requested_qty, unitOf(item)) }) }}</span>
+        <div class="order__line" data-test="approval-price"><span>{{ t('orders.approval.newPrice') }}</span><MoneyText :amount="item.request?.proposed_line_total ?? item.line_total" size="md" /></div>
+        <div class="order__approval-actions">
+          <AppButton variant="secondary" size="lg" :disabled="orders.answeringId !== null" :label="t('orders.approval.reject')" data-test="approval-reject" @click="item.request && orders.answer(item.request.id, 'reject')" />
+          <AppButton size="lg" block :disabled="orders.answeringId !== null" :label="orders.answeringId === item.request?.id ? t('orders.approval.sending') : t('orders.approval.approve')" data-test="approval-approve" @click="item.request && orders.answer(item.request.id, 'approve')" />
+        </div>
+      </section>
+      <p v-if="orders.answerError" class="order__status order__status--error" role="alert" data-test="approval-error">{{ translateErrorCode(t, orders.answerError) }}</p>
       <ul class="order__items" data-test="order-items">
         <li v-for="item in order.items" :key="item.product_id" class="order__item" data-test="order-item">
           <span class="order__name">{{ localName(item, locale) }}</span>
@@ -78,6 +94,7 @@ watch(order, (value) => {
         </li>
       </ul>
       <section class="order__totals">
+        <div v-if="order.original_subtotal !== undefined && order.original_subtotal !== order.subtotal" class="order__line order__line--muted" data-test="order-original"><span>{{ t('orders.originalSubtotal') }}</span><MoneyText :amount="order.original_subtotal" size="md" /></div>
         <div class="order__line" data-test="order-subtotal"><span>{{ t('orders.subtotal') }}</span><MoneyText :amount="order.subtotal" size="md" /></div>
         <div class="order__line" data-test="order-fee"><span>{{ t('orders.fee') }}</span><MoneyText :amount="order.delivery_fee" size="md" /></div>
         <div class="order__line order__line--total" data-test="order-total"><span>{{ t('orders.total') }}</span><MoneyText :amount="order.total" size="lg" /></div>
@@ -111,5 +128,10 @@ watch(order, (value) => {
 .order__line--total { font-weight: 700; }
 .order__block { display: flex; flex-direction: column; gap: var(--space-1); }
 .order__label { font-size: var(--text-sm); color: var(--ink-2); }
+.order__approval { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); background: var(--attention-tint); border: 1px solid var(--attention); border-radius: var(--radius-lg); }
+.order__approval-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); font-weight: 700; }
+.order__approval-proposed { font-weight: 700; }
+.order__approval-actions { display: flex; gap: var(--space-3); }
+.order__line--muted { color: var(--ink-2); }
 .order__transfer { font-weight: 600; }
 </style>

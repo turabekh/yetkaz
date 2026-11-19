@@ -28,6 +28,7 @@ from app.core.timezone import STORE_TIME_ZONE
 
 AUDITED = frozenset({Actor.OPERATOR, Actor.ADMIN})
 CUSTOMER_ONLY = frozenset({Actor.CUSTOMER})
+AWAITING = OrderStatus.AWAITING_CUSTOMER.value
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,8 @@ class OrderAdminRepo(Protocol):
     async def set_status(self, store_id: str, order_id: str, status: str) -> None: ...
 
     async def add_event(self, event: OrderEvent) -> None: ...
+
+    async def expire_requests(self, store_id: str, order_id: str, at: datetime) -> None: ...
 
     async def get(self, store_id: str, order_id: str) -> Order | None: ...
 
@@ -200,6 +203,8 @@ class OrderStatusService:
         )
         await self.orders.add_event(record)
         order.status = target.value
+        if source == AWAITING and target is not OrderStatus.AWAITING_CUSTOMER:
+            await self.orders.expire_requests(order.store_id, order.id, record.created_at)
         if target is OrderStatus.CANCELLED:
             await self.inventory.release(order.store_id, ORDER_REF, order.id)
         await self.jobs.enqueue(

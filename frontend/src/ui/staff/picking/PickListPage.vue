@@ -11,12 +11,14 @@ import { hasAnyRole } from '../../../core/auth/access'
 import type { PickLine } from '../../../core/api/picking'
 import AppButton from '../../base/AppButton.vue'
 import BarcodeScanner from '../../base/BarcodeScanner.vue'
+import WeighPad from './WeighPad.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const store = usePickListStore()
 const session = useSessionStore()
 const cameraOpen = ref(false)
+const weighingLine = computed(() => (store.weighingId ? store.lines.find((line) => line.id === store.weighingId) ?? null : null))
 const online = ref(globalThis.navigator?.onLine !== false)
 const orderId = computed(() => String(route.params.id ?? ''))
 const groups = computed(() => groupByZone(store.lines))
@@ -29,7 +31,9 @@ function nameOf(line: PickLine) {
   return locale.value === 'ru' ? line.name_ru : line.name_uz
 }
 function qtyOf(line: PickLine) {
-  const text = formatQty(line.requested_qty, t(`cart.units.${line.unit}`))
+  const unit = t(`cart.units.${line.unit}`)
+  const text = formatQty(line.requested_qty, unit)
+  if (line.is_weighed && line.status === 'picked' && line.picked_qty) return t('picking.weigh.weighedLine', { requested: text, picked: formatQty(line.picked_qty, unit) })
   return line.is_weighed ? t('picking.weighed', { qty: text }) : text
 }
 const myId = computed(() => session.me?.id ?? null)
@@ -38,7 +42,18 @@ const lockedOut = computed(() => {
   if (!picker || picker.id === myId.value) return false
   return !hasAnyRole(session.roles ?? null, ['operator', 'owner', 'admin'])
 })
-const checksDisabled = computed(() => store.list?.status !== 'picking' || lockedOut.value)
+const checksDisabled = computed(() => !store.canPick || lockedOut.value)
+function tap(line: PickLine) {
+  if (line.is_weighed && line.status !== 'picked') {
+    if (line.weight_approval !== 'pending') store.weighingId = line.id
+    return
+  }
+  store.toggle(line.id)
+}
+function submitWeight(qty: string) {
+  if (store.weighingId) store.weigh(store.weighingId, qty)
+  store.weighingId = null
+}
 const percent = computed(() => (store.progress.total ? Math.round((store.progress.done * 100) / store.progress.total) : 0))
 function load() {
   if (!myId.value || !orderId.value) return
@@ -113,6 +128,8 @@ onBeforeUnmount(() => {
           <div class="pick__text">
             <span class="pick__name">{{ nameOf(line) }}</span>
             <span class="pick__qty" data-test="pick-qty">{{ qtyOf(line) }}</span>
+            <span v-if="line.weight_approval === 'pending'" class="pick__await" data-test="pick-awaiting"><q-icon name="hourglass_empty" size="16px" />{{ t('picking.weigh.awaiting') }}</span>
+            <span v-else-if="line.weight_approval === 'rejected' && line.status !== 'picked'" class="pick__await" data-test="pick-rejected"><q-icon name="block" size="16px" />{{ t('picking.weigh.rejected') }}</span>
           </div>
           <button v-if="line.status !== 'picked'" type="button" class="pick__notfound" disabled :title="t('picking.notFoundSoon')" data-test="pick-not-found">{{ t('picking.notFound') }}</button>
           <button
@@ -120,10 +137,10 @@ onBeforeUnmount(() => {
             class="pick__check"
             :class="{ 'pick__check--on': line.status === 'picked' }"
             :aria-pressed="line.status === 'picked'"
-            :aria-label="line.status === 'picked' ? t('picking.unpick', { name: nameOf(line) }) : t('picking.pick', { name: nameOf(line) })"
-            :disabled="checksDisabled"
+            :aria-label="line.status === 'picked' ? t('picking.unpick', { name: nameOf(line) }) : line.is_weighed ? t('picking.weigh.open', { name: nameOf(line) }) : t('picking.pick', { name: nameOf(line) })"
+            :disabled="checksDisabled || line.weight_approval === 'pending'"
             data-test="pick-check"
-            @click="store.toggle(line.id)"
+            @click="tap(line)"
           >
             <q-icon :name="line.status === 'picked' ? 'check' : line.is_weighed ? 'scale' : 'check'" size="26px" />
           </button>
@@ -134,6 +151,8 @@ onBeforeUnmount(() => {
 
     <BarcodeScanner v-if="cameraOpen" data-test="pick-camera" @scanned="store.scan($event)" />
     <BarcodeScanner v-if="!cameraOpen" class="pick__wedge" :reader-factory="() => null" @scanned="store.scan($event)" />
+
+    <WeighPad v-if="weighingLine" :line="weighingLine" :name="nameOf(weighingLine)" :overweight-pct="store.list?.overweight_pct ?? null" @submit="submitWeight" @cancel="store.weighingId = null" />
 
     <footer class="pick__footer">
       <button type="button" class="pick__scan" :aria-label="t('picking.scan')" :aria-pressed="cameraOpen" data-test="pick-scan" @click="cameraOpen = !cameraOpen"><q-icon name="qr_code_scanner" size="24px" /></button>
@@ -174,6 +193,7 @@ onBeforeUnmount(() => {
 .pick__text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
 .pick__name { font-size: var(--text-lg); font-weight: 700; }
 .pick__qty { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.pick__await { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 700; color: var(--attention); }
 .pick__notfound { min-height: var(--touch); padding: 0 var(--space-2); border: 0; background: transparent; color: var(--attention); font: inherit; font-size: var(--text-sm); font-weight: 700; }
 .pick__notfound:disabled { opacity: 0.5; }
 .pick__check { width: 52px; height: 52px; flex: 0 0 auto; border-radius: var(--radius-pill); border: 2px solid var(--primary); background: var(--surface); color: var(--primary); display: flex; align-items: center; justify-content: center; padding: 0; }

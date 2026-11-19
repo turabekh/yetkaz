@@ -26,6 +26,10 @@ LINE_KEYS = {
     "shelf_location",
     "zone",
     "barcodes",
+    "unit_price",
+    "line_total",
+    "weight_approval",
+    "request",
 }
 QUEUE_KEYS = {
     "id",
@@ -43,13 +47,17 @@ def action():
     return {"client_action_id": str(uuid.uuid4())}
 
 
+def weighed(qty="2.000"):
+    return {**action(), "qty": qty}
+
+
 def routes(order_id, item_id):
     return [
         ("get", f"{BASE}/queue", None),
         ("get", f"{BASE}/orders/{order_id}", None),
         ("post", f"{BASE}/orders/{order_id}/claim", None),
         ("post", f"{BASE}/orders/{order_id}/release", None),
-        ("post", f"{BASE}/orders/{order_id}/items/{item_id}/pick", action()),
+        ("post", f"{BASE}/orders/{order_id}/items/{item_id}/pick", weighed()),
         ("post", f"{BASE}/orders/{order_id}/items/{item_id}/unpick", action()),
         ("post", f"{BASE}/orders/{order_id}/scan", {**action(), "code": "1"}),
     ]
@@ -115,7 +123,7 @@ async def test_bad_uuid_extra_field_and_long_code_are_422(client, shop, store_id
     )
     assert bad_action.status_code == 422
     extra = await client.post(
-        f"{BASE}/orders/{oid}/items/{item_id}/pick", json={**action(), "qty": "9"}
+        f"{BASE}/orders/{oid}/items/{item_id}/pick", json={**action(), "extra": "9"}
     )
     assert extra.status_code == 422
     long_code = await client.post(f"{BASE}/orders/{oid}/scan", json={**action(), "code": "1" * 65})
@@ -138,7 +146,7 @@ async def test_queue_and_line_json_shapes(client, shop, store_id, db_session):
     assert set(line) == LINE_KEYS
     assert (line["status"], line["picked_qty"], line["requested_qty"]) == ("pending", None, "2.000")
     picked = await client.post(
-        f"{BASE}/orders/{order['id']}/items/{line['id']}/pick", json=action()
+        f"{BASE}/orders/{order['id']}/items/{line['id']}/pick", json=weighed()
     )
     assert picked.status_code == 200, picked.text
     assert set(picked.json()) == LINE_KEYS
@@ -150,7 +158,7 @@ async def test_not_claimer_and_action_conflict_codes(client, shop, store_id, db_
     await as_staff(client, db_session, store_id, "pick1", ["picker"])
     await client.post(f"{BASE}/orders/{order['id']}/claim")
     item_id = await first_item(client, order["id"])
-    shared = action()
+    shared = weighed("1.000")
     ok = await client.post(f"{BASE}/orders/{order['id']}/items/{item_id}/pick", json=shared)
     assert ok.status_code == 200
     other_line = f"{BASE}/orders/{order['id']}/items/{uuid.uuid4()}/pick"
@@ -173,7 +181,7 @@ async def test_operator_picks_without_claim_but_picker_on_unclaimed_order_is_403
     item_id = await first_item(client, order["id"])
     await as_staff(client, db_session, store_id, "oper1", ["operator"])
     assert (await client.post(f"{BASE}/orders/{order['id']}/release")).status_code == 204
-    picked = await client.post(f"{BASE}/orders/{order['id']}/items/{item_id}/pick", json=action())
+    picked = await client.post(f"{BASE}/orders/{order['id']}/items/{item_id}/pick", json=weighed())
     assert picked.status_code == 200, picked.text
     await as_staff(client, db_session, store_id, "pick2", ["picker"])
     refused = await client.post(
@@ -203,7 +211,7 @@ async def test_replay_after_cancel_returns_the_line_and_pick_list_is_then_404(
     await as_staff(client, db_session, store_id, "pick1", ["picker"])
     await client.post(f"{BASE}/orders/{order['id']}/claim")
     item_id = await first_item(client, order["id"])
-    sent = action()
+    sent = weighed()
     url = f"{BASE}/orders/{order['id']}/items/{item_id}/pick"
     assert (await client.post(url, json=sent)).status_code == 200
     client.cookies.clear()

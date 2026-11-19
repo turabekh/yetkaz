@@ -61,6 +61,22 @@ class OrderPayment(StrEnum):
     TRANSFER = "transfer"
 
 
+@dataclass(frozen=True)
+class ApprovalRequest:
+    id: str
+    store_id: str
+    order_id: str
+    order_item_id: str
+    kind: str
+    proposed_qty: Decimal
+    proposed_line_total: int
+    status: str
+    created_by: str | None
+    created_at: datetime
+    answered_at: datetime | None = None
+    answered_by: str | None = None
+
+
 @dataclass
 class OrderItem:
     id: str
@@ -78,6 +94,8 @@ class OrderItem:
     sort: int
     status: str = "pending"
     picked_qty: Decimal | None = None
+    weight_approval: str | None = None
+    request: ApprovalRequest | None = None
 
 
 @dataclass
@@ -101,6 +119,7 @@ class Order:
     client_id: str
     placed_at: datetime
     items: list[OrderItem] = field(default_factory=list)
+    original_subtotal: int | None = None
 
 
 @dataclass(frozen=True)
@@ -177,7 +196,7 @@ class OrderRepo(Protocol):
 
     async def status_for_customer(
         self, store_id: str, customer_id: str, order_id: str
-    ) -> tuple[str, int] | None: ...
+    ) -> tuple[str, int, str] | None: ...
 
 
 def address_snapshot(address: Address) -> dict[str, Any]:
@@ -322,6 +341,7 @@ class OrderPlacementService:
             delivery_zone_id=quote.zone.id,
             delivery_zone_name=quote.zone.name,
             subtotal=view.subtotal,
+            original_subtotal=view.subtotal,
             delivery_fee=quote.fee,
             total=total,
             note=clean_note(request.note),
@@ -393,16 +413,16 @@ class OrderPlacementService:
         found = await self.orders.status_for_customer(order.store_id, order.customer_id, order.id)
         if found is None:
             raise OrderNotFound()
-        status, count = found
+        status, count, version = found
         events = (await self.orders.events(order.store_id, order.id))[:count]
-        return OrderTracking(replace(order, status=status), tracking_steps(events), str(count))
+        return OrderTracking(replace(order, status=status), tracking_steps(events), version)
 
     async def status(self, owner: CartOwner, order_id: str) -> OrderStatusSnapshot:
         user = await self.addresses.customer(owner.user_id or "")
         found = await self.orders.status_for_customer(user.store_id, user.id, order_id)
         if found is None:
             raise OrderNotFound()
-        return OrderStatusSnapshot(found[0], str(found[1]))
+        return OrderStatusSnapshot(found[0], found[2])
 
     async def list(self, owner: CartOwner, limit: int, before: str | None) -> list[Order]:
         user = await self.addresses.customer(owner.user_id or "")

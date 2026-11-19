@@ -227,6 +227,17 @@ ENTRIES = (
         default="",
     ),
     SettingDef(
+        "picking.overweight_pct",
+        T.INT,
+        "orders",
+        "Allowed overweight (%)",
+        "A weighed line may be picked up to this percentage above the requested weight"
+        " without asking the customer. Heavier weights need the customer's approval.",
+        default=10,
+        min=0,
+        max=100,
+    ),
+    SettingDef(
         "order.min_total",
         T.INT,
         "orders",

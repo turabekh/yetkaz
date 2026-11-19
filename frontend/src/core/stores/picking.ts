@@ -4,6 +4,7 @@ import { ApiError } from '../api/errors'
 import { errorCodeOf } from '../i18n/errors'
 import { browserStorage, type KeyValueStorage } from '../storage'
 import { progressOf, sortQueue } from '../domain/picking'
+import { isOverweight, weighedLineTotal } from '../domain/weighing'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -12,6 +13,7 @@ export interface PickAction {
   kind: 'pick' | 'unpick' | 'scan'
   itemId: string
   code: string | null
+  qty?: string | null
 }
 
 export const pickRequestTimeoutMs = 15000
@@ -153,14 +155,16 @@ export const usePickListStore = defineStore('pickList', {
     syncing: false,
     retryInMs: 0,
     userId: null as string | null,
-    epoch: 0
+    epoch: 0,
+    weighingId: null as string | null
   }),
   getters: {
     lines: (state): PickLine[] => state.list?.lines ?? [],
     progress(): { done: number; total: number; left: number } {
       return progressOf(this.lines)
     },
-    pendingCount: (state) => state.pending.length
+    pendingCount: (state) => state.pending.length,
+    canPick: (state) => state.list?.status === 'picking' || state.list?.status === 'awaiting_customer'
   },
   actions: {
     storage(): KeyValueStorage {
@@ -239,13 +243,16 @@ export const usePickListStore = defineStore('pickList', {
       if (action.kind === 'unpick') {
         line.status = 'pending'
         line.picked_qty = null
+      } else if (line.is_weighed && action.qty && this.list?.overweight_pct !== undefined && isOverweight(action.qty, line.requested_qty, this.list.overweight_pct)) {
+        line.weight_approval = 'pending'
+        line.request = { id: action.id, proposed_qty: action.qty, proposed_line_total: weighedLineTotal(action.qty, line.unit_price ?? 0) ?? 0 }
       } else {
         line.status = 'picked'
-        line.picked_qty = line.requested_qty
+        line.picked_qty = action.qty ?? line.requested_qty
       }
     },
-    enqueue(kind: PickAction['kind'], line: PickLine, code: string | null, client: PickingApi) {
-      const action: PickAction = { id: newActionId(), kind, itemId: line.id, code }
+    enqueue(kind: PickAction['kind'], line: PickLine, code: string | null, client: PickingApi, qty: string | null = null) {
+      const action: PickAction = qty === null ? { id: newActionId(), kind, itemId: line.id, code } : { id: newActionId(), kind, itemId: line.id, code, qty }
       this.pending.push(action)
       this.applyOptimistic(action)
       this.persist()
@@ -253,25 +260,40 @@ export const usePickListStore = defineStore('pickList', {
     },
     toggle(itemId: string, client: PickingApi = pickingApi()) {
       const line = this.lineById(itemId)
-      if (!line || this.list?.status !== 'picking') return
+      if (!line || !this.canPick) return
+      if (line.is_weighed && line.status !== 'picked') return
       this.errorCode = null
       this.enqueue(line.status === 'picked' ? 'unpick' : 'pick', line, null, client)
     },
+    weigh(itemId: string, qty: string, client: PickingApi = pickingApi()) {
+      const line = this.lineById(itemId)
+      if (!line || !line.is_weighed || line.status === 'picked' || line.weight_approval === 'pending' || !this.canPick) return
+      this.errorCode = null
+      this.enqueue('pick', line, null, client, qty)
+    },
     scan(code: string, client: PickingApi = pickingApi()) {
       const trimmed = code.trim()
-      if (!trimmed || this.list?.status !== 'picking') return
+      if (!trimmed || !this.canPick) return
       const line = this.lines.find((item) => item.status === 'pending' && item.barcodes.includes(trimmed))
       if (!line) {
         this.errorCode = this.lines.some((item) => item.barcodes.includes(trimmed)) ? 'picking.already_picked' : 'picking.barcode_not_in_order'
         return
       }
+      if (line.weight_approval === 'pending') {
+        this.errorCode = 'picking.awaiting_customer'
+        return
+      }
       this.errorCode = null
+      if (line.is_weighed) {
+        this.weighingId = line.id
+        return
+      }
       this.enqueue('scan', line, trimmed, client)
     },
     send(action: PickAction, orderId: string, client: PickingApi, signal: AbortSignal): Promise<PickLine> {
       if (action.kind === 'scan') return client.scan(orderId, action.code ?? '', action.id, signal)
       if (action.kind === 'unpick') return client.unpick(orderId, action.itemId, action.id, signal)
-      return client.pick(orderId, action.itemId, action.id, signal)
+      return client.pick(orderId, action.itemId, action.id, signal, action.qty ?? null)
     },
     drop(action: PickAction) {
       this.pending = this.pending.filter((item) => item.id !== action.id)
@@ -346,6 +368,7 @@ export const usePickListStore = defineStore('pickList', {
       this.syncing = false
       this.retryInMs = 0
       this.userId = null
+      this.weighingId = null
     }
   }
 })
