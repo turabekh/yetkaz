@@ -66,6 +66,7 @@ export function landingAfterLogin(next: unknown, userRoles: readonly string[]): 
 }
 
 export const sellRoles: readonly Role[] = ['cashier', 'admin', 'owner']
+export const pickRoles: readonly Role[] = ['picker', 'operator', 'owner', 'admin']
 export const voidRoles: readonly Role[] = ['admin', 'owner']
 
 export function hasAnyRole(userRoles: readonly string[] | null, required: readonly Role[] | undefined): boolean {

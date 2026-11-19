@@ -1,5 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
-import { sellRoles } from '../core/auth/access'
+import { pickRoles, sellRoles } from '../core/auth/access'
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -32,7 +32,9 @@ export const routes: RouteRecordRaw[] = [
       { path: '', name: 'staff-home', component: () => import('../ui/staff/StaffHomePage.vue') },
       { path: 'quick-sell', name: 'staff-quick-sell', meta: { roles: sellRoles }, component: () => import('../ui/staff/sales/QuickSellPage.vue') },
       { path: 'profile', name: 'staff-profile', component: () => import('../ui/staff/StaffProfilePage.vue') },
-      { path: 'sales', name: 'staff-sales', meta: { roles: sellRoles }, component: () => import('../ui/staff/sales/SalesPage.vue') }
+      { path: 'sales', name: 'staff-sales', meta: { roles: sellRoles }, component: () => import('../ui/staff/sales/SalesPage.vue') },
+      { path: 'picking', name: 'staff-picking', meta: { roles: pickRoles }, component: () => import('../ui/staff/picking/PickQueuePage.vue') },
+      { path: 'picking/:id', name: 'staff-pick-list', meta: { roles: pickRoles }, component: () => import('../ui/staff/picking/PickListPage.vue') }
     ]
   },
   {

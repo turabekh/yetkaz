@@ -9,6 +9,7 @@ import { useTelegramLinkStore } from './telegramLink'
 import { useAddressesStore } from './addresses'
 import { useCheckoutStore } from './checkout'
 import { useOrdersStore } from './orders'
+import { usePickListStore, usePickQueueStore } from './picking'
 
 export type SessionStatus = 'unknown' | 'signed_in' | 'signed_out'
 
@@ -32,6 +33,8 @@ function resetSessionScopedStores() {
   useAddressesStore().resetForSession()
   useCheckoutStore().resetForSession()
   useOrdersStore().resetForSession()
+  usePickQueueStore().$reset()
+  usePickListStore().resetForSession()
 }
 
 const sessionScopedMessages = {

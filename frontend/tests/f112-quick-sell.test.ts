@@ -321,7 +321,9 @@ describe('staff routes', () => {
     expect(cashier.find('[data-test="tile-sales"]').exists()).toBe(true)
     const picker = await mountPage(StaffHomePage, ['picker'])
     expect(picker.find('[data-test="tile-quick-sell"]').exists()).toBe(false)
-    expect(picker.find('[data-test="staff-home-empty"]').exists()).toBe(true)
+    expect(picker.find('[data-test="tile-picking"]').exists()).toBe(true)
+    const courier = await mountPage(StaffHomePage, ['courier'])
+    expect(courier.find('[data-test="staff-home-empty"]').exists()).toBe(true)
   })
 })
 

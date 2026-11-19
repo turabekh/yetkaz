@@ -36,6 +36,10 @@ You build the backend part of one feature for Yetkaz. You are given the feature 
 - An endpoint whose behaviour depends on identity returns 401 `session_expired` when a session cookie is present but invalid; never fall back to anonymous. Test it.
 - A self-rescheduling job books its next run in its own transaction before doing the work, and its dedupe key must not collide with the run in progress.
 - Tick in HANDOFF only acceptance lines your slice fully proves; leave frontend lines unticked.
+- Committed tests clean up every row they create, jobs included, and never assume they are alone in the DB: scope by the fixture store (no unscoped `SELECT ... LIMIT 1`) and make the job under test the oldest, since claims are oldest-first across stores.
+- Any customer-facing output (API, bot, notification) derives from the same customer-safe projection as the timeline; test that staff-only fields (override reasons, internal notes) never reach it.
+- Services enforce ownership for customer actors themselves; do not rely on a router role gate.
+- Report a fix only after re-running the specific test that proves it. While iterating run the feature's test files, lint and typecheck; run `make verify` once at the end with a 600000 ms timeout (it takes ~5 minutes).
 - Run through the container only: `docker compose exec -T py uv run pytest -q path`, `uv run ruff check .`, `uv run ruff format .`, `uv run lint-imports`.
 - No comments, no docstrings. One `AI-CONTEXT:` line only where a future change would otherwise break something non-obvious.
 

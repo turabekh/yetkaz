@@ -837,6 +837,12 @@ class OrderRow(IdMixin, StoreScopedMixin, Base):
     note: Mapped[str | None] = mapped_column(String(500), nullable=True)
     client_id: Mapped[str] = mapped_column(UUID(as_uuid=False), nullable=False)
     placed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    picker_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    picking_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class OrderItemRow(IdMixin, StoreScopedMixin, Base):
@@ -922,3 +928,28 @@ class NotificationRow(IdMixin, Base):
     error: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PickActionRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "pick_actions"
+    __table_args__ = (
+        UniqueConstraint("store_id", "client_action_id"),
+        CheckConstraint("kind IN ('pick', 'unpick')", name="kind"),
+    )
+
+    order_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    order_item_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("order_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    picker_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    client_action_id: Mapped[str] = mapped_column(UUID(as_uuid=False), nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

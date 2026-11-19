@@ -38,6 +38,7 @@ from app.api.impersonation import router as impersonation_router
 from app.api.orders.router import checkout_router
 from app.api.orders.router import router as orders_router
 from app.api.staff.barcodes import router as staff_barcodes_router
+from app.api.staff.picking import router as staff_picking_router
 from app.api.staff.products import router as staff_products_router
 from app.api.staff.sales import router as staff_sales_router
 from app.api.upload_limit import UploadLimitMiddleware
@@ -85,6 +86,7 @@ from app.infra.order_placement import (
     order_status_service_factory,
 )
 from app.infra.orders import cart_service_factory
+from app.infra.picking import picking_service_factory
 from app.infra.reports import report_service_factory
 from app.infra.sales import sale_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
@@ -166,6 +168,7 @@ def create_app(
     application.state.sale_service = sale_service_factory(clock)
     application.state.order_placement_service = order_placement_service_factory(clock)
     application.state.order_status_service = order_status_service_factory(clock)
+    application.state.picking_service = picking_service_factory(clock)
     application.state.report_service = report_service_factory(clock)
     application.state.messenger = build_messenger()
     application.state.alert_service = alert_service_factory(clock, application.state.messenger)
@@ -238,6 +241,7 @@ def create_app(
     application.include_router(flags_router)
     application.include_router(dev_router)
     application.include_router(admin_orders_router)
+    application.include_router(staff_picking_router)
     return application
 
 

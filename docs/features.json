@@ -868,7 +868,9 @@
         "Tap or scan marks a line picked; actions made offline are queued and replayed in order",
         "Matches the picker artboard in DESIGN"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-19T00:05:30Z",
+      "finished_at": "2026-11-19T00:58:46Z"
     },
     {
       "id": "F-213",

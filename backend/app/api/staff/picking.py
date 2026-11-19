@@ -1,0 +1,189 @@
+from datetime import datetime
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.deps import Picking, require_roles
+from app.core.accounts.entities import AccessClaims, Role
+from app.core.fulfilment.picking import PickLine, PickList, QueueEntry
+from app.core.orders.machine import actors_for
+from app.core.orders.status import OrderActor, PersonRef
+
+router = APIRouter(prefix="/api/staff/picking", tags=["staff"])
+
+PICKING_ROLES = frozenset({Role.PICKER, Role.OPERATOR, Role.OWNER, Role.ADMIN})
+PickerClaims = Annotated[AccessClaims, require_roles(PICKING_ROLES)]
+CODE_MAX = 64
+
+
+class ActionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    client_action_id: UUID
+
+
+class ScanIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    client_action_id: UUID
+    code: Annotated[str, Field(min_length=1, max_length=CODE_MAX)]
+
+
+class PersonOut(BaseModel):
+    id: str
+    name: str | None
+
+
+class QueueItemOut(BaseModel):
+    id: str
+    number: int
+    placed_at: datetime
+    customer_first_name: str | None
+    item_count: int
+    picked_count: int
+    status: str
+    picker: PersonOut | None
+
+
+class QueueOut(BaseModel):
+    items: list[QueueItemOut]
+
+
+class PickLineOut(BaseModel):
+    id: str
+    product_id: str
+    name_uz: str
+    name_ru: str
+    unit: str
+    step: str
+    is_weighed: bool
+    requested_qty: str
+    picked_qty: str | None
+    status: str
+    shelf_location: str | None
+    zone: str | None
+    barcodes: list[str]
+
+
+class ProgressOut(BaseModel):
+    done: int
+    total: int
+
+
+class PickListOut(BaseModel):
+    id: str
+    number: int
+    status: str
+    customer_first_name: str | None
+    placed_at: datetime
+    substitution_policy: str
+    note: str | None
+    picker: PersonOut | None
+    progress: ProgressOut
+    lines: list[PickLineOut]
+
+
+def actor_of(claims: AccessClaims) -> OrderActor:
+    return OrderActor(claims.store_id, claims.user_id, actors_for(claims.roles))
+
+
+def person_out(person: PersonRef | None) -> PersonOut | None:
+    return PersonOut(id=person.id, name=person.name) if person else None
+
+
+def queue_item_out(entry: QueueEntry) -> QueueItemOut:
+    return QueueItemOut(
+        id=entry.id,
+        number=entry.number,
+        placed_at=entry.placed_at,
+        customer_first_name=entry.customer_first_name,
+        item_count=entry.item_count,
+        picked_count=entry.picked_count,
+        status=entry.status,
+        picker=person_out(entry.picker),
+    )
+
+
+def line_out(line: PickLine) -> PickLineOut:
+    item = line.item
+    return PickLineOut(
+        id=item.id,
+        product_id=item.product_id,
+        name_uz=item.name_uz,
+        name_ru=item.name_ru,
+        unit=item.unit,
+        step=str(item.step),
+        is_weighed=item.is_weighed,
+        requested_qty=str(item.requested_qty),
+        picked_qty=str(item.picked_qty) if item.picked_qty is not None else None,
+        status=item.status,
+        shelf_location=line.shelf_location,
+        zone=line.zone,
+        barcodes=list(line.barcodes),
+    )
+
+
+def pick_list_out(view: PickList) -> PickListOut:
+    order = view.order
+    return PickListOut(
+        id=order.id,
+        number=order.number,
+        status=order.status,
+        customer_first_name=view.customer_first_name,
+        placed_at=order.placed_at,
+        substitution_policy=order.substitution_policy,
+        note=order.note,
+        picker=person_out(view.picker),
+        progress=ProgressOut(done=view.done, total=view.total),
+        lines=[line_out(line) for line in view.lines],
+    )
+
+
+@router.get("/queue")
+async def queue(claims: PickerClaims, service: Picking) -> QueueOut:
+    entries = await service.queue(actor_of(claims))
+    return QueueOut(items=[queue_item_out(e) for e in entries])
+
+
+@router.get("/orders/{order_id}")
+async def pick_list(order_id: UUID, claims: PickerClaims, service: Picking) -> PickListOut:
+    return pick_list_out(await service.pick_list(str(order_id), actor_of(claims)))
+
+
+@router.post("/orders/{order_id}/claim")
+async def claim(order_id: UUID, claims: PickerClaims, service: Picking) -> PickListOut:
+    return pick_list_out(await service.claim(str(order_id), actor_of(claims)))
+
+
+@router.post("/orders/{order_id}/release", status_code=204)
+async def release(order_id: UUID, claims: PickerClaims, service: Picking) -> Response:
+    await service.release(str(order_id), actor_of(claims))
+    return Response(status_code=204)
+
+
+@router.post("/orders/{order_id}/items/{item_id}/pick")
+async def pick(
+    order_id: UUID, item_id: UUID, body: ActionIn, claims: PickerClaims, service: Picking
+) -> PickLineOut:
+    line = await service.pick(
+        str(order_id), str(item_id), str(body.client_action_id), actor_of(claims)
+    )
+    return line_out(line)
+
+
+@router.post("/orders/{order_id}/items/{item_id}/unpick")
+async def unpick(
+    order_id: UUID, item_id: UUID, body: ActionIn, claims: PickerClaims, service: Picking
+) -> PickLineOut:
+    line = await service.unpick(
+        str(order_id), str(item_id), str(body.client_action_id), actor_of(claims)
+    )
+    return line_out(line)
+
+
+@router.post("/orders/{order_id}/scan")
+async def scan(order_id: UUID, body: ScanIn, claims: PickerClaims, service: Picking) -> PickLineOut:
+    line = await service.scan(
+        str(order_id), body.code, str(body.client_action_id), actor_of(claims)
+    )
+    return line_out(line)

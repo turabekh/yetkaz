@@ -28,6 +28,7 @@ from app.core.delivery.quotes import CartDeliveryService
 from app.core.delivery.zones import DeliveryZoneService
 from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
+from app.core.fulfilment.picking import PickingService
 from app.core.inventory.adjustments import StockAdjustmentService
 from app.core.inventory.overview import StockOverviewService
 from app.core.inventory.receiving import ReceivingService
@@ -367,3 +368,10 @@ def get_order_status_service(
 
 
 OrderStatuses = Annotated[OrderStatusService, Depends(get_order_status_service)]
+
+
+def get_picking_service(request: Request, session: DbSession, context: AuditCtx) -> PickingService:
+    return request.app.state.picking_service(session, context)
+
+
+Picking = Annotated[PickingService, Depends(get_picking_service)]

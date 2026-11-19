@@ -1,0 +1,187 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { usePickListStore } from '../../../core/stores/picking'
+import { useSessionStore } from '../../../core/stores/session'
+import { formatPlacedTime, groupByZone } from '../../../core/domain/picking'
+import { formatQty } from '../../../core/domain/quantity'
+import { translateErrorCode } from '../../../core/i18n/errors'
+import { hasAnyRole } from '../../../core/auth/access'
+import type { PickLine } from '../../../core/api/picking'
+import AppButton from '../../base/AppButton.vue'
+import BarcodeScanner from '../../base/BarcodeScanner.vue'
+
+const { t, locale } = useI18n()
+const route = useRoute()
+const store = usePickListStore()
+const session = useSessionStore()
+const cameraOpen = ref(false)
+const online = ref(globalThis.navigator?.onLine !== false)
+const orderId = computed(() => String(route.params.id ?? ''))
+const groups = computed(() => groupByZone(store.lines))
+const policyKey = computed(() => {
+  const policy = store.list?.substitution_policy
+  return policy === 'call_me' || policy === 'best_match' || policy === 'no_substitute' ? `picking.policy.${policy}` : null
+})
+
+function nameOf(line: PickLine) {
+  return locale.value === 'ru' ? line.name_ru : line.name_uz
+}
+function qtyOf(line: PickLine) {
+  const text = formatQty(line.requested_qty, t(`cart.units.${line.unit}`))
+  return line.is_weighed ? t('picking.weighed', { qty: text }) : text
+}
+const myId = computed(() => session.me?.id ?? null)
+const lockedOut = computed(() => {
+  const picker = store.list?.picker
+  if (!picker || picker.id === myId.value) return false
+  return !hasAnyRole(session.roles ?? null, ['operator', 'owner', 'admin'])
+})
+const checksDisabled = computed(() => store.list?.status !== 'picking' || lockedOut.value)
+const percent = computed(() => (store.progress.total ? Math.round((store.progress.done * 100) / store.progress.total) : 0))
+function load() {
+  if (!myId.value || !orderId.value) return
+  void store.open(orderId.value, myId.value)
+}
+function onOnline() {
+  online.value = true
+  void store.flush()
+}
+function onOffline() {
+  online.value = false
+}
+
+onMounted(() => {
+  window.addEventListener('online', onOnline)
+  window.addEventListener('offline', onOffline)
+})
+watch([myId, orderId], load, { immediate: true })
+onBeforeUnmount(() => {
+  window.removeEventListener('online', onOnline)
+  window.removeEventListener('offline', onOffline)
+})
+</script>
+
+<template>
+  <q-page class="pick">
+    <header class="pick__header">
+      <div class="pick__head-row">
+        <router-link to="/staff/picking" class="pick__back" :aria-label="t('picking.back')" data-test="pick-back"><q-icon name="arrow_back" size="24px" /></router-link>
+        <div v-if="store.list" class="pick__head-text">
+          <h1 class="pick__title" data-test="pick-title">{{ t('picking.title', { number: store.list.number }) }}</h1>
+          <span class="pick__sub" data-test="pick-customer">{{ t('picking.customerAt', { name: store.list.customer_first_name ?? t('picking.customerUnknown'), time: formatPlacedTime(store.list.placed_at, locale) }) }}</span>
+        </div>
+        <span v-if="store.list" class="pick__progress" data-test="pick-progress">{{ t('picking.progress', { done: store.progress.done, total: store.progress.total }) }}</span>
+      </div>
+      <div
+        v-if="store.list"
+        class="pick__bar"
+        role="progressbar"
+        :aria-label="t('picking.progressLabel')"
+        aria-valuemin="0"
+        :aria-valuemax="store.progress.total"
+        :aria-valuenow="store.progress.done"
+        data-test="pick-bar"
+      >
+        <div class="pick__bar-fill" :style="{ width: `${percent}%` }" />
+      </div>
+    </header>
+
+    <p v-if="!online" class="pick__banner" role="status" data-test="pick-offline"><q-icon name="cloud_off" size="18px" />{{ t('picking.offline') }}</p>
+    <p v-if="store.pendingCount > 0" class="pick__banner" role="status" data-test="pick-pending"><q-icon name="sync" size="18px" />{{ t('picking.pending', { n: store.pendingCount }) }}</p>
+    <p v-if="store.errorCode && store.state === 'ready'" class="pick__error" role="alert" data-test="pick-error">{{ translateErrorCode(t, store.errorCode) }}</p>
+
+    <p v-if="store.state === 'loading'" data-test="pick-loading">{{ t('picking.loading') }}</p>
+    <div v-else-if="store.state === 'error'" data-test="pick-load-error">
+      <p>{{ store.errorCode ? translateErrorCode(t, store.errorCode) : t('picking.loadListError') }}</p>
+      <AppButton variant="secondary" :label="t('picking.retry')" @click="load" />
+    </div>
+    <p v-else-if="store.list && store.lines.length === 0" data-test="pick-empty">{{ t('picking.emptyList') }}</p>
+    <div v-else-if="store.list" class="pick__lines">
+      <section v-for="group in groups" :key="group.zone ?? '-'" class="pick__zone" data-test="pick-zone">
+        <h2 class="pick__zone-title">{{ group.zone ? t('picking.zone', { zone: group.zone }) : t('picking.noZone') }}</h2>
+        <div
+          v-for="line in group.lines"
+          :key="line.id"
+          class="pick__row"
+          :class="{ 'pick__row--done': line.status === 'picked' }"
+          data-test="pick-line"
+          :data-status="line.status"
+        >
+          <span class="pick__shelf">{{ line.shelf_location }}</span>
+          <div class="pick__text">
+            <span class="pick__name">{{ nameOf(line) }}</span>
+            <span class="pick__qty" data-test="pick-qty">{{ qtyOf(line) }}</span>
+          </div>
+          <button v-if="line.status !== 'picked'" type="button" class="pick__notfound" disabled :title="t('picking.notFoundSoon')" data-test="pick-not-found">{{ t('picking.notFound') }}</button>
+          <button
+            type="button"
+            class="pick__check"
+            :class="{ 'pick__check--on': line.status === 'picked' }"
+            :aria-pressed="line.status === 'picked'"
+            :aria-label="line.status === 'picked' ? t('picking.unpick', { name: nameOf(line) }) : t('picking.pick', { name: nameOf(line) })"
+            :disabled="checksDisabled"
+            data-test="pick-check"
+            @click="store.toggle(line.id)"
+          >
+            <q-icon :name="line.status === 'picked' ? 'check' : line.is_weighed ? 'scale' : 'check'" size="26px" />
+          </button>
+        </div>
+      </section>
+      <p v-if="policyKey" class="pick__policy" data-test="pick-policy"><q-icon name="info" size="16px" />{{ t(policyKey) }}</p>
+    </div>
+
+    <BarcodeScanner v-if="cameraOpen" data-test="pick-camera" @scanned="store.scan($event)" />
+    <BarcodeScanner v-if="!cameraOpen" class="pick__wedge" :reader-factory="() => null" @scanned="store.scan($event)" />
+
+    <footer class="pick__footer">
+      <button type="button" class="pick__scan" :aria-label="t('picking.scan')" :aria-pressed="cameraOpen" data-test="pick-scan" @click="cameraOpen = !cameraOpen"><q-icon name="qr_code_scanner" size="24px" /></button>
+      <div class="pick__done">
+        <AppButton
+          size="lg"
+          block
+          disabled
+          :label="store.progress.left > 0 ? t('picking.doneLeft', { n: store.progress.left }) : t('picking.done')"
+          aria-describedby="pick-done-hint"
+          data-test="pick-done"
+        />
+        <span id="pick-done-hint" class="pick__sr" data-test="pick-done-hint">{{ t('picking.packSoon') }}</span>
+      </div>
+    </footer>
+  </q-page>
+</template>
+
+<style scoped>
+.pick { display: flex; flex-direction: column; min-height: 100%; background: var(--ground); padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+.pick__header { background: var(--surface); border-bottom: 1px solid var(--line); padding: var(--space-2) var(--space-4) var(--space-3) var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); }
+.pick__head-row { display: flex; align-items: center; gap: var(--space-1); }
+.pick__back { width: var(--touch); height: var(--touch); display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.pick__head-text { display: flex; flex-direction: column; flex: 1 1 auto; }
+.pick__title { font-size: var(--text-xl); font-weight: 800; margin: 0; line-height: 1.3; }
+.pick__sub { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.pick__progress { font-size: var(--text-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
+.pick__bar { height: 8px; border-radius: var(--radius-pill); background: var(--line); margin-left: var(--space-2); overflow: hidden; }
+.pick__bar-fill { height: 8px; background: var(--primary); border-radius: var(--radius-pill); }
+.pick__banner { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) var(--space-3) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--attention-tint); font-size: var(--text-sm); font-weight: 600; }
+.pick__error { margin: var(--space-2) var(--space-3) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--danger-tint); color: var(--danger); font-weight: 600; }
+.pick__lines { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-3) 0; }
+.pick__zone { display: flex; flex-direction: column; gap: var(--space-2); }
+.pick__zone-title { font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); margin: var(--space-1) var(--space-1) 0; }
+.pick__row { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); }
+.pick__row--done { background: var(--primary-tint); border-color: var(--primary); }
+.pick__shelf { width: 50px; font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
+.pick__text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.pick__name { font-size: var(--text-lg); font-weight: 700; }
+.pick__qty { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.pick__notfound { min-height: var(--touch); padding: 0 var(--space-2); border: 0; background: transparent; color: var(--attention); font: inherit; font-size: var(--text-sm); font-weight: 700; }
+.pick__notfound:disabled { opacity: 0.5; }
+.pick__check { width: 52px; height: 52px; flex: 0 0 auto; border-radius: var(--radius-pill); border: 2px solid var(--primary); background: var(--surface); color: var(--primary); display: flex; align-items: center; justify-content: center; padding: 0; }
+.pick__check--on { background: var(--primary); color: var(--ink-inverse); }
+.pick__policy { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-1); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); margin: 0; }
+.pick__wedge { display: none; }
+.pick__footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.pick__scan { width: var(--touch-lg); height: var(--touch-lg); flex: 0 0 auto; border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface); display: flex; align-items: center; justify-content: center; padding: 0; }
+.pick__done { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--space-1); }
+.pick__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
