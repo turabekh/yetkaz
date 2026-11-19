@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -35,6 +35,7 @@ FIRST_NUMBER = 1001
 NOTE_MAX = 500
 ORDER_REF = "order"
 PLACE_EVENT = "place"
+CANCEL_EVENT = "cancel"
 TRANSFER_CARD_KEY = "payment.transfer_card"
 
 
@@ -116,6 +117,26 @@ class OrderEvent:
 
 
 @dataclass(frozen=True)
+class TrackingStep:
+    status: str
+    at: datetime
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class OrderTracking:
+    order: Order
+    timeline: list[TrackingStep]
+    version: str
+
+
+@dataclass(frozen=True)
+class OrderStatusSnapshot:
+    status: str
+    version: str
+
+
+@dataclass(frozen=True)
 class PlaceRequest:
     client_id: str
     address_id: str
@@ -151,6 +172,12 @@ class OrderRepo(Protocol):
     async def list_for_customer(
         self, store_id: str, customer_id: str, limit: int, before: str | None
     ) -> list[Order]: ...
+
+    async def events(self, store_id: str, order_id: str) -> list[OrderEvent]: ...
+
+    async def status_for_customer(
+        self, store_id: str, customer_id: str, order_id: str
+    ) -> tuple[str, int] | None: ...
 
 
 def address_snapshot(address: Address) -> dict[str, Any]:
@@ -189,6 +216,18 @@ def check_totals(subtotal: int, fee: int, min_total: int, expected: int | None) 
             fields={"subtotal": str(subtotal), "delivery_fee": str(fee), "total": str(total)}
         )
     return total
+
+
+def tracking_steps(events: Sequence[OrderEvent]) -> list[TrackingStep]:
+    return [
+        TrackingStep(
+            e.to_status,
+            e.created_at,
+            e.note if e.to_status == OrderStatus.CANCELLED and e.event == CANCEL_EVENT else None,
+        )
+        for e in events
+        if e.from_status != e.to_status
+    ]
 
 
 def payment_methods(transfer_card: str) -> list[str]:
@@ -348,6 +387,22 @@ class OrderPlacementService:
         if order is None:
             raise OrderNotFound()
         return order
+
+    async def track(self, owner: CartOwner, order_id: str) -> OrderTracking:
+        order = await self.get(owner, order_id)
+        found = await self.orders.status_for_customer(order.store_id, order.customer_id, order.id)
+        if found is None:
+            raise OrderNotFound()
+        status, count = found
+        events = (await self.orders.events(order.store_id, order.id))[:count]
+        return OrderTracking(replace(order, status=status), tracking_steps(events), str(count))
+
+    async def status(self, owner: CartOwner, order_id: str) -> OrderStatusSnapshot:
+        user = await self.addresses.customer(owner.user_id or "")
+        found = await self.orders.status_for_customer(user.store_id, user.id, order_id)
+        if found is None:
+            raise OrderNotFound()
+        return OrderStatusSnapshot(found[0], str(found[1]))
 
     async def list(self, owner: CartOwner, limit: int, before: str | None) -> list[Order]:
         user = await self.addresses.customer(owner.user_id or "")

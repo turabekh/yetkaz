@@ -5,7 +5,7 @@ from typing import Any
 
 from app.core.accounts.service import DEFAULT_STORE_SLUG
 from app.core.clock import Clock, SystemClock
-from app.core.jobs.registry import DAILY_ALERTS, HANDLERS, PRUNE_GUEST_CARTS, Handler
+from app.core.jobs.registry import DAILY_ALERTS, HANDLERS, ORDER_NOTIFY, PRUNE_GUEST_CARTS, Handler
 from app.core.jobs.service import Worker, secret_values
 from app.core.messaging.ports import Messenger
 from app.infra.accounts import settings_service_factory
@@ -14,7 +14,7 @@ from app.infra.db.repos.accounts import SqlStoreRepo
 from app.infra.db.repos.jobs import SqlHeartbeatRepo, SqlJobRepo
 from app.infra.environment import ProcessEnvironment
 from app.infra.messaging import build_messenger
-from app.infra.orders import cart_prune_handler, cart_prune_scheduler_factory
+from app.infra.orders import cart_prune_handler, cart_prune_scheduler_factory, order_notify_job
 from app.infra.stock_alerts import alert_handler, alert_scheduler_factory
 from app.version import app_version
 
@@ -33,6 +33,7 @@ def worker_handlers(clock: Clock, messenger: Messenger) -> dict[str, Handler]:
         **HANDLERS,
         DAILY_ALERTS: alert_handler(clock, messenger),
         PRUNE_GUEST_CARTS: cart_prune_handler(clock),
+        ORDER_NOTIFY: order_notify_job(clock, messenger),
     }
 
 

@@ -181,6 +181,46 @@ class SqlOrderRepo(OrderRepo):
         rows = await self.session.scalars(query.order_by(OrderRow.id.desc()).limit(limit))
         return await self.with_items(list(rows))
 
+    async def events(self, store_id: str, order_id: str) -> list[OrderEvent]:
+        rows = await self.session.scalars(
+            select(OrderEventRow)
+            .where(OrderEventRow.store_id == store_id, OrderEventRow.order_id == order_id)
+            .order_by(OrderEventRow.created_at, OrderEventRow.id)
+        )
+        return [
+            OrderEvent(
+                id=e.id,
+                store_id=e.store_id,
+                order_id=e.order_id,
+                from_status=e.from_status,
+                to_status=e.to_status,
+                event=e.event,
+                actor_id=e.actor_id,
+                created_at=e.created_at,
+                note=e.note,
+            )
+            for e in rows
+        ]
+
+    async def status_for_customer(
+        self, store_id: str, customer_id: str, order_id: str
+    ) -> tuple[str, int] | None:
+        count = (
+            select(func.count(OrderEventRow.id))
+            .where(OrderEventRow.order_id == OrderRow.id)
+            .scalar_subquery()
+        )
+        row = (
+            await self.session.execute(
+                select(OrderRow.status, count).where(
+                    OrderRow.store_id == store_id,
+                    OrderRow.customer_id == customer_id,
+                    OrderRow.id == order_id,
+                )
+            )
+        ).first()
+        return (row[0], int(row[1])) if row else None
+
 
 def like_pattern(text_value: str) -> str:
     escaped = text_value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

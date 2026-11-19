@@ -58,6 +58,13 @@ export interface OrderTimelineEvent {
   event: string
   actor: { id: string; name: string | null; roles: string[] } | null
   note: string | null
+  notification?: EventNotification | null
+}
+
+export interface EventNotification {
+  status: 'sent' | 'skipped' | 'failed'
+  reason: string | null
+  sent_at: string | null
 }
 
 export interface AdminOrderAddress {

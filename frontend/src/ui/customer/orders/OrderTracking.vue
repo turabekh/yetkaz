@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { Order } from '../../../core/api/orders'
+import { formatOrderDate } from '../../../core/domain/orders'
+import { trackingOf, type StepState } from '../../../core/domain/orderTracking'
+
+const props = defineProps<{ order: Order }>()
+const { t, locale } = useI18n()
+const tracking = computed(() => trackingOf(props.order))
+
+const stepIcon: Record<StepState, string> = { done: 'o_check_circle', current: 'o_radio_button_checked', upcoming: 'o_radio_button_unchecked' }
+</script>
+
+<template>
+  <section class="tracking" data-test="order-tracking">
+    <div v-if="tracking.special" :class="['tracking__special', `tracking__special--${tracking.special.tone}`]" role="status" :data-state="tracking.special.status" data-test="tracking-special">
+      <q-icon :name="tracking.special.icon" size="24px" />
+      <div class="tracking__special-text">
+        <strong>{{ t(`orders.status.${tracking.special.status}`) }}</strong>
+        <span v-if="tracking.special.reason" data-test="tracking-reason">{{ t('orders.tracking.reason', { reason: tracking.special.reason }) }}</span>
+        <span v-else>{{ t(`orders.tracking.hint.${tracking.special.status}`) }}</span>
+      </div>
+    </div>
+    <ol class="tracking__steps" :aria-label="t('orders.tracking.title')">
+      <li
+        v-for="step in tracking.steps"
+        :key="step.status"
+        :class="['tracking__step', `tracking__step--${step.state}`]"
+        :data-state="step.state"
+        :aria-current="step.state === 'current' ? 'step' : undefined"
+        data-test="tracking-step"
+      >
+        <q-icon :name="stepIcon[step.state]" size="24px" class="tracking__icon" />
+        <span class="tracking__label" data-test="tracking-label">{{ t(`orders.status.${step.status}`) }}</span>
+        <span class="tracking__state">{{ t(`orders.tracking.state.${step.state}`) }}</span>
+        <span v-if="step.at" class="tracking__time" data-test="tracking-time">{{ formatOrderDate(step.at, locale) }}</span>
+      </li>
+    </ol>
+  </section>
+</template>
+
+<style scoped>
+.tracking { display: flex; flex-direction: column; gap: var(--space-3); }
+.tracking__special { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--surface); }
+.tracking__special--danger { color: var(--danger); border-color: var(--danger); }
+.tracking__special--attention { color: var(--attention); border-color: var(--attention); }
+.tracking__special-text { display: flex; flex-direction: column; gap: var(--space-1); color: var(--ink); }
+.tracking__steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.tracking__step { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 var(--space-2); min-height: var(--touch); padding: var(--space-1) 0; color: var(--ink-2); }
+.tracking__step--done { color: var(--ink); }
+.tracking__step--done .tracking__icon { color: var(--primary); }
+.tracking__step--current { color: var(--ink); font-weight: 700; }
+.tracking__step--current .tracking__icon { color: var(--primary); }
+.tracking__state { grid-column: 2; font-size: var(--text-xs); color: var(--ink-2); font-weight: 400; }
+.tracking__time { grid-column: 3; grid-row: 1 / span 2; font-size: var(--text-sm); color: var(--ink-2); font-weight: 400; }
+</style>

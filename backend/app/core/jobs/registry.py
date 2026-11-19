@@ -23,5 +23,5 @@ HANDLERS: dict[str, Handler] = {
     "system.noop": noop,
     DAILY_ALERTS: unwired,
     PRUNE_GUEST_CARTS: unwired,
-    ORDER_NOTIFY: noop,
+    ORDER_NOTIFY: unwired,
 }

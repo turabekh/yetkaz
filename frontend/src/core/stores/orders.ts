@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ordersApi, type Order, type OrdersApi } from '../api/orders'
 import { errorCodeOf } from '../i18n/errors'
+import { isTerminal } from '../domain/orderTracking'
 
 export type OrdersLoadState = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -79,6 +80,17 @@ export const useOrdersStore = defineStore('orders', {
         this.currentError = errorCodeOf(error)
         this.currentState = 'error'
       }
+    },
+    async checkStatus(id: string, client: OrdersApi = ordersApi()): Promise<boolean> {
+      const order = this.current
+      if (order?.id !== id || this.currentState !== 'ready') return true
+      if (isTerminal(order.status)) return false
+      const seq = this.currentSeq
+      const poll = await client.status(id, order.version ?? null)
+      if (seq !== this.currentSeq) return true
+      if (poll.changed || poll.status !== order.status) await this.loadOne(id, client)
+      const latest = this.current?.id === id ? this.current.status : poll.status
+      return !isTerminal(latest)
     },
     resetForSession() {
       const seq = this.seq + 1

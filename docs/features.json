@@ -847,7 +847,9 @@
         "Each status change sends a bot message from an editable uz/ru template",
         "Order page in the app shows the status steps and updates without reload"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-18T23:08:41Z",
+      "finished_at": "2026-11-19T00:04:41Z"
     },
     {
       "id": "F-212",

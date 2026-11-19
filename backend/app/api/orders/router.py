@@ -13,6 +13,7 @@ from app.core.orders.placement import (
     CheckoutOptions,
     Order,
     OrderPayment,
+    OrderTracking,
     PlaceRequest,
     SubstitutionPolicy,
 )
@@ -23,6 +24,7 @@ checkout_router = APIRouter(prefix="/api/checkout", tags=["orders"])
 CUSTOMER_ONLY = frozenset({Role.CUSTOMER})
 MONEY_MAX = 2**53 - 1
 LIST_MAX = 50
+VERSION_MAX = 32
 
 
 class PlaceIn(BaseModel):
@@ -71,6 +73,23 @@ class OrderOut(BaseModel):
     total: int
     note: str | None
     items: list[OrderItemOut]
+
+
+class TimelineStepOut(BaseModel):
+    status: str
+    at: str
+    reason: str | None = None
+
+
+class OrderTrackOut(OrderOut):
+    timeline: list[TimelineStepOut]
+    version: str
+
+
+class OrderStatusOut(BaseModel):
+    status: str
+    version: str
+    changed: bool
 
 
 class OrderListOut(BaseModel):
@@ -122,6 +141,17 @@ def order_out(order: Order) -> OrderOut:
             )
             for i in order.items
         ],
+    )
+
+
+def track_out(tracking: OrderTracking) -> OrderTrackOut:
+    return OrderTrackOut(
+        **order_out(tracking.order).model_dump(),
+        timeline=[
+            TimelineStepOut(status=s.status, at=s.at.isoformat(), reason=s.reason)
+            for s in tracking.timeline
+        ],
+        version=tracking.version,
     )
 
 
@@ -195,16 +225,34 @@ async def list_orders(
     return OrderListOut(items=[order_out(o) for o in page], next_cursor=next_cursor)
 
 
-@router.get("/{order_id}", response_model=OrderOut)
+@router.get("/{order_id}", response_model=OrderTrackOut)
 async def get_order(
     order_id: UUID,
     request: Request,
     response: Response,
     claims: CurrentClaims,
     orders: OrderPlacement,
-) -> OrderOut:
+) -> OrderTrackOut:
     no_store(response)
-    return order_out(await orders.get(customer_owner(request, claims), str(order_id)))
+    return track_out(await orders.track(customer_owner(request, claims), str(order_id)))
+
+
+@router.get("/{order_id}/status", response_model=OrderStatusOut)
+async def get_order_status(
+    order_id: UUID,
+    request: Request,
+    response: Response,
+    claims: CurrentClaims,
+    orders: OrderPlacement,
+    since_version: Annotated[str | None, Query(max_length=VERSION_MAX)] = None,
+) -> OrderStatusOut:
+    no_store(response)
+    snapshot = await orders.status(customer_owner(request, claims), str(order_id))
+    return OrderStatusOut(
+        status=snapshot.status,
+        version=snapshot.version,
+        changed=since_version != snapshot.version,
+    )
 
 
 @checkout_router.get("/options", response_model=CheckoutOptionsOut)

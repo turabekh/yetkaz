@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { adminOrderStatuses, type AdminOrderItem, type AdminOrderStatus, type OrderEventKind, type OrderTimelineEvent } from '../../../core/api/adminOrders'
-import { eventLabelKey, hasAddress, hasMapPoint, mapLink, needsReason, overrideTargets, reasonMax, reasonMin, reasonValid, telLink } from '../../../core/domain/adminOrders'
+import { eventLabelKey, hasAddress, hasMapPoint, mapLink, needsReason, notificationLook, overrideTargets, reasonMax, reasonMin, reasonValid, telLink } from '../../../core/domain/adminOrders'
 import { formatOrderDate, orderStatusLook } from '../../../core/domain/orders'
 import { qtyText, showsUnit } from '../../../core/domain/stockOverview'
 import { errorKey } from '../../../core/i18n/errors'
@@ -235,6 +235,11 @@ watch(
             <span data-test="timeline-move">{{ moveText(event) }}</span>
             <span class="order-page__muted" data-test="timeline-actor">{{ event.actor?.name ?? t('adminOrders.system') }}</span>
             <span v-if="event.note" class="order-page__note" data-test="timeline-note">{{ event.note }}</span>
+            <span class="order-page__notify" data-test="timeline-notification" :data-status="event.notification?.status ?? 'pending'">
+              <StatusPill :tone="notificationLook(event.notification).tone" :icon="notificationLook(event.notification).icon" :label="t(notificationLook(event.notification).key)" />
+              <span v-if="notificationLook(event.notification).reasonKey" class="order-page__muted" data-test="timeline-notification-reason">{{ t(notificationLook(event.notification).reasonKey ?? '') }}</span>
+              <span v-else-if="notificationLook(event.notification).rawReason" class="order-page__muted" data-test="timeline-notification-reason">{{ notificationLook(event.notification).rawReason }}</span>
+            </span>
           </li>
         </ol>
       </AppCard>
@@ -268,6 +273,7 @@ watch(
 .order-page__table td { height: 48px; padding: 0 var(--space-3); border-bottom: 1px solid var(--line); }
 .order-page__num { text-align: right; font-variant-numeric: tabular-nums; }
 .order-page__timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.order-page__notify { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-xs); }
 .order-page__event { display: flex; flex-direction: column; gap: var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--line-strong); }
 .order-page__note { font-style: italic; }
 @media (max-width: 599px) {

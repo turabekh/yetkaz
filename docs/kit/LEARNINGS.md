@@ -11,6 +11,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - In bypass-permissions mode the allow and deny lists in settings are skipped; only the hooks protect the repo.
 - Features that wait for a key stall an unattended run. Build against the fake adapter and add a row to `docs/LIVE_CHECKS.md` instead of blocking.
 - The guard hook rejects any Bash command containing a host 'python3 -' invocation, even a no-op; only scripts/kit.py and scripts/comment_scan.py may run on the host. (2026-11-18)
+- make verify now takes ~5 minutes (2000+ backend tests); subagents must not run it inside a tight budget — run the feature's test files and lint, and leave the full verify to the main loop. (2026-11-18)
 
 ## docker
 
@@ -60,3 +61,4 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 
 - HTTP integration tests share one session that is not rolled back on a handler error, so 'nothing was written after a refusal' must be proven through the real unit_of_work_factory (or by ordering writes so the refusal happens first), not over the test client. (2026-11-18)
 - Never pick a store/product with an unscoped SELECT ... LIMIT 1 in tests: committed tests elsewhere in the suite leave rows from other stores, so it passes alone and fails in the full run; use the fixture's store_id. (2026-11-18)
+- Worker tests: jobs are claimed oldest-first across all stores, and other committed tests leave queued jobs; make the job under test the oldest (set run_at far in the past) or the worker runs someone else's job. (2026-11-18)

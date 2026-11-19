@@ -25,3 +25,11 @@ class Messenger(Protocol):
     ) -> None: ...
 
     async def answer_callback(self, callback_id: str, text: str | None = None) -> None: ...
+
+
+class RecipientUnreachable(Exception):
+    pass
+
+
+class MessageRejected(Exception):
+    pass

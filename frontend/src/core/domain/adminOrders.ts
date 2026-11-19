@@ -1,4 +1,4 @@
-import type { AdminOrderAddress, AdminOrderStatus, OrderEventKind } from '../api/adminOrders'
+import type { AdminOrderAddress, AdminOrderStatus, EventNotification, OrderEventKind } from '../api/adminOrders'
 
 export const reasonMin = 5
 export const reasonMax = 500
@@ -41,4 +41,20 @@ export function mapLink(lat: string, lng: string): string {
 
 export function telLink(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, '')}`
+}
+
+const notificationLooks = {
+  sent: { tone: 'done', icon: 'o_send' },
+  skipped: { tone: 'neutral', icon: 'o_do_not_disturb_on' },
+  failed: { tone: 'danger', icon: 'o_error_outline' },
+  pending: { tone: 'neutral', icon: 'o_schedule' }
+} as const
+
+export const knownSkipReasons = ['disabled', 'no_template', 'no_telegram', 'event_missing'] as const
+
+export function notificationLook(notification: EventNotification | null | undefined) {
+  const status = notification?.status ?? 'pending'
+  const reason = notification?.reason ?? null
+  const known = reason !== null && (knownSkipReasons as readonly string[]).includes(reason)
+  return { ...notificationLooks[status], key: `adminOrders.notify.${status}`, reasonKey: known ? `adminOrders.notifyReasons.${reason}` : null, rawReason: known ? null : reason }
 }

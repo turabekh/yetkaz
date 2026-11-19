@@ -27,8 +27,11 @@ class CallbackAnswer:
 class FakeMessenger:
     def __init__(self) -> None:
         self.outbox: list[SentMessage | EditedMessage | CallbackAnswer] = []
+        self.fail_with: Exception | None = None
 
     async def send(self, chat_id: int, text: str, keyboard: Keyboard | None = None) -> None:
+        if self.fail_with is not None:
+            raise self.fail_with
         self.outbox.append(SentMessage(chat_id, text, keyboard))
 
     async def edit(

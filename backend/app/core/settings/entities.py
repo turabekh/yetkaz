@@ -24,6 +24,7 @@ GROUPS = (
     "inventory",
     "voice",
     "telegram",
+    "notifications",
     "payments",
     "auth",
     "system",
@@ -98,3 +99,38 @@ def is_tile_url(value: str) -> bool:
 
 def is_plain_text(value: str) -> bool:
     return "<" not in value and ">" not in value and value.isprintable()
+
+
+ORDER_TEMPLATE = "order_template"
+TEMPLATE_FIELDS = frozenset({"number", "total", "status", "reason", "shop"})
+TEMPLATE_PLACEHOLDER = re.compile(r"\{\{|\}\}|\{([^{}]*)\}")
+TEMPLATE_MAX_LENGTH = 3000
+
+
+def template_fields(value: str) -> list[str] | None:
+    names: list[str] = []
+    position = 0
+    for match in TEMPLATE_PLACEHOLDER.finditer(value):
+        gap = value[position : match.start()]
+        if "{" in gap or "}" in gap:
+            return None
+        if match.group(1) is not None:
+            names.append(match.group(1))
+        position = match.end()
+    tail = value[position:]
+    if "{" in tail or "}" in tail:
+        return None
+    return names
+
+
+def is_order_template(value: str) -> bool:
+    names = template_fields(value)
+    return (
+        len(value) <= TEMPLATE_MAX_LENGTH
+        and names is not None
+        and set(names) <= TEMPLATE_FIELDS
+        and "<" not in value
+        and ">" not in value
+        and value.replace("\n", "").isprintable()
+        and bool(value.strip())
+    )

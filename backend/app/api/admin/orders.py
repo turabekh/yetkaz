@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import OrderStatuses, require_roles
 from app.core.accounts.entities import AccessClaims, Role
+from app.core.notifications.service import Notification
 from app.core.orders.machine import REASON_MAX, OrderEventKind, actors_for
 from app.core.orders.placement import OrderStatus
 from app.core.orders.status import (
@@ -80,6 +81,12 @@ class ActorOut(BaseModel):
     roles: list[str]
 
 
+class NotificationOut(BaseModel):
+    status: str
+    reason: str | None
+    sent_at: datetime | None
+
+
 class EventOut(BaseModel):
     id: str
     at: datetime
@@ -88,6 +95,7 @@ class EventOut(BaseModel):
     event: str
     actor: ActorOut | None
     note: str | None
+    notification: NotificationOut | None = None
 
 
 class OrderDetailOut(BaseModel):
@@ -122,6 +130,16 @@ class OverrideIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     to_status: OrderStatus
     reason: Annotated[str, Field(max_length=REASON_MAX)]
+
+
+def notification_out(notification: Notification | None) -> NotificationOut | None:
+    if notification is None:
+        return None
+    return NotificationOut(
+        status=notification.status.value,
+        reason=notification.error,
+        sent_at=notification.sent_at,
+    )
 
 
 def customer_out(person: PersonRef) -> CustomerOut:
@@ -198,6 +216,7 @@ def detail_out(detail: OrderDetail) -> OrderDetailOut:
                 if e.actor is None
                 else ActorOut(id=e.actor.id, name=e.actor.name, roles=list(e.actor.roles)),
                 note=e.note,
+                notification=notification_out(detail.notifications.get(e.id)),
             )
             for e in detail.timeline
         ],

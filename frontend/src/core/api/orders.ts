@@ -30,6 +30,8 @@ export interface Order {
   number: number
   status: OrderStatus
   placed_at: string
+  timeline?: OrderTimelineEntry[]
+  version?: string
   substitution_policy: SubstitutionPolicy
   payment_method: PaymentMethod
   payment_status: 'unpaid' | 'paid'
@@ -40,6 +42,18 @@ export interface Order {
   total: number
   note: string | null
   items: OrderItem[]
+}
+
+export interface OrderTimelineEntry {
+  status: OrderStatus
+  at: string
+  reason: string | null
+}
+
+export interface OrderStatusPoll {
+  status: OrderStatus
+  version: string
+  changed: boolean
 }
 
 export interface CheckoutOptions {
@@ -68,7 +82,9 @@ export function ordersApi(client: ApiClient = api) {
     place: (input: PlaceOrderInput) => client.request<Order>('/orders', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(input) }),
     list: (cursor: string | null = null) =>
       client.request<{ items: Order[]; next_cursor: string | null }>(cursor ? `/orders?cursor=${encodeURIComponent(cursor)}` : '/orders'),
-    get: (id: string) => client.request<Order>(`/orders/${encodeURIComponent(id)}`)
+    get: (id: string) => client.request<Order>(`/orders/${encodeURIComponent(id)}`),
+    status: (id: string, sinceVersion: string | null) =>
+      client.request<OrderStatusPoll>(`/orders/${encodeURIComponent(id)}/status${sinceVersion === null ? '' : `?since_version=${encodeURIComponent(sinceVersion)}`}`)
   }
 }
 

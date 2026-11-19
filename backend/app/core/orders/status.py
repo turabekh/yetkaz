@@ -8,6 +8,7 @@ from app.core.ids import new_id
 from app.core.inventory.service import InventoryService
 from app.core.jobs.registry import ORDER_NOTIFY
 from app.core.jobs.service import JobsService
+from app.core.notifications.service import Notification
 from app.core.orders.errors import (
     OrderIllegalTransition,
     OrderNotFound,
@@ -68,6 +69,7 @@ class OrderDetail:
     customer: PersonRef
     timeline: list[TimelineEntry]
     allowed_events: list[str]
+    notifications: dict[str, Notification] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -108,6 +110,10 @@ class OrderAdminRepo(Protocol):
     async def counts(self, store_id: str, filters: OrderFilters) -> dict[str, int]: ...
 
 
+class NotificationLog(Protocol):
+    async def for_order(self, store_id: str, order_id: str) -> list[Notification]: ...
+
+
 def tashkent_range(start: date | None, end: date | None) -> tuple[datetime | None, datetime | None]:
     low = datetime.combine(start, time.min, STORE_TIME_ZONE) if start else None
     high = datetime.combine(end + timedelta(days=1), time.min, STORE_TIME_ZONE) if end else None
@@ -125,6 +131,7 @@ class OrderStatusService:
     jobs: JobsService
     audit: AuditService
     clock: Clock
+    notifications: NotificationLog | None = None
 
     async def transition(
         self, order_id: str, event: str, actor: OrderActor, reason: str | None = None
@@ -204,11 +211,17 @@ class OrderStatusService:
         if order is None:
             raise OrderNotFound()
         customer = await self.orders.person(actor.store_id, order.customer_id)
+        sent = (
+            await self.notifications.for_order(actor.store_id, order_id)
+            if self.notifications is not None
+            else []
+        )
         return OrderDetail(
             order,
             customer or PersonRef(order.customer_id, None),
             await self.orders.timeline(actor.store_id, order_id),
             allowed_events(order.status, actor.actors),
+            {n.order_event_id: n for n in sent if n.order_event_id is not None},
         )
 
     async def list(

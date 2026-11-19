@@ -112,6 +112,7 @@ export const settingGroups = [
   'inventory',
   'voice',
   'telegram',
+  'notifications',
   'payments',
   'auth',
   'system'

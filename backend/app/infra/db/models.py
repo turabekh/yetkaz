@@ -895,3 +895,30 @@ class OrderEventRow(IdMixin, Base):
     )
     note: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class NotificationRow(IdMixin, Base):
+    __tablename__ = "notifications"
+
+    store_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("stores.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    order_event_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("order_events.id", ondelete="CASCADE"),
+        nullable=True,
+        unique=True,
+    )
+    user_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    channel: Mapped[str] = mapped_column(String(16), nullable=False)
+    template_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -1,6 +1,13 @@
 from decimal import Decimal
 
-from app.core.settings.entities import HTTPS_URL, PLAIN_TEXT, TILE_URL, SettingDef, SettingType
+from app.core.settings.entities import (
+    HTTPS_URL,
+    ORDER_TEMPLATE,
+    PLAIN_TEXT,
+    TILE_URL,
+    SettingDef,
+    SettingType,
+)
 
 T = SettingType
 
@@ -11,6 +18,109 @@ def secret(key: str, group: str, env_var: str, label: str, description: str) -> 
 
 def env_value(key: str, group: str, env_var: str, label: str, description: str) -> SettingDef:
     return SettingDef(key, T.STR, group, label, description, env_var=env_var)
+
+
+NOTIFY_TEMPLATES = {
+    "confirmed": (
+        "Buyurtmangiz №{number} qabul qilindi. Jami: {total} so\u2018m.",
+        "Ваш заказ №{number} принят. Итого: {total} сум.",
+    ),
+    "picking": (
+        "Buyurtmangiz №{number} yig\u2018ilmoqda.",
+        "Ваш заказ №{number} собирается.",
+    ),
+    "packed": (
+        "Buyurtmangiz №{number} tayyor.",
+        "Ваш заказ №{number} собран.",
+    ),
+    "out_for_delivery": (
+        "Buyurtmangiz №{number} yo\u2018lda.",
+        "Ваш заказ №{number} в пути.",
+    ),
+    "delivered": (
+        "Buyurtmangiz №{number} yetkazildi. Rahmat!",
+        "Ваш заказ №{number} доставлен. Спасибо!",
+    ),
+    "delivery_failed": (
+        "Buyurtmangiz №{number} yetkazib berilmadi. Tez orada siz bilan bog\u2018lanamiz.",
+        "Заказ №{number} не удалось доставить. Мы скоро свяжемся \u0441 вами.",
+    ),
+    "cancelled": (
+        "Buyurtmangiz №{number} bekor qilindi. {reason}",
+        "Ваш заказ №{number} отменён. {reason}",
+    ),
+}
+
+NOTIFY_STATUS_WORDS = {
+    "confirmed": ("Qabul qilindi", "Принят"),
+    "picking": ("Yig\u2018ilmoqda", "Собирается"),
+    "packed": ("Tayyor", "Собран"),
+    "out_for_delivery": ("Yo\u2018lda", "\u0412 пути"),
+    "delivered": ("Yetkazildi", "Доставлен"),
+    "delivery_failed": ("Yetkazib bo\u2018lmadi", "\u041d\u0435 доставлен"),
+    "cancelled": ("Bekor qilindi", "Отменён"),
+}
+
+TEMPLATE_HINT = (
+    " Fields: {number}, {total}, {status}, {reason}, {shop}. Write {{ or }} for a literal brace."
+)
+
+
+def language(locale: str) -> str:
+    return "Uzbek" if locale == "uz" else "Russian"
+
+
+NOTIFY_ENTRIES = (
+    SettingDef(
+        "notify.enabled",
+        T.BOOL,
+        "notifications",
+        "Send order status messages",
+        "When on, customers get a Telegram message each time their order changes status.",
+        default=True,
+    ),
+    *(
+        SettingDef(
+            f"notify.{status}_{locale}",
+            T.TEXT,
+            "notifications",
+            f"Message: {status.replace('_', ' ')} ({language(locale)})",
+            f"Telegram message sent when an order becomes {status.replace('_', ' ')}, for "
+            f"customers using {language(locale)}. At most 3000 characters." + TEMPLATE_HINT,
+            default=texts[0 if locale == "uz" else 1],
+            format=ORDER_TEMPLATE,
+        )
+        for status, texts in NOTIFY_TEMPLATES.items()
+        for locale in ("uz", "ru")
+    ),
+    *(
+        SettingDef(
+            f"notify.word_{status}_{locale}",
+            T.STR,
+            "notifications",
+            f"Status word: {status.replace('_', ' ')} ({language(locale)})",
+            f"Word put in place of {{status}} in messages for {language(locale)}-speaking "
+            f"customers when an order becomes {status.replace('_', ' ')}.",
+            default=words[0 if locale == "uz" else 1],
+            format=PLAIN_TEXT,
+        )
+        for status, words in NOTIFY_STATUS_WORDS.items()
+        for locale in ("uz", "ru")
+    ),
+    *(
+        SettingDef(
+            f"notify.view_button_{locale}",
+            T.STR,
+            "notifications",
+            f"Open order button ({language(locale)})",
+            f"Text of the message button that opens the order in the Mini App, for "
+            f"{language(locale)}-speaking customers.",
+            default=label,
+            format=PLAIN_TEXT,
+        )
+        for locale, label in (("uz", "Buyurtmani ko\u2018rish"), ("ru", "Посмотреть заказ"))
+    ),
+)
 
 
 ENTRIES = (
@@ -475,6 +585,7 @@ ENTRIES = (
         "Payme merchant ID",
         "Merchant ID issued by Payme for this store.",
     ),
+    *NOTIFY_ENTRIES,
 )
 
 REGISTRY: dict[str, SettingDef] = {entry.key: entry for entry in ENTRIES}

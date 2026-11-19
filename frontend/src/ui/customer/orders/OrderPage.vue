@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppButton from '../../base/AppButton.vue'
@@ -14,6 +14,8 @@ import { unitKey } from '../../../core/domain/cart'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { useCheckoutStore } from '../../../core/stores/checkout'
 import { useOrdersStore } from '../../../core/stores/orders'
+import { createVisiblePoller, pollIntervalMs, type VisiblePoller } from '../../../core/domain/orderTracking'
+import OrderTracking from './OrderTracking.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -28,7 +30,23 @@ function itemLine(item: OrderItem): string {
   return t('orders.qtyPrice', { qty: formatQty(item.requested_qty, t(unitKey(item.unit))), price: formatMoney(item.unit_price, t('money.unit')) })
 }
 
-watch(id, (value) => void orders.loadOne(value), { immediate: true })
+let poller: VisiblePoller | null = null
+
+function startTracking(orderId: string) {
+  poller?.stop()
+  poller = createVisiblePoller({ intervalMs: pollIntervalMs, tick: () => orders.checkStatus(orderId), source: document })
+  poller.start()
+}
+
+watch(id, (value) => {
+  void orders.loadOne(value)
+  if (poller) startTracking(value)
+}, { immediate: true })
+onMounted(() => startTracking(id.value))
+onBeforeUnmount(() => {
+  poller?.stop()
+  poller = null
+})
 watch(order, (value) => {
   if (value?.payment_method === 'transfer' && checkout.state === 'idle') void checkout.load()
 }, { immediate: true })
@@ -51,6 +69,7 @@ watch(order, (value) => {
       </p>
       <h1 class="order__title" data-test="order-number">{{ t('orders.number', { number: order.number }) }}</h1>
       <StatusPill v-if="look" :tone="look.tone" :icon="look.icon" :label="t(look.key)" data-test="order-status" />
+      <OrderTracking :order="order" />
       <ul class="order__items" data-test="order-items">
         <li v-for="item in order.items" :key="item.product_id" class="order__item" data-test="order-item">
           <span class="order__name">{{ localName(item, locale) }}</span>

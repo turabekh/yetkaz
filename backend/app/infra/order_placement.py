@@ -14,6 +14,7 @@ from app.infra.accounts import (
 from app.infra.addresses import address_service_factory
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.db.repos.jobs import SqlJobRepo
+from app.infra.db.repos.notifications import SqlNotificationRepo
 from app.infra.db.repos.orders import SqlOrderAdminRepo, SqlOrderRepo
 from app.infra.delivery import delivery_zone_service_factory
 from app.infra.inventory import inventory_service_factory
@@ -57,6 +58,7 @@ def order_status_service_factory(clock: Clock) -> Callable[..., OrderStatusServi
             jobs=JobsService(SqlJobRepo(session), clock),
             audit=audit(session, context),
             clock=clock,
+            notifications=SqlNotificationRepo(session),
         )
 
     return build

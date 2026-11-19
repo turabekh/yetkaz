@@ -1,6 +1,7 @@
 from typing import Any
 
 from aiogram import Bot
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -9,7 +10,7 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from app.core.messaging.ports import Button, Keyboard
+from app.core.messaging.ports import Button, Keyboard, MessageRejected, RecipientUnreachable
 
 
 def inline_button(button: Button) -> InlineKeyboardButton:
@@ -45,7 +46,16 @@ class TelegramMessenger:
         self.bot = bot
 
     async def send(self, chat_id: int, text: str, keyboard: Keyboard | None = None) -> None:
-        await self.bot.send_message(chat_id, text, reply_markup=markup(keyboard), parse_mode=None)
+        try:
+            await self.bot.send_message(
+                chat_id, text, reply_markup=markup(keyboard), parse_mode=None
+            )
+        except TelegramForbiddenError as failure:
+            raise RecipientUnreachable(str(failure)) from failure
+        except TelegramBadRequest as failure:
+            if "chat not found" in str(failure).lower():
+                raise RecipientUnreachable(str(failure)) from failure
+            raise MessageRejected(str(failure)) from failure
 
     async def edit(
         self, chat_id: int, message_id: int, text: str, keyboard: Keyboard | None = None
