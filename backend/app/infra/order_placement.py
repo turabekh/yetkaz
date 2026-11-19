@@ -3,6 +3,7 @@ from typing import Any
 
 from app.core.audit.entities import AuditContext
 from app.core.clock import Clock
+from app.core.delivery.couriers import ActiveDeliveryCloser
 from app.core.jobs.service import JobsService
 from app.core.orders.placement import OrderPlacementService
 from app.core.orders.status import OrderStatusService
@@ -13,6 +14,7 @@ from app.infra.accounts import (
 )
 from app.infra.addresses import address_service_factory
 from app.infra.auth.throttle import InMemoryLoginThrottle
+from app.infra.db.repos.couriers import SqlDeliveryRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.notifications import SqlNotificationRepo
 from app.infra.db.repos.orders import SqlOrderAdminRepo, SqlOrderRepo
@@ -52,13 +54,15 @@ def order_status_service_factory(clock: Clock) -> Callable[..., OrderStatusServi
     audit = audit_service_factory(clock)
 
     def build(session: Any, context: AuditContext | None = None) -> OrderStatusService:
+        jobs = JobsService(SqlJobRepo(session), clock)
         return OrderStatusService(
             orders=SqlOrderAdminRepo(session),
             inventory=inventory(session, context),
-            jobs=JobsService(SqlJobRepo(session), clock),
+            jobs=jobs,
             audit=audit(session, context),
             clock=clock,
             notifications=SqlNotificationRepo(session),
+            deliveries=ActiveDeliveryCloser(SqlDeliveryRepo(session), jobs),
         )
 
     return build

@@ -13,6 +13,7 @@ import AppButton from '../../base/AppButton.vue'
 import AppCard from '../../base/AppCard.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
+import OrderDelivery from './OrderDelivery.vue'
 
 type Panel = { kind: 'event'; event: OrderEventKind } | { kind: 'override' } | null
 
@@ -207,6 +208,7 @@ watch(
           <router-link class="order-page__link" :to="{ name: 'staff-pick-slip', params: { id: order.id }, query: { from: 'admin' } }" data-test="order-packing-slip">{{ t('adminOrders.packing.slip') }}</router-link>
         </AppCard>
 
+        <OrderDelivery :key="order.id" />
         <AppCard v-if="order.note" :title="t('adminOrders.noteCard')" data-test="order-note">
           <p class="order-page__line">{{ order.note }}</p>
         </AppCard>

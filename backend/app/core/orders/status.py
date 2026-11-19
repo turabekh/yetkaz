@@ -29,6 +29,7 @@ from app.core.timezone import STORE_TIME_ZONE
 AUDITED = frozenset({Actor.OPERATOR, Actor.ADMIN})
 CUSTOMER_ONLY = frozenset({Actor.CUSTOMER})
 AWAITING = OrderStatus.AWAITING_CUSTOMER.value
+DELIVERY_OPEN = frozenset({OrderStatus.PACKED, OrderStatus.OUT_FOR_DELIVERY})
 UNPACKED_STATUSES = frozenset(
     {OrderStatus.CONFIRMED.value, OrderStatus.PICKING.value, OrderStatus.AWAITING_CUSTOMER.value}
 )
@@ -116,6 +117,10 @@ class OrderAdminRepo(Protocol):
     async def counts(self, store_id: str, filters: OrderFilters) -> dict[str, int]: ...
 
 
+class DeliveryCloser(Protocol):
+    async def close_active(self, store_id: str, order_id: str) -> None: ...
+
+
 class NotificationLog(Protocol):
     async def for_order(self, store_id: str, order_id: str) -> list[Notification]: ...
 
@@ -124,6 +129,12 @@ def tashkent_range(start: date | None, end: date | None) -> tuple[datetime | Non
     low = datetime.combine(start, time.min, STORE_TIME_ZONE) if start else None
     high = datetime.combine(end + timedelta(days=1), time.min, STORE_TIME_ZONE) if end else None
     return low, high
+
+
+def closes_delivery(target: OrderStatus, event: str) -> bool:
+    return target is OrderStatus.CANCELLED or (
+        event == OVERRIDE_EVENT and target not in DELIVERY_OPEN
+    )
 
 
 def owns(order: Order, actor: OrderActor) -> bool:
@@ -138,6 +149,7 @@ class OrderStatusService:
     audit: AuditService
     clock: Clock
     notifications: NotificationLog | None = None
+    deliveries: DeliveryCloser | None = None
 
     async def transition(
         self, order_id: str, event: str, actor: OrderActor, reason: str | None = None
@@ -217,6 +229,8 @@ class OrderStatusService:
                 )
         if target is OrderStatus.CANCELLED:
             await self.inventory.release(order.store_id, ORDER_REF, order.id)
+        if self.deliveries is not None and closes_delivery(target, event):
+            await self.deliveries.close_active(order.store_id, order.id)
         await self.jobs.enqueue(
             ORDER_NOTIFY, {"order_id": order.id, "event_id": record.id}, order.store_id
         )

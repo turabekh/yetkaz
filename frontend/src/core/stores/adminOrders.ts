@@ -12,8 +12,11 @@ import type { ApprovalDecision, PaymentMethod } from '../api/orders'
 import { presetRange, type RangePreset } from '../domain/reportRange'
 import { normalizeReason, reasonValid } from '../domain/adminOrders'
 import { errorCodeOf } from '../i18n/errors'
+import { courierApi, type CourierApi, type CourierOption, type Delivery, type ProblemReason } from '../api/courier'
+import { collectsCash, parseCash, problemNoteMax } from '../domain/courier'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
+export type DeliveryActionKind = 'picked_up' | 'delivered' | 'problem'
 export const adminOrdersPageSize = 50
 
 export const useAdminOrdersStore = defineStore('adminOrders', {
@@ -135,9 +138,12 @@ export const useAdminOrderStore = defineStore('adminOrder', {
     state: 'idle' as LoadState,
     errorCode: null as string | null,
     pending: false,
-    pendingAction: null as OrderEventKind | 'override' | ApprovalDecision | null,
+    pendingAction: null as OrderEventKind | 'override' | 'assign' | DeliveryActionKind | ApprovalDecision | null,
     actionErrorCode: null as string | null,
-    actionDone: false
+    actionDone: false,
+    couriers: [] as CourierOption[],
+    couriersState: 'idle' as LoadState,
+    couriersSeq: 0
   }),
   actions: {
     async load(id: string, client: AdminOrdersApi = adminOrdersApi()) {
@@ -168,7 +174,7 @@ export const useAdminOrderStore = defineStore('adminOrder', {
         return
       }
     },
-    async run(kind: OrderEventKind | 'override' | ApprovalDecision, action: (id: string) => Promise<AdminOrderDetail>, client: AdminOrdersApi): Promise<boolean> {
+    async run(kind: OrderEventKind | 'override' | 'assign' | ApprovalDecision, action: (id: string) => Promise<AdminOrderDetail>, client: AdminOrdersApi): Promise<boolean> {
       const id = this.orderId
       if (!id || this.pending) return false
       this.pending = true
@@ -189,6 +195,27 @@ export const useAdminOrderStore = defineStore('adminOrder', {
         this.pendingAction = null
       }
     },
+    async loadCouriers(client: AdminOrdersApi = adminOrdersApi()) {
+      const seq = this.couriersSeq + 1
+      this.couriersSeq = seq
+      this.couriersState = 'loading'
+      try {
+        const page = await client.couriers()
+        if (seq !== this.couriersSeq) return
+        this.couriers = page.items
+        this.couriersState = 'ready'
+      } catch {
+        if (seq !== this.couriersSeq) return
+        this.couriers = []
+        this.couriersState = 'error'
+      }
+    },
+    async assign(courierId: string, client: AdminOrdersApi = adminOrdersApi()) {
+      if (!courierId) return false
+      const ok = await this.run('assign', (id) => client.assign(id, courierId), client)
+      if (ok) void this.loadCouriers(client)
+      return ok
+    },
     answer(requestId: string, decision: ApprovalDecision, note: string = '', client: AdminOrdersApi = adminOrdersApi()) {
       const cleaned = normalizeReason(note) || null
       return this.run(decision, (id) => client.answer(id, requestId, decision, cleaned), client)
@@ -203,6 +230,47 @@ export const useAdminOrderStore = defineStore('adminOrder', {
         return Promise.resolve(false)
       }
       return this.run('override', (id) => client.override(id, toStatus, normalizeReason(reason)), client)
+    },
+    async deliveryAction(kind: DeliveryActionKind, action: () => Promise<Delivery>, client: AdminOrdersApi): Promise<boolean> {
+      const id = this.orderId
+      if (!id || this.pending) return false
+      this.pending = true
+      this.pendingAction = kind
+      this.actionErrorCode = null
+      this.actionDone = false
+      try {
+        await action()
+        if (this.orderId !== id) return false
+        await this.refresh(client)
+        this.actionDone = true
+        return true
+      } catch (error) {
+        if (this.orderId !== id) return false
+        this.actionErrorCode = errorCodeOf(error)
+        await this.refresh(client)
+        return false
+      } finally {
+        this.pending = false
+        this.pendingAction = null
+      }
+    },
+    pickedUpOnBehalf(deliveryId: string, courier: CourierApi = courierApi(), client: AdminOrdersApi = adminOrdersApi()) {
+      return this.deliveryAction('picked_up', () => courier.pickedUp(deliveryId), client)
+    },
+    deliveredOnBehalf(delivery: Delivery, cashText: string, courier: CourierApi = courierApi(), client: AdminOrdersApi = adminOrdersApi()) {
+      let cash: number | null = null
+      if (collectsCash(delivery)) {
+        cash = parseCash(cashText)
+        if (cash === null) {
+          this.actionErrorCode = 'delivery.cash_invalid'
+          return Promise.resolve(false)
+        }
+      }
+      return this.deliveryAction('delivered', () => courier.delivered(delivery.id, cash), client)
+    },
+    problemOnBehalf(deliveryId: string, reason: ProblemReason, note: string, courier: CourierApi = courierApi(), client: AdminOrdersApi = adminOrdersApi()) {
+      const cleaned = note.trim().slice(0, problemNoteMax) || null
+      return this.deliveryAction('problem', () => courier.problem(deliveryId, reason, cleaned), client)
     }
   }
 })

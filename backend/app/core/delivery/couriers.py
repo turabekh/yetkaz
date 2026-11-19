@@ -1,0 +1,349 @@
+from dataclasses import dataclass, replace
+from datetime import datetime, time
+from enum import StrEnum
+from typing import Protocol
+
+from app.core.audit.service import AuditService
+from app.core.clock import Clock
+from app.core.delivery.errors import (
+    DeliveryAlreadyPickedUp,
+    DeliveryCashInvalid,
+    DeliveryCourierInvalid,
+    DeliveryForbidden,
+    DeliveryIllegalState,
+    DeliveryNotFound,
+    DeliveryOrderNotReady,
+    DeliveryProblemInvalid,
+)
+from app.core.fulfilment.packing import amount_to_collect
+from app.core.ids import new_id
+from app.core.jobs.registry import COURIER_CARD
+from app.core.jobs.service import JobsService
+from app.core.orders.errors import OrderNotFound
+from app.core.orders.machine import Actor, OrderEventKind
+from app.core.orders.placement import Order, OrderStatus
+from app.core.orders.status import OrderActor, OrderStatusService, PersonRef
+from app.core.timezone import STORE_TIME_ZONE
+
+OWN = "own"
+CASH_MAX = 2**53 - 1
+NOTE_MAX = 500
+DISPATCHERS = frozenset({Actor.OPERATOR, Actor.ADMIN})
+
+
+class DeliveryStatus(StrEnum):
+    ASSIGNED = "assigned"
+    PICKED_UP = "picked_up"
+    DELIVERED = "delivered"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    REASSIGNED = "reassigned"
+
+
+class ProblemReason(StrEnum):
+    NO_ANSWER = "no_answer"
+    WRONG_ADDRESS = "wrong_address"
+    REFUSED = "refused"
+    OTHER = "other"
+
+
+ACTIVE = frozenset({DeliveryStatus.ASSIGNED.value, DeliveryStatus.PICKED_UP.value})
+
+
+@dataclass
+class Delivery:
+    id: str
+    store_id: str
+    order_id: str
+    courier_id: str
+    status: str
+    assigned_at: datetime
+    assigned_by: str | None
+    provider: str = OWN
+    picked_up_at: datetime | None = None
+    delivered_at: datetime | None = None
+    failed_at: datetime | None = None
+    problem_reason: str | None = None
+    problem_note: str | None = None
+    cash_expected: int | None = None
+    cash_collected: int | None = None
+
+
+@dataclass(frozen=True)
+class Courier:
+    id: str
+    name: str | None
+    telegram_linked: bool
+    active_deliveries: int
+
+
+@dataclass(frozen=True)
+class DeliveryView:
+    delivery: Delivery
+    courier: PersonRef
+    order: Order
+    customer: PersonRef
+    amount_to_collect: int
+
+
+class DeliveryRepo(Protocol):
+    async def lock_order(self, store_id: str, order_id: str) -> None: ...
+
+    async def couriers(self, store_id: str) -> list[Courier]: ...
+
+    async def courier(self, store_id: str, user_id: str) -> Courier | None: ...
+
+    async def get(self, store_id: str, delivery_id: str) -> Delivery | None: ...
+
+    async def active_for_order(self, store_id: str, order_id: str) -> Delivery | None: ...
+
+    async def latest_for_order(self, store_id: str, order_id: str) -> Delivery | None: ...
+
+    async def for_courier(
+        self, store_id: str, courier_id: str, done_since: datetime
+    ) -> list[Delivery]: ...
+
+    async def add(self, delivery: Delivery) -> None: ...
+
+    async def save(self, delivery: Delivery) -> None: ...
+
+
+def clean_note(note: str | None) -> str | None:
+    if note is None:
+        return None
+    text = " ".join(note.split())
+    if len(text) > NOTE_MAX:
+        raise DeliveryProblemInvalid(fields={"note": "length"})
+    return text or None
+
+
+def valid_cash(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= CASH_MAX:
+        raise DeliveryCashInvalid(fields={"cash_collected": "invalid"})
+    return value
+
+
+@dataclass
+class DeliveryService:
+    repo: DeliveryRepo
+    status: OrderStatusService
+    jobs: JobsService
+    audit: AuditService
+    clock: Clock
+
+    async def couriers(self, actor: OrderActor) -> list[Courier]:
+        self.dispatcher(actor)
+        return await self.repo.couriers(actor.store_id)
+
+    async def assign(self, order_id: str, courier_id: str, actor: OrderActor) -> DeliveryView:
+        self.dispatcher(actor)
+        await self.repo.lock_order(actor.store_id, order_id)
+        order = await self.status.orders.lock(actor.store_id, order_id)
+        if order is None:
+            raise OrderNotFound()
+        courier = await self.repo.courier(actor.store_id, courier_id)
+        if courier is None:
+            raise DeliveryCourierInvalid(fields={"courier_id": "invalid"})
+        active = await self.repo.active_for_order(actor.store_id, order_id)
+        if active is not None and active.status == DeliveryStatus.PICKED_UP.value:
+            raise DeliveryAlreadyPickedUp()
+        ready = order.status in (OrderStatus.PACKED.value, OrderStatus.DELIVERY_FAILED.value) or (
+            order.status == OrderStatus.OUT_FOR_DELIVERY.value and active is not None
+        )
+        if not ready:
+            raise DeliveryOrderNotReady(fields={"status": order.status})
+        if active is not None and active.courier_id == courier_id:
+            return await self.view(active)
+        now = self.clock.now()
+        if active is not None:
+            active.status = DeliveryStatus.REASSIGNED.value
+            await self.repo.save(active)
+            await self.card(active)
+        delivery = Delivery(
+            new_id(),
+            actor.store_id,
+            order_id,
+            courier_id,
+            DeliveryStatus.ASSIGNED.value,
+            now,
+            actor.user_id,
+        )
+        await self.repo.add(delivery)
+        await self.audit.record(
+            "delivery.assign",
+            "delivery",
+            delivery.id,
+            {"courier_id": active.courier_id} if active else None,
+            {"order_id": order_id, "courier_id": courier_id},
+            store_id=actor.store_id,
+        )
+        await self.card(delivery)
+        return await self.view(delivery)
+
+    async def picked_up(self, delivery_id: str, actor: OrderActor) -> DeliveryView:
+        delivery, order = await self.locked(delivery_id, actor)
+        if delivery.status == DeliveryStatus.PICKED_UP.value:
+            return await self.view(delivery)
+        if delivery.status != DeliveryStatus.ASSIGNED.value:
+            raise DeliveryIllegalState(fields={"status": delivery.status})
+        if order.status == OrderStatus.PACKED.value:
+            await self.status.transition(order.id, OrderEventKind.DISPATCH.value, actor)
+        elif order.status == OrderStatus.DELIVERY_FAILED.value:
+            await self.status.transition(order.id, OrderEventKind.REDISPATCH.value, actor)
+        elif order.status != OrderStatus.OUT_FOR_DELIVERY.value:
+            raise DeliveryOrderNotReady(fields={"status": order.status})
+        delivery.status = DeliveryStatus.PICKED_UP.value
+        delivery.picked_up_at = self.clock.now()
+        await self.finish(delivery, actor, "delivery.picked_up")
+        return await self.view(delivery)
+
+    async def delivered(
+        self, delivery_id: str, cash_collected: int | None, actor: OrderActor
+    ) -> DeliveryView:
+        delivery, order = await self.locked(delivery_id, actor)
+        if delivery.status == DeliveryStatus.DELIVERED.value:
+            return await self.view(delivery)
+        if delivery.status != DeliveryStatus.PICKED_UP.value:
+            raise DeliveryIllegalState(fields={"status": delivery.status})
+        expected = amount_to_collect(order)
+        if expected == 0:
+            if cash_collected not in (None, 0):
+                raise DeliveryCashInvalid(fields={"cash_collected": "nothing_to_collect"})
+            cash = 0
+        else:
+            cash = expected if cash_collected is None else valid_cash(cash_collected)
+        await self.status.transition(order.id, OrderEventKind.DELIVER.value, actor)
+        delivery.status = DeliveryStatus.DELIVERED.value
+        delivery.delivered_at = self.clock.now()
+        delivery.cash_expected = expected
+        delivery.cash_collected = cash
+        await self.finish(delivery, actor, "delivery.delivered", force=cash != expected)
+        return await self.view(delivery)
+
+    async def problem(
+        self, delivery_id: str, reason: str, note: str | None, actor: OrderActor
+    ) -> DeliveryView:
+        try:
+            problem = ProblemReason(reason)
+        except ValueError as error:
+            raise DeliveryProblemInvalid(fields={"reason": "invalid"}) from error
+        text = clean_note(note)
+        delivery, order = await self.locked(delivery_id, actor)
+        if delivery.status == DeliveryStatus.FAILED.value:
+            return await self.view(delivery)
+        if delivery.status != DeliveryStatus.PICKED_UP.value:
+            raise DeliveryIllegalState(fields={"status": delivery.status})
+        await self.status.transition(
+            order.id, OrderEventKind.FAIL_DELIVERY.value, actor, problem.value
+        )
+        delivery.status = DeliveryStatus.FAILED.value
+        delivery.failed_at = self.clock.now()
+        delivery.problem_reason = problem.value
+        delivery.problem_note = text
+        await self.finish(delivery, actor, "delivery.problem")
+        return await self.view(delivery)
+
+    async def mine(self, actor: OrderActor) -> list[DeliveryView]:
+        if actor.user_id is None:
+            return []
+        today = datetime.combine(self.clock.now().astimezone(STORE_TIME_ZONE).date(), time.min)
+        since = today.replace(tzinfo=STORE_TIME_ZONE)
+        rows = await self.repo.for_courier(actor.store_id, actor.user_id, since)
+        return [await self.view(d) for d in rows]
+
+    async def for_order(self, order_id: str, actor: OrderActor) -> DeliveryView | None:
+        delivery = await self.repo.latest_for_order(actor.store_id, order_id)
+        return await self.view(delivery) if delivery else None
+
+    async def get(self, delivery_id: str, actor: OrderActor) -> DeliveryView:
+        delivery = await self.repo.get(actor.store_id, delivery_id)
+        if delivery is None or not self.owns(delivery, actor):
+            raise DeliveryNotFound()
+        if not actor.actors & DISPATCHERS:
+            mine = await self.mine(actor)
+            if delivery.id not in {v.delivery.id for v in mine}:
+                raise DeliveryNotFound()
+        return await self.view(delivery)
+
+    def dispatcher(self, actor: OrderActor) -> None:
+        if not actor.actors & DISPATCHERS:
+            raise DeliveryForbidden()
+
+    def owns(self, delivery: Delivery, actor: OrderActor) -> bool:
+        return bool(actor.actors & DISPATCHERS) or (
+            Actor.COURIER in actor.actors and delivery.courier_id == actor.user_id
+        )
+
+    async def locked(self, delivery_id: str, actor: OrderActor) -> tuple[Delivery, Order]:
+        found = await self.repo.get(actor.store_id, delivery_id)
+        if found is None or not self.owns(found, actor):
+            raise DeliveryNotFound()
+        await self.repo.lock_order(actor.store_id, found.order_id)
+        order = await self.status.orders.lock(actor.store_id, found.order_id)
+        delivery = await self.repo.get(actor.store_id, delivery_id)
+        if delivery is None or order is None or not self.owns(delivery, actor):
+            raise DeliveryNotFound()
+        return delivery, order
+
+    async def finish(
+        self, delivery: Delivery, actor: OrderActor, action: str, force: bool = False
+    ) -> None:
+        await self.repo.save(delivery)
+        on_behalf = actor.user_id != delivery.courier_id and bool(actor.actors & DISPATCHERS)
+        if on_behalf or force:
+            await self.audit.record(
+                action,
+                "delivery",
+                delivery.id,
+                None,
+                {
+                    "order_id": delivery.order_id,
+                    "status": delivery.status,
+                    "courier_id": delivery.courier_id,
+                    "cash_expected": delivery.cash_expected,
+                    "cash_collected": delivery.cash_collected,
+                    "problem_reason": delivery.problem_reason,
+                },
+                store_id=actor.store_id,
+            )
+        await self.card(delivery)
+
+    async def card(self, delivery: Delivery) -> None:
+        await enqueue_card(self.jobs, delivery)
+
+    async def view(self, delivery: Delivery) -> DeliveryView:
+        order = await self.status.orders.get(delivery.store_id, delivery.order_id)
+        if order is None:
+            raise DeliveryNotFound()
+        courier = await self.status.orders.person(delivery.store_id, delivery.courier_id)
+        customer = await self.status.orders.person(delivery.store_id, order.customer_id)
+        return DeliveryView(
+            replace(delivery),
+            courier or PersonRef(delivery.courier_id, None),
+            order,
+            customer or PersonRef(order.customer_id, None),
+            amount_to_collect(order),
+        )
+
+
+async def enqueue_card(jobs: JobsService, delivery: Delivery) -> None:
+    await jobs.enqueue(
+        COURIER_CARD,
+        {"delivery_id": delivery.id, "status": delivery.status},
+        delivery.store_id,
+        dedupe_key=f"{COURIER_CARD}:{delivery.id}:{delivery.status}",
+    )
+
+
+@dataclass
+class ActiveDeliveryCloser:
+    repo: DeliveryRepo
+    jobs: JobsService
+
+    async def close_active(self, store_id: str, order_id: str) -> None:
+        active = await self.repo.active_for_order(store_id, order_id)
+        if active is None:
+            return
+        active.status = DeliveryStatus.CANCELLED.value
+        await self.repo.save(active)
+        await enqueue_card(self.jobs, active)

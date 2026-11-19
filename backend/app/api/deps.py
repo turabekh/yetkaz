@@ -24,6 +24,7 @@ from app.core.catalog.photos import PhotoService
 from app.core.catalog.product_import import ProductImportService
 from app.core.catalog.products import ProductService
 from app.core.catalog.storefront import StorefrontService
+from app.core.delivery.couriers import DeliveryService
 from app.core.delivery.quotes import CartDeliveryService
 from app.core.delivery.zones import DeliveryZoneService
 from app.core.errors import DomainError
@@ -375,3 +376,12 @@ def get_picking_service(request: Request, session: DbSession, context: AuditCtx)
 
 
 Picking = Annotated[PickingService, Depends(get_picking_service)]
+
+
+def get_delivery_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> DeliveryService:
+    return request.app.state.delivery_service(session, context)
+
+
+Deliveries = Annotated[DeliveryService, Depends(get_delivery_service)]

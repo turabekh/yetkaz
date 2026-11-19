@@ -29,3 +29,48 @@ class DeliveryNoAddress(Conflict):
 class DeliveryCustomersOnly(Forbidden):
     code = "delivery.customers_only"
     default_message = "Only customers get delivery quotes."
+
+
+class DeliveryNotFound(NotFound):
+    code = "delivery.not_found"
+    default_message = "Delivery not found."
+
+
+class DeliveryForbidden(Forbidden):
+    code = "delivery.forbidden"
+    default_message = "Only an operator or admin can assign couriers."
+
+
+class DeliveryCourierInvalid(ValidationFailed):
+    code = "delivery.courier_invalid"
+    default_message = "Choose an active courier."
+
+
+class DeliveryOrderNotReady(Conflict):
+    code = "delivery.order_not_ready"
+    default_message = "Only packed orders or failed deliveries can be given to a courier."
+
+
+class DeliveryAlreadyPickedUp(Conflict):
+    code = "delivery.already_picked_up"
+    default_message = "The courier already has this order; record the outcome first."
+
+
+class DeliveryAlreadyAssigned(Conflict):
+    code = "delivery.already_assigned"
+    default_message = "This order already has an active delivery."
+
+
+class DeliveryIllegalState(Conflict):
+    code = "delivery.illegal_state"
+    default_message = "This delivery cannot do that now."
+
+
+class DeliveryCashInvalid(ValidationFailed):
+    code = "delivery.cash_invalid"
+    default_message = "Enter the cash collected as whole so\u2018m."
+
+
+class DeliveryProblemInvalid(ValidationFailed):
+    code = "delivery.problem_invalid"
+    default_message = "Choose a problem reason."

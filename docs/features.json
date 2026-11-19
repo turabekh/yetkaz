@@ -954,7 +954,9 @@
         "Buttons Picked up, Delivered and Problem drive the order status; cash collected is recorded",
         "The same actions exist on a `/staff/courier` page for a courier without Telegram"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-19T04:13:30Z",
+      "finished_at": "2026-11-19T05:33:38Z"
     },
     {
       "id": "F-217",

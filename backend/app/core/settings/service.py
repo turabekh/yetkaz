@@ -7,6 +7,8 @@ from typing import Any
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.settings.entities import (
+    COURIER_FIELDS,
+    COURIER_TEMPLATE,
     HTTPS_URL,
     ORDER_TEMPLATE,
     OUTCOME_FIELDS,
@@ -103,6 +105,10 @@ def coerce_text(definition: SettingDef, raw: Any) -> str:
     if definition.format == OUTCOME_TEMPLATE and len(value) > TEMPLATE_MAX_LENGTH:
         raise OutOfRange(definition.key)
     if definition.format == OUTCOME_TEMPLATE and not is_order_template(value, OUTCOME_FIELDS):
+        raise InvalidType(definition.key)
+    if definition.format == COURIER_TEMPLATE and len(value) > TEMPLATE_MAX_LENGTH:
+        raise OutOfRange(definition.key)
+    if definition.format == COURIER_TEMPLATE and not is_order_template(value, COURIER_FIELDS):
         raise InvalidType(definition.key)
     return value
 

@@ -1,6 +1,6 @@
 from aiogram import Dispatcher
 
-from app.bot.routers import addresses, customer, errors, link, substitutions
+from app.bot.routers import addresses, couriers, customer, errors, link, substitutions
 from app.bot.services import BotServices
 
 
@@ -9,6 +9,7 @@ def build_dispatcher(services: BotServices) -> Dispatcher:
     dispatcher.errors.register(errors.on_error)
     dispatcher.include_router(link.build_router())
     dispatcher.include_router(substitutions.build_router())
+    dispatcher.include_router(couriers.build_router())
     dispatcher.include_router(addresses.build_router())
     dispatcher.include_router(customer.build_router())
     return dispatcher

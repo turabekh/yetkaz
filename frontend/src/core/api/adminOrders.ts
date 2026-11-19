@@ -1,4 +1,5 @@
 import type { PackingSlip } from './picking'
+import type { CourierOption, Delivery } from './courier'
 import { api, type ApiClient } from './client'
 import type { ApprovalDecision, OrderStatus, PaymentMethod, SubstitutionPolicy } from './orders'
 import type { WeightApproval, WeightRequest } from './picking'
@@ -103,6 +104,7 @@ export interface AdminOrderDetail {
   events: OrderTimelineEvent[]
   allowed_events: OrderEventKind[]
   packing?: PackingSlip | null
+  delivery?: Delivery | null
 }
 
 export interface AdminOrderQuery {
@@ -143,6 +145,9 @@ export function adminOrdersApi(client: ApiClient = api) {
       client.request<AdminOrderDetail>(`${path(id)}/events`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(reason ? { event, reason } : { event }) }),
     override: (id: string, toStatus: AdminOrderStatus, reason: string) =>
       client.request<AdminOrderDetail>(`${path(id)}/override`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ to_status: toStatus, reason }) }),
+    couriers: () => client.request<{ items: CourierOption[] }>('/admin/couriers'),
+    assign: (id: string, courierId: string) =>
+      client.request<AdminOrderDetail>(`${path(id)}/delivery`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ courier_id: courierId }) }),
     answer: (id: string, requestId: string, decision: ApprovalDecision, note: string | null) =>
       client.request<AdminOrderDetail>(`${path(id)}/approvals/${encodeURIComponent(requestId)}`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(note ? { decision, note } : { decision }) })
   }

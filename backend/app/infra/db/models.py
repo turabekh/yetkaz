@@ -1021,3 +1021,53 @@ class SubstitutionRequestRow(IdMixin, StoreScopedMixin, Base):
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     telegram_chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     telegram_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+
+class DeliveryRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "deliveries"
+    __table_args__ = (
+        CheckConstraint("provider IN ('own', 'yandex')", name="provider"),
+        CheckConstraint(
+            "status IN ('assigned', 'picked_up', 'delivered', 'failed', 'cancelled', 'reassigned')",
+            name="status",
+        ),
+        CheckConstraint(
+            "problem_reason IS NULL OR problem_reason IN"
+            " ('no_answer', 'wrong_address', 'refused', 'other')",
+            name="problem_reason",
+        ),
+        CheckConstraint(
+            "(cash_collected IS NULL OR cash_collected >= 0)"
+            " AND (cash_expected IS NULL OR cash_expected >= 0)",
+            name="cash_non_negative",
+        ),
+        Index(
+            "uq_deliveries_active_order",
+            "order_id",
+            unique=True,
+            postgresql_where=text("status IN ('assigned', 'picked_up')"),
+        ),
+        Index("ix_deliveries_courier_id_status", "courier_id", "status"),
+    )
+
+    order_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    provider: Mapped[str] = mapped_column(String(16), nullable=False, default="own")
+    courier_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    assigned_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    picked_up_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    failed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    problem_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    problem_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cash_expected: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    cash_collected: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    telegram_chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    telegram_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

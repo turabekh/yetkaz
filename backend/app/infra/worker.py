@@ -6,6 +6,7 @@ from typing import Any
 from app.core.accounts.service import DEFAULT_STORE_SLUG
 from app.core.clock import Clock, SystemClock
 from app.core.jobs.registry import (
+    COURIER_CARD,
     DAILY_ALERTS,
     HANDLERS,
     ORDER_NOTIFY,
@@ -38,6 +39,7 @@ def process_worker_id() -> str:
 
 def worker_handlers(clock: Clock, messenger: Messenger) -> dict[str, Handler]:
     # AI-CONTEXT: imported here because app.infra.addresses imports this module (cycle).
+    from app.infra.couriers import courier_card_job
     from app.infra.picking import substitution_expire_job, substitution_notify_job
 
     return {
@@ -47,6 +49,7 @@ def worker_handlers(clock: Clock, messenger: Messenger) -> dict[str, Handler]:
         ORDER_NOTIFY: order_notify_job(clock, messenger),
         SUBSTITUTION_EXPIRE: substitution_expire_job(clock),
         SUBSTITUTION_NOTIFY: substitution_notify_job(clock, messenger),
+        COURIER_CARD: courier_card_job(clock, messenger),
     }
 
 

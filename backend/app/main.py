@@ -9,6 +9,7 @@ from app.api.addresses.router import public_router as public_maps_router
 from app.api.addresses.router import router as addresses_router
 from app.api.admin.audit import router as audit_router
 from app.api.admin.categories import router as categories_router
+from app.api.admin.couriers import router as admin_couriers_router
 from app.api.admin.dev import router as dev_router
 from app.api.admin.flags import router as admin_flags_router
 from app.api.admin.orders import router as admin_orders_router
@@ -38,6 +39,7 @@ from app.api.impersonation import router as impersonation_router
 from app.api.orders.router import checkout_router
 from app.api.orders.router import router as orders_router
 from app.api.staff.barcodes import router as staff_barcodes_router
+from app.api.staff.courier import router as staff_courier_router
 from app.api.staff.picking import router as staff_picking_router
 from app.api.staff.products import router as staff_products_router
 from app.api.staff.sales import router as staff_sales_router
@@ -66,6 +68,7 @@ from app.infra.catalog import (
     product_service_factory,
     storefront_service_factory,
 )
+from app.infra.couriers import delivery_service_factory
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.health import SqlHealthProbe
 from app.infra.delivery import cart_delivery_service_factory, delivery_zone_service_factory
@@ -169,6 +172,7 @@ def create_app(
     application.state.order_placement_service = order_placement_service_factory(clock)
     application.state.order_status_service = order_status_service_factory(clock)
     application.state.picking_service = picking_service_factory(clock)
+    application.state.delivery_service = delivery_service_factory(clock)
     application.state.report_service = report_service_factory(clock)
     application.state.messenger = build_messenger()
     application.state.alert_service = alert_service_factory(clock, application.state.messenger)
@@ -242,6 +246,8 @@ def create_app(
     application.include_router(dev_router)
     application.include_router(admin_orders_router)
     application.include_router(staff_picking_router)
+    application.include_router(staff_courier_router)
+    application.include_router(admin_couriers_router)
     return application
 
 

@@ -17,6 +17,7 @@ from app.core.telegram.service import CallbackService, TelegramChatService
 from app.infra.accounts import settings_service_factory, telegram_link_service_factory
 from app.infra.addresses import address_draft_scope
 from app.infra.auth.throttle import InMemoryLoginThrottle
+from app.infra.couriers import courier_tap_scope
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.telegram import SqlCallbackRepo, SqlTelegramChatRepo, SqlTelegramUsers
 from app.infra.messaging import (
@@ -87,6 +88,7 @@ def bot_services(
         link_scope(unit_of_work, clock, throttle or InMemoryLoginThrottle()),
         address_draft_scope(unit_of_work, clock),
         substitution_tap_scope(unit_of_work, clock),
+        courier_tap_scope(unit_of_work, clock),
     )
 
 

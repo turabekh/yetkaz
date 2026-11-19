@@ -68,7 +68,7 @@ TRANSITIONS: dict[tuple[OrderStatus, OrderEventKind], Transition] = {
         S.DELIVERY_FAILED, frozenset({A.COURIER, A.OPERATOR, A.ADMIN})
     ),
     (S.DELIVERY_FAILED, E.REDISPATCH): Transition(
-        S.OUT_FOR_DELIVERY, frozenset({A.OPERATOR, A.ADMIN})
+        S.OUT_FOR_DELIVERY, frozenset({A.OPERATOR, A.COURIER, A.ADMIN})
     ),
     (S.CONFIRMED, E.CANCEL): Transition(S.CANCELLED, frozenset({A.CUSTOMER, A.OPERATOR, A.ADMIN})),
     (S.PICKING, E.CANCEL): Transition(S.CANCELLED, STAFF_CANCEL, True),

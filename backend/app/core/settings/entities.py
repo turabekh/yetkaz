@@ -127,6 +127,8 @@ SUBSTITUTE_TEMPLATE = "substitute_template"
 SUBSTITUTE_FIELDS = frozenset({"product", "substitute", "qty", "price", "minutes"})
 OUTCOME_TEMPLATE = "outcome_template"
 OUTCOME_FIELDS = frozenset({"product"})
+COURIER_TEMPLATE = "courier_template"
+COURIER_FIELDS = frozenset({"number", "name", "phone", "address", "bags", "amount"})
 
 
 def is_order_template(value: str, fields: frozenset[str] = TEMPLATE_FIELDS) -> bool:

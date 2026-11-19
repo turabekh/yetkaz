@@ -6,9 +6,11 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.approvals import ApprovalOut, approval_out
-from app.api.deps import OrderStatuses, Picking, require_roles
+from app.api.delivery_out import DeliveryOut, delivery_out
+from app.api.deps import Deliveries, OrderStatuses, Picking, require_roles
 from app.api.packing import SlipOut, slip_out
 from app.core.accounts.entities import AccessClaims, Role
+from app.core.delivery.couriers import DeliveryService
 from app.core.fulfilment.picking import PickingService
 from app.core.notifications.service import Notification
 from app.core.orders.machine import REASON_MAX, OrderEventKind, actors_for
@@ -127,6 +129,7 @@ class OrderDetailOut(BaseModel):
     events: list[EventOut]
     allowed_events: list[str]
     packing: SlipOut | None = None
+    delivery: DeliveryOut | None = None
 
 
 class EventIn(BaseModel):
@@ -283,17 +286,47 @@ async def list_orders(
 
 
 async def full_detail(
-    order_id: str, actor: OrderActor, service: OrderStatusService, picking: PickingService
+    order_id: str,
+    actor: OrderActor,
+    service: OrderStatusService,
+    picking: PickingService,
+    deliveries: DeliveryService,
 ) -> OrderDetailOut:
     packing = await picking.packing(order_id, actor)
-    return detail_out(await service.detail(order_id, actor), slip_out(packing) if packing else None)
+    out = detail_out(await service.detail(order_id, actor), slip_out(packing) if packing else None)
+    delivery = await deliveries.for_order(order_id, actor)
+    out.delivery = delivery_out(delivery) if delivery else None
+    return out
+
+
+class AssignIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    courier_id: UUID
+
+
+@router.post("/{order_id}/delivery", response_model=OrderDetailOut, response_model_by_alias=True)
+async def assign_courier(
+    order_id: UUID,
+    body: AssignIn,
+    claims: OrderClaims,
+    service: OrderStatuses,
+    picking: Picking,
+    deliveries: Deliveries,
+) -> OrderDetailOut:
+    actor = actor_of(claims)
+    await deliveries.assign(str(order_id), str(body.courier_id), actor)
+    return await full_detail(str(order_id), actor, service, picking, deliveries)
 
 
 @router.get("/{order_id}", response_model=OrderDetailOut, response_model_by_alias=True)
 async def get_order(
-    order_id: UUID, claims: OrderClaims, service: OrderStatuses, picking: Picking
+    order_id: UUID,
+    claims: OrderClaims,
+    service: OrderStatuses,
+    picking: Picking,
+    deliveries: Deliveries,
 ) -> OrderDetailOut:
-    return await full_detail(str(order_id), actor_of(claims), service, picking)
+    return await full_detail(str(order_id), actor_of(claims), service, picking, deliveries)
 
 
 @router.post("/{order_id}/events", response_model=OrderDetailOut, response_model_by_alias=True)
@@ -303,10 +336,11 @@ async def post_event(
     claims: OrderClaims,
     service: OrderStatuses,
     picking: Picking,
+    deliveries: Deliveries,
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await service.transition(str(order_id), body.event, actor, body.reason)
-    return await full_detail(str(order_id), actor, service, picking)
+    return await full_detail(str(order_id), actor, service, picking, deliveries)
 
 
 @router.post("/{order_id}/override", response_model=OrderDetailOut, response_model_by_alias=True)
@@ -316,10 +350,11 @@ async def override_status(
     claims: OrderClaims,
     service: OrderStatuses,
     picking: Picking,
+    deliveries: Deliveries,
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await service.override(str(order_id), body.to_status, body.reason, actor)
-    return await full_detail(str(order_id), actor, service, picking)
+    return await full_detail(str(order_id), actor, service, picking, deliveries)
 
 
 @router.post(
@@ -334,9 +369,10 @@ async def answer_approval(
     claims: OrderClaims,
     service: OrderStatuses,
     picking: Picking,
+    deliveries: Deliveries,
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await picking.answer(
         str(order_id), str(request_id), body.decision == "approve", actor, body.note
     )
-    return await full_detail(str(order_id), actor, service, picking)
+    return await full_detail(str(order_id), actor, service, picking, deliveries)

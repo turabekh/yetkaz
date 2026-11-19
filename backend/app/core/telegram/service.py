@@ -39,11 +39,11 @@ class CallbackService:
         self.clock = clock
         self.store_id = store_id
 
-    async def issue(self, action: str, payload: dict) -> str:
+    async def issue(self, action: str, payload: dict, ttl: timedelta = CALLBACK_TTL) -> str:
         callback_id = secrets.token_urlsafe(9)
         now = self.clock.now()
         await self.repo.prune_expired(self.store_id, now, PRUNE_BATCH)
-        expires_at = now + CALLBACK_TTL
+        expires_at = now + ttl
         await self.repo.add(StoredCallback(callback_id, self.store_id, action, payload, expires_at))
         return f"{action}:{callback_id}"
 

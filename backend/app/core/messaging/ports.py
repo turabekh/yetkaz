@@ -28,6 +28,8 @@ class Messenger(Protocol):
 
     async def answer_callback(self, callback_id: str, text: str | None = None) -> None: ...
 
+    async def send_location(self, chat_id: int, lat: float, lng: float) -> int | None: ...
+
 
 class RecipientUnreachable(Exception):
     pass

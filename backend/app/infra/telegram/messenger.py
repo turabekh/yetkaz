@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from aiogram import Bot
@@ -41,28 +43,34 @@ def markup(keyboard: Keyboard | None) -> Any:
     )
 
 
+@contextmanager
+def mapped_errors() -> Iterator[None]:
+    try:
+        yield
+    except TelegramForbiddenError as failure:
+        raise RecipientUnreachable(str(failure)) from failure
+    except TelegramBadRequest as failure:
+        if "chat not found" in str(failure).lower():
+            raise RecipientUnreachable(str(failure)) from failure
+        raise MessageRejected(str(failure)) from failure
+
+
 class TelegramMessenger:
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
 
     async def send(self, chat_id: int, text: str, keyboard: Keyboard | None = None) -> int | None:
-        try:
+        with mapped_errors():
             sent = await self.bot.send_message(
                 chat_id, text, reply_markup=markup(keyboard), parse_mode=None
             )
-        except TelegramForbiddenError as failure:
-            raise RecipientUnreachable(str(failure)) from failure
-        except TelegramBadRequest as failure:
-            if "chat not found" in str(failure).lower():
-                raise RecipientUnreachable(str(failure)) from failure
-            raise MessageRejected(str(failure)) from failure
         return getattr(sent, "message_id", None)
 
     async def edit(
         self, chat_id: int, message_id: int, text: str, keyboard: Keyboard | None = None
     ) -> None:
         reply_markup = markup(keyboard) if keyboard and keyboard.inline else None
-        try:
+        with mapped_errors():
             await self.bot.edit_message_text(
                 text,
                 chat_id=chat_id,
@@ -70,12 +78,11 @@ class TelegramMessenger:
                 reply_markup=reply_markup,
                 parse_mode=None,
             )
-        except TelegramForbiddenError as failure:
-            raise RecipientUnreachable(str(failure)) from failure
-        except TelegramBadRequest as failure:
-            if "chat not found" in str(failure).lower():
-                raise RecipientUnreachable(str(failure)) from failure
-            raise MessageRejected(str(failure)) from failure
+
+    async def send_location(self, chat_id: int, lat: float, lng: float) -> int | None:
+        with mapped_errors():
+            sent = await self.bot.send_location(chat_id, latitude=lat, longitude=lng)
+        return getattr(sent, "message_id", None)
 
     async def answer_callback(self, callback_id: str, text: str | None = None) -> None:
         await self.bot.answer_callback_query(callback_id, text=text)

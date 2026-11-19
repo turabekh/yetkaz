@@ -31,7 +31,7 @@ EXPECTED = {
     ("packed", "dispatch"): ("out_for_delivery", {A.COURIER} | STAFF, False),
     ("out_for_delivery", "deliver"): ("delivered", {A.COURIER} | STAFF, False),
     ("out_for_delivery", "fail_delivery"): ("delivery_failed", {A.COURIER} | STAFF, False),
-    ("delivery_failed", "redispatch"): ("out_for_delivery", STAFF, False),
+    ("delivery_failed", "redispatch"): ("out_for_delivery", {A.COURIER} | STAFF, False),
     ("confirmed", "cancel"): ("cancelled", {A.CUSTOMER} | STAFF, False),
     ("picking", "cancel"): ("cancelled", STAFF, True),
     ("awaiting_customer", "cancel"): ("cancelled", STAFF, True),

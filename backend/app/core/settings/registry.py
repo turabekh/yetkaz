@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from app.core.settings.entities import (
+    COURIER_TEMPLATE,
     HTTPS_URL,
     ORDER_TEMPLATE,
     OUTCOME_TEMPLATE,
@@ -229,6 +230,97 @@ NOTIFY_ENTRIES = (
             format=PLAIN_TEXT,
         )
         for unit, words in SUBSTITUTION_UNITS.items()
+        for locale in ("uz", "ru")
+    ),
+)
+
+
+COURIER_TEMPLATES = {
+    "card": (
+        "Buyurtma №{number}\nMijoz: {name}\nTelefon: {phone}\nManzil: {address}\n"
+        "Sumkalar: {bags}\n{amount}",
+        "\u0417\u0430к\u0430\u0437 №{number}\n\u041aли\u0435нт: {name}\n"
+        "\u0422\u0435л\u0435ф\u043eн: {phone}\n\u0410д\u0440\u0435\u0441: {address}\n"
+        "П\u0430к\u0435т\u043eв: {bags}\n{amount}",
+        "the job card sent to the courier",
+    ),
+    "collect": (
+        "Olish kerak: {amount} so\u2018m",
+        "П\u043eл\u0443чить: {amount} \u0441\u0443м",
+        "the amount line on a cash order",
+    ),
+    "outcome_delivered": (
+        "Buyurtma №{number} yetkazildi. Rahmat!",
+        "\u0417\u0430к\u0430\u0437 №{number} "
+        "д\u043e\u0441т\u0430вл\u0435н. \u0421п\u0430\u0441и\u0431\u043e!",
+        "the card text after delivery",
+    ),
+    "outcome_failed": (
+        "Buyurtma №{number}: muammo qayd etildi. Operator siz bilan bog\u2018lanadi.",
+        "\u0417\u0430к\u0430\u0437 №{number}: "
+        "п\u0440\u043e\u0431л\u0435м\u0430 \u0437\u0430пи\u0441\u0430н\u0430. "
+        "\u041eп\u0435\u0440\u0430т\u043e\u0440 \u0441вяж\u0435т\u0441я \u0441 в\u0430ми.",
+        "the card text after a problem",
+    ),
+    "outcome_cancelled": (
+        "Buyurtma №{number} bekor qilindi.",
+        "\u0417\u0430к\u0430\u0437 №{number} \u043eтм\u0435нён.",
+        "the card text after the delivery is cancelled",
+    ),
+    "outcome_reassigned": (
+        "Buyurtma №{number} boshqa kuryerga berildi.",
+        "\u0417\u0430к\u0430\u0437 №{number} "
+        "п\u0435\u0440\u0435д\u0430н "
+        "д\u0440\u0443\u0433\u043eм\u0443 к\u0443\u0440ь\u0435\u0440\u0443.",
+        "the card text after the order is given to another courier",
+    ),
+}
+COURIER_LABELS = {
+    "paid": ("To\u2018langan", "\u041eпл\u0430ч\u0435н\u043e"),
+    "button_picked_up": ("Olib ketdim", "\u0417\u0430\u0431\u0440\u0430л"),
+    "button_delivered": ("Yetkazdim", "Д\u043e\u0441т\u0430вил"),
+    "button_problem": ("Muammo", "П\u0440\u043e\u0431л\u0435м\u0430"),
+    "reason_no_answer": ("Javob bermadi", "\u041d\u0435 \u043eтв\u0435ч\u0430\u0435т"),
+    "reason_wrong_address": (
+        "Manzil noto\u2018g\u2018ri",
+        "\u041d\u0435в\u0435\u0440ный \u0430д\u0440\u0435\u0441",
+    ),
+    "reason_refused": ("Rad etdi", "\u041eтк\u0430\u0437\u0430л\u0441я"),
+    "reason_other": ("Boshqa", "Д\u0440\u0443\u0433\u043e\u0435"),
+    "button_back": ("Orqaga", "\u041d\u0430\u0437\u0430\u0434"),
+}
+COURIER_HINT = (
+    " Fields: {number}, {name}, {phone}, {address}, {bags}, {amount}."
+    " Write {{ or }} for a literal brace."
+)
+
+COURIER_ENTRIES = (
+    *(
+        SettingDef(
+            f"courier.{name}_{locale}",
+            T.TEXT,
+            "notifications",
+            f"Courier: {name.replace('_', ' ')} ({language(locale)})",
+            f"Telegram text for {texts[2]}, for couriers using {language(locale)}. At most "
+            f"3000 characters." + COURIER_HINT,
+            default=texts[0 if locale == "uz" else 1],
+            format=COURIER_TEMPLATE,
+        )
+        for name, texts in COURIER_TEMPLATES.items()
+        for locale in ("uz", "ru")
+    ),
+    *(
+        SettingDef(
+            f"courier.{name}_{locale}",
+            T.STR,
+            "notifications",
+            f"Courier: {name.replace('_', ' ')} ({language(locale)})",
+            f"Label on the courier job card ({name.replace('_', ' ')}) for couriers using "
+            f"{language(locale)}.",
+            default=texts[0 if locale == "uz" else 1],
+            format=PLAIN_TEXT,
+        )
+        for name, texts in COURIER_LABELS.items()
         for locale in ("uz", "ru")
     ),
 )
@@ -719,6 +811,7 @@ ENTRIES = (
         "Merchant ID issued by Payme for this store.",
     ),
     *NOTIFY_ENTRIES,
+    *COURIER_ENTRIES,
 )
 
 REGISTRY: dict[str, SettingDef] = {entry.key: entry for entry in ENTRIES}
