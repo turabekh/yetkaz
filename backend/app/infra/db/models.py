@@ -941,7 +941,7 @@ class PickActionRow(IdMixin, StoreScopedMixin, Base):
     __tablename__ = "pick_actions"
     __table_args__ = (
         UniqueConstraint("store_id", "client_action_id"),
-        CheckConstraint("kind IN ('pick', 'unpick')", name="kind"),
+        CheckConstraint("kind IN ('pick', 'unpick', 'out', 'sub')", name="kind"),
     )
 
     order_id: Mapped[str] = mapped_column(
@@ -965,7 +965,12 @@ class PickActionRow(IdMixin, StoreScopedMixin, Base):
 class SubstitutionRequestRow(IdMixin, StoreScopedMixin, Base):
     __tablename__ = "substitution_requests"
     __table_args__ = (
-        CheckConstraint("kind IN ('overweight')", name="kind"),
+        CheckConstraint("kind IN ('overweight', 'substitute')", name="kind"),
+        CheckConstraint(
+            "kind <> 'substitute' OR (substitute_product_id IS NOT NULL"
+            " AND substitute_unit_price IS NOT NULL AND substitute_unit_price >= 0)",
+            name="substitute_fields",
+        ),
         CheckConstraint("status IN ('pending', 'approved', 'rejected', 'expired')", name="status"),
         CheckConstraint("proposed_qty > 0 AND proposed_line_total >= 0", name="proposed_positive"),
         Index(
@@ -998,3 +1003,13 @@ class SubstitutionRequestRow(IdMixin, StoreScopedMixin, Base):
     answered_by: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    substitute_product_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    substitute_unit_price: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    telegram_chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    telegram_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

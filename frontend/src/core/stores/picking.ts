@@ -10,10 +10,12 @@ export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 
 export interface PickAction {
   id: string
-  kind: 'pick' | 'unpick' | 'scan'
+  kind: 'pick' | 'unpick' | 'scan' | 'out' | 'sub'
   itemId: string
   code: string | null
   qty?: string | null
+  productId?: string
+  productName?: { uz: string; ru: string }
 }
 
 export const pickRequestTimeoutMs = 15000
@@ -31,7 +33,7 @@ export function listKey(userId: string, orderId: string): string {
 function isAction(value: unknown): value is PickAction {
   if (typeof value !== 'object' || value === null) return false
   const record = value as Record<string, unknown>
-  return typeof record.id === 'string' && typeof record.itemId === 'string' && ['pick', 'unpick', 'scan'].includes(String(record.kind))
+  return typeof record.id === 'string' && typeof record.itemId === 'string' && ['pick', 'unpick', 'scan', 'out', 'sub'].includes(String(record.kind))
 }
 
 function isPickList(value: unknown): value is PickList {
@@ -243,6 +245,11 @@ export const usePickListStore = defineStore('pickList', {
       if (action.kind === 'unpick') {
         line.status = 'pending'
         line.picked_qty = null
+      } else if (action.kind === 'out') {
+        line.status = 'out'
+      } else if (action.kind === 'sub') {
+        if (this.list?.substitution_policy === 'best_match') line.status = 'substituted'
+        else line.request = { id: action.id, kind: 'substitute', proposed_qty: action.qty ?? '0', proposed_line_total: 0, expires_at: null, substitute: null }
       } else if (line.is_weighed && action.qty && this.list?.overweight_pct !== undefined && isOverweight(action.qty, line.requested_qty, this.list.overweight_pct)) {
         line.weight_approval = 'pending'
         line.request = { id: action.id, proposed_qty: action.qty, proposed_line_total: weighedLineTotal(action.qty, line.unit_price ?? 0) ?? 0 }
@@ -271,6 +278,22 @@ export const usePickListStore = defineStore('pickList', {
       this.errorCode = null
       this.enqueue('pick', line, null, client, qty)
     },
+    markOut(itemId: string, client: PickingApi = pickingApi()) {
+      const line = this.lineById(itemId)
+      if (!line || line.status !== 'pending' || line.request || !this.canPick) return
+      this.errorCode = null
+      this.enqueue('out', line, null, client)
+    },
+    substitute(itemId: string, productId: string, qty: string, client: PickingApi = pickingApi()) {
+      const line = this.lineById(itemId)
+      if (!line || line.status !== 'pending' || line.request || !this.canPick || this.list?.substitution_policy === 'no_substitute') return
+      this.errorCode = null
+      const action: PickAction = { id: newActionId(), kind: 'sub', itemId: line.id, code: null, qty, productId }
+      this.pending.push(action)
+      this.applyOptimistic(action)
+      this.persist()
+      void this.flush(client)
+    },
     scan(code: string, client: PickingApi = pickingApi()) {
       const trimmed = code.trim()
       if (!trimmed || !this.canPick) return
@@ -291,6 +314,8 @@ export const usePickListStore = defineStore('pickList', {
       this.enqueue('scan', line, trimmed, client)
     },
     send(action: PickAction, orderId: string, client: PickingApi, signal: AbortSignal): Promise<PickLine> {
+      if (action.kind === 'out') return client.out(orderId, action.itemId, action.id, signal)
+      if (action.kind === 'sub') return client.substitute(orderId, action.itemId, action.productId ?? '', action.qty ?? '', action.id, signal)
       if (action.kind === 'scan') return client.scan(orderId, action.code ?? '', action.id, signal)
       if (action.kind === 'unpick') return client.unpick(orderId, action.itemId, action.id, signal)
       return client.pick(orderId, action.itemId, action.id, signal, action.qty ?? null)
@@ -332,6 +357,7 @@ export const usePickListStore = defineStore('pickList', {
             if (epoch !== this.epoch) return
             this.retryInMs = 0
             this.settle(action, line)
+            if (action.kind === 'sub') await this.resync(orderId, client, epoch)
           } catch (error) {
             if (epoch !== this.epoch) return
             if (error instanceof ApiError && conflictStatuses.has(error.status)) {

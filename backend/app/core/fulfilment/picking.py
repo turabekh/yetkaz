@@ -1,9 +1,10 @@
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
-from typing import Protocol
+from typing import Any, Protocol
 
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
@@ -15,11 +16,17 @@ from app.core.fulfilment.errors import (
     PickingAwaitingCustomer,
     PickingBarcodeNotInOrder,
     PickingItemNotFound,
+    PickingLineNotPending,
     PickingNotClaimer,
     PickingNotOpen,
     PickingOrderNotFound,
+    PickingQtyInvalid,
     PickingReleaseForbidden,
+    PickingRequestExpired,
     PickingStockNegative,
+    PickingSubstituteInOrder,
+    PickingSubstituteUnavailable,
+    PickingSubstitutionNotAllowed,
     PickingWeightInvalid,
     PickingWeightNotAllowed,
     PickingWeightRequired,
@@ -29,9 +36,18 @@ from app.core.inventory.entities import MovementDraft, MovementType, Reservation
 from app.core.inventory.errors import InventoryNegativeNotAllowed
 from app.core.inventory.ports import SettingsReader
 from app.core.inventory.service import InventoryService
+from app.core.jobs.entities import JobContext
+from app.core.jobs.registry import SUBSTITUTION_EXPIRE, SUBSTITUTION_NOTIFY, Handler
 from app.core.orders.cart import line_total
 from app.core.orders.machine import Actor, OrderEventKind, clean_reason
-from app.core.orders.placement import ORDER_REF, ApprovalRequest, Order, OrderItem, OrderStatus
+from app.core.orders.placement import (
+    ORDER_REF,
+    ApprovalRequest,
+    Order,
+    OrderItem,
+    OrderStatus,
+    SubstitutionPolicy,
+)
 from app.core.orders.status import CUSTOMER_ONLY, OrderActor, OrderStatusService, PersonRef, owns
 
 PICK_REF = "order_item"
@@ -55,6 +71,12 @@ REJECTED = "rejected"
 QTY_PLACES = Decimal("0.001")
 PENDING = "pending"
 PICKED = "picked"
+OUT = "out"
+SUBSTITUTED = "substituted"
+SUBSTITUTE = "substitute"
+SUB = "sub"
+EXPIRED = "expired"
+TIMEOUT_KEY = "substitution.timeout_minutes"
 DIGITS = re.compile(r"(\d+)")
 
 
@@ -116,6 +138,18 @@ class PickList:
         return len(self.lines)
 
 
+@dataclass(frozen=True)
+class SubstituteProduct:
+    id: str
+    name_uz: str
+    name_ru: str
+    unit: str
+    step: Decimal
+    is_weighed: bool
+    price: int
+    active: bool
+
+
 class PickingRepo(Protocol):
     async def queue(self, store_id: str, picker_id: str | None) -> list[QueueEntry]: ...
 
@@ -155,9 +189,17 @@ class PickingRepo(Protocol):
 
     async def pending_count(self, store_id: str, order_id: str) -> int: ...
 
+    async def pending_substitutes(
+        self, store_id: str, order_id: str, exclude: str | None = None
+    ) -> set[str]: ...
+
     async def pending_item_by_barcode(
         self, store_id: str, order_id: str, code: str
     ) -> str | None: ...
+
+    async def product(self, store_id: str, product_id: str) -> SubstituteProduct | None: ...
+
+    async def add_item(self, item: OrderItem, substitute_for: str) -> None: ...
 
 
 def check_weight(item: OrderItem, weight: Decimal | None) -> None:
@@ -402,6 +444,29 @@ class PickingService:
             actor.store_id, item.id, PICKED, qty, line_total(item.unit_price, qty), approval
         )
 
+    async def expiry(self, store_id: str) -> datetime:
+        minutes = int(await self.settings.get(TIMEOUT_KEY, store_id))
+        return self.clock.now() + timedelta(minutes=minutes)
+
+    async def open_request(self, request: ApprovalRequest) -> None:
+        await self.repo.add_request(request)
+        await self.status.jobs.enqueue(
+            SUBSTITUTION_EXPIRE,
+            {"request_id": request.id},
+            request.store_id,
+            run_at=request.expires_at,
+            dedupe_key=f"{SUBSTITUTION_EXPIRE}:{request.id}",
+        )
+        await self.notify_customer(request.store_id, request.id, "open")
+
+    async def notify_customer(self, store_id: str, request_id: str, phase: str) -> None:
+        await self.status.jobs.enqueue(
+            SUBSTITUTION_NOTIFY,
+            {"request_id": request_id},
+            store_id,
+            dedupe_key=f"{SUBSTITUTION_NOTIFY}:{request_id}:{phase}",
+        )
+
     async def ask(self, order: Order, item: OrderItem, qty: Decimal, actor: OrderActor) -> None:
         request = ApprovalRequest(
             new_id(),
@@ -414,8 +479,9 @@ class PickingService:
             APPROVAL_PENDING,
             actor.user_id,
             self.clock.now(),
+            expires_at=await self.expiry(actor.store_id),
         )
-        await self.repo.add_request(request)
+        await self.open_request(request)
         await self.repo.set_item(
             actor.store_id, item.id, PENDING, None, item.line_total, APPROVAL_PENDING
         )
@@ -462,11 +528,17 @@ class PickingService:
             raise ApprovalNotFound()
         if request.status != APPROVAL_PENDING:
             raise ApprovalNotPending(fields={"status": request.status})
+        if request.expires_at is not None and self.clock.now() >= request.expires_at:
+            raise PickingRequestExpired(fields={"expires_at": request.expires_at.isoformat()})
         if order.status != OrderStatus.AWAITING_CUSTOMER.value:
             raise PickingNotOpen(fields={"status": order.status})
         item = (await self.line(order_id, request.order_item_id, actor)).item
         decision = APPROVED if approve else REJECTED
-        if approve:
+        if request.kind == SUBSTITUTE and approve:
+            await self.apply(order, item, request, actor)
+        elif request.kind == SUBSTITUTE:
+            await self.drop(order, item, actor)
+        elif approve:
             await self.take(order, item, request.proposed_qty, APPROVED, actor)
         else:
             await self.repo.set_item(
@@ -474,9 +546,10 @@ class PickingService:
             )
         now = self.clock.now()
         await self.repo.answer_request(actor.store_id, request.id, decision, actor.user_id, now)
+        await self.notify_customer(actor.store_id, request.id, "closed")
         await self.retotal(order, actor)
         await self.audit.record(
-            "order.weight_answer",
+            "order.substitute_answer" if request.kind == SUBSTITUTE else "order.weight_answer",
             "order",
             order.id,
             {"request_id": request.id, "status": APPROVAL_PENDING},
@@ -545,3 +618,233 @@ class PickingService:
         if item_id is None:
             raise PickingBarcodeNotInOrder(fields={"code": "not_in_order"})
         return await self.pick(order_id, item_id, client_action_id, actor)
+
+    async def prepared(
+        self, order_id: str, item_id: str, client_action_id: str, actor: OrderActor, kind: str
+    ) -> tuple[Order, OrderItem] | None:
+        order = await self.locked(order_id, actor)
+        if await self.replayed(order_id, item_id, client_action_id, actor) is not None:
+            return None
+        if order.status not in WORKING:
+            raise PickingNotOpen(fields={"status": order.status})
+        picker = await self.repo.picker_of(actor.store_id, order_id)
+        if picker != actor.user_id and not actor.actors & SUPERVISORS:
+            raise PickingNotClaimer()
+        item = (await self.line(order_id, item_id, actor)).item
+        if item.status != PENDING:
+            raise PickingLineNotPending(fields={"status": item.status})
+        if item.weight_approval == APPROVAL_PENDING or item.request is not None:
+            raise PickingAwaitingCustomer()
+        await self.repo.add_action(
+            PickAction(
+                new_id(),
+                actor.store_id,
+                order_id,
+                item.id,
+                actor.user_id,
+                client_action_id,
+                kind,
+                Decimal("0.000"),
+                self.clock.now(),
+            )
+        )
+        return order, item
+
+    async def drop(
+        self, order: Order, item: OrderItem, actor: OrderActor, approval: str | None = None
+    ) -> None:
+        await self.inventory.release(actor.store_id, ORDER_REF, order.id, item.product_id)
+        await self.repo.set_item(actor.store_id, item.id, OUT, None, 0, approval)
+        await self.audit.record(
+            "picking.out",
+            "order_item",
+            item.id,
+            {"order_id": order.id, "number": order.number, "status": item.status},
+            {"order_id": order.id, "number": order.number, "status": OUT},
+            store_id=actor.store_id,
+        )
+
+    async def mark_out(
+        self, order_id: str, item_id: str, client_action_id: str, actor: OrderActor
+    ) -> PickLine:
+        found = await self.prepared(order_id, item_id, client_action_id, actor, OUT)
+        if found is not None:
+            order, item = found
+            await self.drop(order, item, actor)
+            await self.retotal(order, actor)
+        return await self.line(order_id, item_id, actor)
+
+    async def check_substitution_allowed(self, order: Order) -> None:
+        if order.substitution_policy == SubstitutionPolicy.NO_SUBSTITUTE.value:
+            raise PickingSubstitutionNotAllowed(fields={"policy": order.substitution_policy})
+
+    async def substitute_product(
+        self, order: Order, product_id: str, actor: OrderActor, request_id: str | None = None
+    ) -> SubstituteProduct:
+        product = await self.repo.product(actor.store_id, product_id)
+        if product is None or not product.active:
+            raise PickingSubstituteUnavailable(fields={"product_id": "unavailable"})
+        lines = await self.repo.lines(actor.store_id, order.id)
+        proposed = await self.repo.pending_substitutes(actor.store_id, order.id, request_id)
+        if product_id in proposed or any(line.item.product_id == product_id for line in lines):
+            raise PickingSubstituteInOrder(fields={"product_id": "in_order"})
+        return product
+
+    async def apply(
+        self, order: Order, item: OrderItem, request: ApprovalRequest, actor: OrderActor
+    ) -> None:
+        product = await self.substitute_product(
+            order, request.substitute_product_id or "", actor, request.id
+        )
+        qty = request.proposed_qty
+        price = request.substitute_unit_price or 0
+        added = OrderItem(
+            new_id(),
+            actor.store_id,
+            order.id,
+            product.id,
+            product.name_uz,
+            product.name_ru,
+            product.unit,
+            product.step,
+            product.is_weighed,
+            qty,
+            price,
+            line_total(price, qty),
+            item.sort,
+            PICKED,
+            qty,
+        )
+        await self.repo.add_item(added, item.id)
+        try:
+            await self.inventory.post(
+                actor.store_id,
+                [MovementDraft(product.id, -qty, MovementType.SALE_ONLINE, PICK_REF, added.id)],
+                actor.user_id,
+            )
+        except InventoryNegativeNotAllowed as exc:
+            raise PickingStockNegative(fields={"product_id": product.id}) from exc
+        await self.inventory.release(actor.store_id, ORDER_REF, order.id, item.product_id)
+        await self.repo.set_item(actor.store_id, item.id, SUBSTITUTED, None, 0, None)
+        await self.audit.record(
+            "picking.substitute",
+            "order_item",
+            item.id,
+            {"order_id": order.id, "number": order.number, "status": item.status},
+            {
+                "order_id": order.id,
+                "number": order.number,
+                "status": SUBSTITUTED,
+                "substitute_item_id": added.id,
+                "substitute_product_id": product.id,
+                "qty": str(qty),
+                "unit_price": price,
+            },
+            store_id=actor.store_id,
+        )
+
+    async def propose_substitute(
+        self,
+        order_id: str,
+        item_id: str,
+        product_id: str,
+        qty: Decimal,
+        client_action_id: str,
+        actor: OrderActor,
+    ) -> PickLine:
+        found = await self.prepared(order_id, item_id, client_action_id, actor, SUB)
+        if found is None:
+            return await self.line(order_id, item_id, actor)
+        order, item = found
+        await self.check_substitution_allowed(order)
+        product = await self.substitute_product(order, product_id, actor)
+        check_qty(product, qty)
+        request = ApprovalRequest(
+            new_id(),
+            actor.store_id,
+            order.id,
+            item.id,
+            SUBSTITUTE,
+            qty,
+            line_total(product.price, qty),
+            APPROVAL_PENDING,
+            actor.user_id,
+            self.clock.now(),
+            substitute_product_id=product.id,
+            substitute_unit_price=product.price,
+        )
+        if order.substitution_policy == SubstitutionPolicy.BEST_MATCH.value:
+            await self.apply(order, item, request, actor)
+            await self.retotal(order, actor)
+            return await self.line(order_id, item_id, actor)
+        request = replace(request, expires_at=await self.expiry(actor.store_id))
+        await self.open_request(request)
+        await self.audit.record(
+            "picking.substitute_request",
+            "order_item",
+            item.id,
+            None,
+            {
+                "order_id": order.id,
+                "number": order.number,
+                "request_id": request.id,
+                "substitute_product_id": product.id,
+                "qty": str(qty),
+                "line_total": request.proposed_line_total,
+            },
+            store_id=actor.store_id,
+        )
+        if order.status == OrderStatus.PICKING.value:
+            await self.status.transition(order.id, OrderEventKind.ASK_CUSTOMER.value, actor)
+        return await self.line(order_id, item_id, actor)
+
+    async def expire(self, store_id: str, request_id: str) -> bool:
+        actor = OrderActor(store_id, None, frozenset({Actor.SYSTEM}))
+        request = await self.repo.request(store_id, request_id)
+        if request is None:
+            return False
+        order = await self.status.orders.lock(store_id, request.order_id)
+        request = await self.repo.request(store_id, request_id)
+        if order is None or request is None or request.status != APPROVAL_PENDING:
+            return False
+        item = (await self.line(order.id, request.order_item_id, actor)).item
+        expired_at = request.expires_at or self.clock.now()
+        await self.repo.answer_request(store_id, request.id, EXPIRED, None, expired_at)
+        await self.notify_customer(store_id, request.id, "closed")
+        if item.status == PENDING:
+            await self.drop(order, item, actor, REJECTED if request.kind == OVERWEIGHT else None)
+        await self.retotal(order, actor)
+        await self.audit.record(
+            "order.request_expired",
+            "order",
+            order.id,
+            {"request_id": request.id, "status": APPROVAL_PENDING},
+            {"request_id": request.id, "order_item_id": item.id, "status": EXPIRED},
+            store_id=store_id,
+        )
+        if (
+            order.status == OrderStatus.AWAITING_CUSTOMER.value
+            and await self.repo.pending_count(store_id, order.id) == 0
+        ):
+            await self.status.transition(order.id, OrderEventKind.CUSTOMER_ANSWERED.value, actor)
+        return True
+
+
+def check_qty(product: SubstituteProduct, qty: Decimal) -> None:
+    if not qty.is_finite() or qty <= 0 or qty != qty.quantize(QTY_PLACES):
+        raise PickingQtyInvalid(fields={"qty": "invalid"})
+    if not product.is_weighed and product.step > 0 and qty % product.step != 0:
+        raise PickingQtyInvalid(fields={"qty": "step"})
+
+
+def substitution_expire_handler(service: Callable[[Any], PickingService]) -> Handler:
+    async def handle(payload: dict[str, Any], context: JobContext) -> None:
+        request_id = payload.get("request_id")
+        if context.unit_of_work is None:
+            raise RuntimeError("unit of work missing")
+        if not isinstance(request_id, str):
+            return
+        async with context.unit_of_work() as session:
+            await service(session).expire(context.store_id, request_id)
+
+    return handle

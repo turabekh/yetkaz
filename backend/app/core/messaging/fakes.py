@@ -29,10 +29,11 @@ class FakeMessenger:
         self.outbox: list[SentMessage | EditedMessage | CallbackAnswer] = []
         self.fail_with: Exception | None = None
 
-    async def send(self, chat_id: int, text: str, keyboard: Keyboard | None = None) -> None:
+    async def send(self, chat_id: int, text: str, keyboard: Keyboard | None = None) -> int:
         if self.fail_with is not None:
             raise self.fail_with
         self.outbox.append(SentMessage(chat_id, text, keyboard))
+        return 1000 + len(self.outbox)
 
     async def edit(
         self, chat_id: int, message_id: int, text: str, keyboard: Keyboard | None = None

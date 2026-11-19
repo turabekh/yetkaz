@@ -57,6 +57,7 @@ class OrderItemOut(BaseModel):
     status: str
     picked_qty: str | None
     weight_approval: str | None
+    substitute_for: str | None
     request: ApprovalOut | None
 
 
@@ -155,6 +156,7 @@ def order_out(order: Order) -> OrderOut:
                 status=i.status,
                 picked_qty=str(i.picked_qty) if i.picked_qty is not None else None,
                 weight_approval=i.weight_approval,
+                substitute_for=i.substitute_for,
                 request=approval_out(i.request),
             )
             for i in order.items

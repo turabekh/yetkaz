@@ -12,12 +12,35 @@ import type { PickLine } from '../../../core/api/picking'
 import AppButton from '../../base/AppButton.vue'
 import BarcodeScanner from '../../base/BarcodeScanner.vue'
 import WeighPad from './WeighPad.vue'
+import SubstituteSheet from './SubstituteSheet.vue'
+import CountdownText from '../../base/CountdownText.vue'
+import { isClosedLine } from '../../../core/domain/substitution'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const store = usePickListStore()
 const session = useSessionStore()
 const cameraOpen = ref(false)
+const notFoundId = ref<string | null>(null)
+const notFoundLine = computed(() => (notFoundId.value ? store.lines.find((line) => line.id === notFoundId.value) ?? null : null))
+const productIds = computed(() => store.lines.map((line) => line.product_id))
+function subName(line: PickLine) {
+  const sub = line.request?.substitute
+  if (!sub) return null
+  return locale.value === 'ru' ? sub.name_ru : sub.name_uz
+}
+function originalName(line: PickLine) {
+  const original = line.substitute_for ? store.lines.find((item) => item.id === line.substitute_for) : undefined
+  return original ? nameOf(original) : null
+}
+function markOut() {
+  if (notFoundId.value) store.markOut(notFoundId.value)
+  notFoundId.value = null
+}
+function offer(productId: string, qty: string) {
+  if (notFoundId.value) store.substitute(notFoundId.value, productId, qty)
+  notFoundId.value = null
+}
 const weighingLine = computed(() => (store.weighingId ? store.lines.find((line) => line.id === store.weighingId) ?? null : null))
 const online = ref(globalThis.navigator?.onLine !== false)
 const orderId = computed(() => String(route.params.id ?? ''))
@@ -120,7 +143,7 @@ onBeforeUnmount(() => {
           v-for="line in group.lines"
           :key="line.id"
           class="pick__row"
-          :class="{ 'pick__row--done': line.status === 'picked' }"
+          :class="{ 'pick__row--done': line.status === 'picked', 'pick__row--closed': isClosedLine(line.status) }"
           data-test="pick-line"
           :data-status="line.status"
         >
@@ -129,16 +152,21 @@ onBeforeUnmount(() => {
             <span class="pick__name">{{ nameOf(line) }}</span>
             <span class="pick__qty" data-test="pick-qty">{{ qtyOf(line) }}</span>
             <span v-if="line.weight_approval === 'pending'" class="pick__await" data-test="pick-awaiting"><q-icon name="hourglass_empty" size="16px" />{{ t('picking.weigh.awaiting') }}</span>
+            <span v-if="line.status === 'out'" class="pick__closed" data-test="pick-out"><q-icon name="remove_shopping_cart" size="16px" />{{ t('picking.sub.out') }}</span>
+            <span v-else-if="line.status === 'substituted'" class="pick__closed" data-test="pick-substituted"><q-icon name="swap_horiz" size="16px" />{{ t('picking.sub.substituted') }}</span>
+            <span v-if="originalName(line)" class="pick__qty" data-test="pick-substitute-of">{{ t('picking.sub.substituteOf', { name: originalName(line) }) }}</span>
+            <span v-if="line.request?.kind === 'substitute'" class="pick__await" data-test="pick-sub-pending"><q-icon name="hourglass_empty" size="16px" />{{ subName(line) ? t('picking.sub.asked', { name: subName(line) }) : t('picking.sub.askedPending') }}<CountdownText v-if="line.request.expires_at" :expires-at="line.request.expires_at" text-key="picking.sub.countdown" /></span>
             <span v-else-if="line.weight_approval === 'rejected' && line.status !== 'picked'" class="pick__await" data-test="pick-rejected"><q-icon name="block" size="16px" />{{ t('picking.weigh.rejected') }}</span>
           </div>
-          <button v-if="line.status !== 'picked'" type="button" class="pick__notfound" disabled :title="t('picking.notFoundSoon')" data-test="pick-not-found">{{ t('picking.notFound') }}</button>
+          <button v-if="line.status === 'pending' && !line.request" type="button" class="pick__notfound" :disabled="checksDisabled" data-test="pick-not-found" @click="notFoundId = line.id">{{ t('picking.notFound') }}</button>
           <button
+            v-if="!isClosedLine(line.status)"
             type="button"
             class="pick__check"
             :class="{ 'pick__check--on': line.status === 'picked' }"
             :aria-pressed="line.status === 'picked'"
             :aria-label="line.status === 'picked' ? t('picking.unpick', { name: nameOf(line) }) : line.is_weighed ? t('picking.weigh.open', { name: nameOf(line) }) : t('picking.pick', { name: nameOf(line) })"
-            :disabled="checksDisabled || line.weight_approval === 'pending'"
+            :disabled="checksDisabled || line.weight_approval === 'pending' || Boolean(line.request)"
             data-test="pick-check"
             @click="tap(line)"
           >
@@ -152,6 +180,7 @@ onBeforeUnmount(() => {
     <BarcodeScanner v-if="cameraOpen" data-test="pick-camera" @scanned="store.scan($event)" />
     <BarcodeScanner v-if="!cameraOpen" class="pick__wedge" :reader-factory="() => null" @scanned="store.scan($event)" />
 
+    <SubstituteSheet v-if="notFoundLine" :line="notFoundLine" :name="nameOf(notFoundLine)" :policy="store.list?.substitution_policy ?? null" :exclude-ids="productIds" @out="markOut" @substitute="offer" @cancel="notFoundId = null" />
     <WeighPad v-if="weighingLine" :line="weighingLine" :name="nameOf(weighingLine)" :overweight-pct="store.list?.overweight_pct ?? null" @submit="submitWeight" @cancel="store.weighingId = null" />
 
     <footer class="pick__footer">
@@ -189,6 +218,8 @@ onBeforeUnmount(() => {
 .pick__zone-title { font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); margin: var(--space-1) var(--space-1) 0; }
 .pick__row { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); }
 .pick__row--done { background: var(--primary-tint); border-color: var(--primary); }
+.pick__row--closed { background: var(--ground); }
+.pick__closed { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
 .pick__shelf { width: 50px; font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
 .pick__text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
 .pick__name { font-size: var(--text-lg); font-weight: 700; }

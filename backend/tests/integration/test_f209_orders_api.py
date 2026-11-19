@@ -89,6 +89,7 @@ async def test_placing_snapshots_prices_and_address_reserves_stock_numbers_and_c
             "status": "pending",
             "picked_qty": None,
             "weight_approval": None,
+            "substitute_for": None,
             "request": None,
         }
     ]

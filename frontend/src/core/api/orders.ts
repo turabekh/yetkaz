@@ -20,6 +20,7 @@ export interface OrderItem {
   id?: string
   picked_qty?: string | null
   weight_approval?: WeightApproval
+  substitute_for?: string | null
   request?: WeightRequest | null
   product_id: string
   name_uz: string

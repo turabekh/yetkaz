@@ -24,6 +24,7 @@ from app.infra.db.models import (
     OrderEventRow,
     OrderItemRow,
     OrderRow,
+    ProductRow,
     SubstitutionRequestRow,
     UserRow,
 )
@@ -47,6 +48,7 @@ def to_item(row: OrderItemRow) -> OrderItem:
         status=row.status,
         picked_qty=row.picked_qty,
         weight_approval=row.weight_approval,
+        substitute_for=row.substitute_for,
     )
 
 
@@ -64,7 +66,40 @@ def to_request(row: SubstitutionRequestRow) -> ApprovalRequest:
         created_at=row.created_at,
         answered_at=row.answered_at,
         answered_by=row.answered_by,
+        substitute_product_id=row.substitute_product_id,
+        substitute_unit_price=row.substitute_unit_price,
+        expires_at=row.expires_at,
+        telegram_chat_id=row.telegram_chat_id,
+        telegram_message_id=row.telegram_message_id,
     )
+
+
+async def with_substitutes(session: Any, requests: list[ApprovalRequest]) -> list[ApprovalRequest]:
+    ids = {r.substitute_product_id for r in requests if r.substitute_product_id}
+    if not ids:
+        return requests
+    stores = {r.store_id for r in requests}
+    rows = await session.execute(
+        select(
+            ProductRow.id,
+            ProductRow.store_id,
+            ProductRow.name_uz,
+            ProductRow.name_ru,
+            ProductRow.unit,
+        ).where(ProductRow.id.in_(ids), ProductRow.store_id.in_(stores))
+    )
+    names = {(row.store_id, row.id): row for row in rows}
+    return [
+        replace(
+            r,
+            substitute_name_uz=names[(r.store_id, r.substitute_product_id)].name_uz,
+            substitute_name_ru=names[(r.store_id, r.substitute_product_id)].name_ru,
+            substitute_unit=names[(r.store_id, r.substitute_product_id)].unit,
+        )
+        if (r.store_id, r.substitute_product_id) in names
+        else r
+        for r in requests
+    ]
 
 
 async def pending_requests(session: Any, order_ids: list[str]) -> dict[str, ApprovalRequest]:
@@ -78,7 +113,8 @@ async def pending_requests(session: Any, order_ids: list[str]) -> dict[str, Appr
         )
         .execution_options(populate_existing=True)
     )
-    return {r.order_item_id: to_request(r) for r in found}
+    requests = [to_request(r) for r in found]
+    return {r.order_item_id: r for r in await with_substitutes(session, requests)}
 
 
 def to_order(row: OrderRow, items: list[OrderItem]) -> Order:
@@ -319,8 +355,8 @@ class SqlOrderAdminRepo(OrderAdminRepo):
         )
         return (await self.orders.with_items([row]))[0] if row else None
 
-    async def expire_requests(self, store_id: str, order_id: str, at: Any) -> None:
-        await self.session.execute(
+    async def expire_requests(self, store_id: str, order_id: str, at: Any) -> list[str]:
+        expired = await self.session.execute(
             update(SubstitutionRequestRow)
             .where(
                 SubstitutionRequestRow.store_id == store_id,
@@ -328,8 +364,10 @@ class SqlOrderAdminRepo(OrderAdminRepo):
                 SubstitutionRequestRow.status == "pending",
             )
             .values(status="expired", answered_at=at)
+            .returning(SubstitutionRequestRow.id)
             .execution_options(synchronize_session="fetch")
         )
+        ids = [str(row) for row in expired.scalars()]
         await self.session.execute(
             update(OrderItemRow)
             .where(
@@ -340,6 +378,7 @@ class SqlOrderAdminRepo(OrderAdminRepo):
             .values(weight_approval=None)
             .execution_options(synchronize_session="fetch")
         )
+        return ids
 
     async def set_status(self, store_id: str, order_id: str, status: str) -> None:
         await self.session.execute(

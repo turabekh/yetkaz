@@ -911,7 +911,9 @@
         "With call-me, the customer gets approve and reject buttons in the bot and the app; a 5-minute timer job drops the line",
         "Stock reservations follow the final outcome"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-19T01:50:15Z",
+      "finished_at": "2026-11-19T03:23:06Z"
     },
     {
       "id": "F-215",

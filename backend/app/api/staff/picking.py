@@ -35,6 +35,13 @@ class PickIn(BaseModel):
     qty: WeightIn | None = None
 
 
+class SubstituteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    client_action_id: UUID
+    product_id: UUID
+    qty: WeightIn
+
+
 class ScanIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     client_action_id: UUID
@@ -215,5 +222,30 @@ async def unpick(
 async def scan(order_id: UUID, body: ScanIn, claims: PickerClaims, service: Picking) -> PickLineOut:
     line = await service.scan(
         str(order_id), body.code, str(body.client_action_id), actor_of(claims)
+    )
+    return line_out(line)
+
+
+@router.post("/orders/{order_id}/items/{item_id}/out")
+async def mark_out(
+    order_id: UUID, item_id: UUID, body: ActionIn, claims: PickerClaims, service: Picking
+) -> PickLineOut:
+    line = await service.mark_out(
+        str(order_id), str(item_id), str(body.client_action_id), actor_of(claims)
+    )
+    return line_out(line)
+
+
+@router.post("/orders/{order_id}/items/{item_id}/substitute")
+async def substitute(
+    order_id: UUID, item_id: UUID, body: SubstituteIn, claims: PickerClaims, service: Picking
+) -> PickLineOut:
+    line = await service.propose_substitute(
+        str(order_id),
+        str(item_id),
+        str(body.product_id),
+        body.qty,
+        str(body.client_action_id),
+        actor_of(claims),
     )
     return line_out(line)

@@ -47,6 +47,13 @@ class CallbackService:
         await self.repo.add(StoredCallback(callback_id, self.store_id, action, payload, expires_at))
         return f"{action}:{callback_id}"
 
+    async def peek(self, data: str) -> StoredCallback | None:
+        action, _, callback_id = data.partition(":")
+        stored = await self.repo.get(self.store_id, callback_id)
+        if stored is None or stored.action != action:
+            return None
+        return stored
+
     async def consume(self, data: str) -> tuple[CallbackOutcome, StoredCallback | None]:
         action, _, callback_id = data.partition(":")
         stored = await self.repo.get(self.store_id, callback_id)

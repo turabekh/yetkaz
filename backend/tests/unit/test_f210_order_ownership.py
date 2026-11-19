@@ -46,8 +46,8 @@ class FakeOrders:
     async def add_event(self, event) -> None:
         self.events.append(event)
 
-    async def expire_requests(self, store_id, order_id, at) -> None:
-        return None
+    async def expire_requests(self, store_id, order_id, at) -> list[str]:
+        return []
 
 
 class FakeJobs:

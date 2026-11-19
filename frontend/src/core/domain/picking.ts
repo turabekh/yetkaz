@@ -17,7 +17,7 @@ export function groupByZone(lines: readonly PickLine[]): ZoneGroup[] {
 }
 
 export function progressOf(lines: readonly PickLine[]): { done: number; total: number; left: number } {
-  const done = lines.filter((line) => line.status === 'picked').length
+  const done = lines.filter((line) => line.status !== 'pending').length
   return { done, total: lines.length, left: lines.length - done }
 }
 

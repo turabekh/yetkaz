@@ -18,7 +18,9 @@ class Keyboard:
 
 
 class Messenger(Protocol):
-    async def send(self, chat_id: int, text: str, keyboard: Keyboard | None = None) -> None: ...
+    async def send(
+        self, chat_id: int, text: str, keyboard: Keyboard | None = None
+    ) -> int | None: ...
 
     async def edit(
         self, chat_id: int, message_id: int, text: str, keyboard: Keyboard | None = None

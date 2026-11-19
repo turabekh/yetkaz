@@ -13,6 +13,8 @@
   "unknown": "Tushunmadim. Iltimos, menyudan foydalaning yoki «Yordam» tugmasini bosing.",
   "language_set": "Til saqlandi: o‘zbekcha.",
   "already_done": "Bu allaqachon bajarilgan.",
+  "sub_done": "Qabul qilindi",
+  "sub_already_done": "Javob allaqachon berilgan",
   "expired": "Bu tugma eskirgan. Iltimos, /start ni bosing.",
   "link_done": "Telegram hisobingiz {username} xodim hisobiga ulandi. Endi xabarnomalar shu yerga keladi.",
   "link_invalid": "Bu kod yaroqsiz. Iltimos, profil sahifasidan yangi kod oling.",

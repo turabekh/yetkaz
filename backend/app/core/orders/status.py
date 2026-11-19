@@ -6,7 +6,7 @@ from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.ids import new_id
 from app.core.inventory.service import InventoryService
-from app.core.jobs.registry import ORDER_NOTIFY
+from app.core.jobs.registry import ORDER_NOTIFY, SUBSTITUTION_NOTIFY
 from app.core.jobs.service import JobsService
 from app.core.notifications.service import Notification
 from app.core.orders.errors import (
@@ -98,7 +98,7 @@ class OrderAdminRepo(Protocol):
 
     async def add_event(self, event: OrderEvent) -> None: ...
 
-    async def expire_requests(self, store_id: str, order_id: str, at: datetime) -> None: ...
+    async def expire_requests(self, store_id: str, order_id: str, at: datetime) -> list[str]: ...
 
     async def get(self, store_id: str, order_id: str) -> Order | None: ...
 
@@ -204,7 +204,14 @@ class OrderStatusService:
         await self.orders.add_event(record)
         order.status = target.value
         if source == AWAITING and target is not OrderStatus.AWAITING_CUSTOMER:
-            await self.orders.expire_requests(order.store_id, order.id, record.created_at)
+            expired = await self.orders.expire_requests(order.store_id, order.id, record.created_at)
+            for request_id in expired:
+                await self.jobs.enqueue(
+                    SUBSTITUTION_NOTIFY,
+                    {"request_id": request_id},
+                    order.store_id,
+                    dedupe_key=f"{SUBSTITUTION_NOTIFY}:{request_id}:closed",
+                )
         if target is OrderStatus.CANCELLED:
             await self.inventory.release(order.store_id, ORDER_REF, order.id)
         await self.jobs.enqueue(

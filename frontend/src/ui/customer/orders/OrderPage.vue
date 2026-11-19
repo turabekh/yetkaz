@@ -16,6 +16,8 @@ import { useCheckoutStore } from '../../../core/stores/checkout'
 import { useOrdersStore } from '../../../core/stores/orders'
 import { createVisiblePoller, pollIntervalMs, type VisiblePoller } from '../../../core/domain/orderTracking'
 import OrderTracking from './OrderTracking.vue'
+import CountdownText from '../../base/CountdownText.vue'
+import { groupSubstitutes } from '../../../core/domain/substitution'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -24,7 +26,19 @@ const checkout = useCheckoutStore()
 const id = computed(() => String(route.params.id ?? ''))
 const order = computed(() => (orders.current?.id === id.value ? orders.current : null))
 const look = computed(() => (order.value ? orderStatusLook(order.value.status) : null))
-const approvals = computed(() => (order.value?.status === 'awaiting_customer' ? order.value.items : []).filter((item) => item.weight_approval === 'pending' && item.request))
+const approvals = computed(() => (order.value?.status === 'awaiting_customer' ? order.value.items : []).filter((item) => item.weight_approval === 'pending' && item.request && item.request.kind !== 'substitute'))
+const substituteAsks = computed(() => (order.value?.items ?? []).filter((item) => item.status === 'pending' && item.request?.kind === 'substitute' && item.request.substitute))
+const grouped = computed(() => groupSubstitutes(order.value?.items ?? []))
+function subName(item: OrderItem): string {
+  const sub = item.request?.substitute
+  if (!sub) return ''
+  return locale.value === 'ru' ? sub.name_ru : sub.name_uz
+}
+function subLine(item: OrderItem): string {
+  const sub = item.request?.substitute
+  if (!sub) return ''
+  return t('orders.substitute.qtyPrice', { qty: formatQty(sub.qty, t(unitKey(sub.unit))), price: formatMoney(sub.price, t('money.unit')) })
+}
 function unitOf(item: OrderItem): string {
   return t(unitKey(item.unit))
 }
@@ -85,12 +99,32 @@ watch(order, (value) => {
           <AppButton size="lg" block :disabled="orders.answeringId !== null" :label="orders.answeringId === item.request?.id ? t('orders.approval.sending') : t('orders.approval.approve')" data-test="approval-approve" @click="item.request && orders.answer(item.request.id, 'approve')" />
         </div>
       </section>
+      <section v-for="item in substituteAsks" :key="item.request?.id" class="order__approval" role="region" :aria-label="t('orders.substitute.title')" data-test="order-substitute">
+        <h2 class="order__approval-title"><q-icon name="o_swap_horiz" size="22px" />{{ t('orders.substitute.title') }}</h2>
+        <span data-test="substitute-original">{{ t('orders.substitute.original', { name: localName(item, locale) }) }}</span>
+        <span class="order__approval-proposed" data-test="substitute-offer">{{ t('orders.substitute.offer', { name: subName(item) }) }}</span>
+        <span data-test="substitute-qty">{{ subLine(item) }}</span>
+        <div class="order__line" data-test="substitute-price"><span>{{ t('orders.approval.newPrice') }}</span><MoneyText :amount="item.request?.proposed_line_total ?? 0" size="md" /></div>
+        <CountdownText v-if="item.request?.expires_at" :expires-at="item.request.expires_at" text-key="orders.substitute.timeLeft" />
+        <div class="order__approval-actions">
+          <AppButton variant="secondary" size="lg" :disabled="orders.answeringId !== null" :label="t('orders.substitute.reject')" data-test="substitute-reject" @click="item.request && orders.answer(item.request.id, 'reject')" />
+          <AppButton size="lg" block :disabled="orders.answeringId !== null" :label="orders.answeringId === item.request?.id ? t('orders.approval.sending') : t('orders.substitute.approve')" data-test="substitute-approve" @click="item.request && orders.answer(item.request.id, 'approve')" />
+        </div>
+      </section>
       <p v-if="orders.answerError" class="order__status order__status--error" role="alert" data-test="approval-error">{{ translateErrorCode(t, orders.answerError) }}</p>
       <ul class="order__items" data-test="order-items">
-        <li v-for="item in order.items" :key="item.product_id" class="order__item" data-test="order-item">
-          <span class="order__name">{{ localName(item, locale) }}</span>
-          <span class="order__meta">{{ itemLine(item) }}</span>
-          <MoneyText :amount="item.line_total" size="sm" />
+        <li v-for="entry in grouped" :key="entry.item.product_id" class="order__item" data-test="order-item" :data-status="entry.item.status">
+          <span class="order__name">{{ localName(entry.item, locale) }}</span>
+          <span v-if="entry.item.status === 'out'" class="order__flag" data-test="item-out"><q-icon name="o_remove_shopping_cart" size="16px" />{{ t('orders.substitute.out') }}</span>
+          <span v-else-if="entry.item.status === 'substituted'" class="order__flag" data-test="item-substituted"><q-icon name="o_swap_horiz" size="16px" />{{ t('orders.substitute.substituted') }}</span>
+          <span v-else class="order__meta">{{ itemLine(entry.item) }}</span>
+          <MoneyText :amount="entry.item.line_total" size="sm" />
+          <div v-if="entry.substitute" class="order__sub" data-test="item-substitute">
+            <span class="order__meta">{{ t('orders.substitute.insteadOf') }}</span>
+            <span class="order__name">{{ localName(entry.substitute, locale) }}</span>
+            <span class="order__meta">{{ itemLine(entry.substitute) }}</span>
+            <MoneyText :amount="entry.substitute.line_total" size="sm" />
+          </div>
         </li>
       </ul>
       <section class="order__totals">
@@ -132,6 +166,8 @@ watch(order, (value) => {
 .order__approval-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); font-weight: 700; }
 .order__approval-proposed { font-weight: 700; }
 .order__approval-actions { display: flex; gap: var(--space-3); }
+.order__flag { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
+.order__sub { display: flex; flex-direction: column; gap: var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--line-strong); }
 .order__line--muted { color: var(--ink-2); }
 .order__transfer { font-weight: 600; }
 </style>

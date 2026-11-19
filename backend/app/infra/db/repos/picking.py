@@ -13,9 +13,10 @@ from app.core.fulfilment.picking import (
     PickingRepo,
     PickLine,
     QueueEntry,
+    SubstituteProduct,
     first_name,
 )
-from app.core.orders.placement import ApprovalRequest, OrderStatus
+from app.core.orders.placement import ApprovalRequest, OrderItem, OrderStatus
 from app.core.orders.status import PersonRef
 from app.infra.db.models import (
     OrderItemRow,
@@ -221,6 +222,9 @@ class SqlPickingRepo(PickingRepo):
                 status=request.status,
                 created_by=request.created_by,
                 created_at=request.created_at,
+                substitute_product_id=request.substitute_product_id,
+                substitute_unit_price=request.substitute_unit_price,
+                expires_at=request.expires_at,
             )
         )
         await self.session.flush()
@@ -261,6 +265,19 @@ class SqlPickingRepo(PickingRepo):
             or 0
         )
 
+    async def pending_substitutes(
+        self, store_id: str, order_id: str, exclude: str | None = None
+    ) -> set[str]:
+        query = select(SubstitutionRequestRow.substitute_product_id).where(
+            SubstitutionRequestRow.store_id == store_id,
+            SubstitutionRequestRow.order_id == order_id,
+            SubstitutionRequestRow.status == "pending",
+            SubstitutionRequestRow.substitute_product_id.is_not(None),
+        )
+        if exclude is not None:
+            query = query.where(SubstitutionRequestRow.id != exclude)
+        return {str(value) for value in (await self.session.scalars(query)).all()}
+
     async def pending_item_by_barcode(self, store_id: str, order_id: str, code: str) -> str | None:
         return await self.session.scalar(
             select(OrderItemRow.id)
@@ -278,3 +295,44 @@ class SqlPickingRepo(PickingRepo):
             .order_by(OrderItemRow.sort)
             .limit(1)
         )
+
+    async def product(self, store_id: str, product_id: str) -> SubstituteProduct | None:
+        row = await self.session.scalar(
+            select(ProductRow).where(ProductRow.store_id == store_id, ProductRow.id == product_id)
+        )
+        if row is None:
+            return None
+        return SubstituteProduct(
+            row.id,
+            row.name_uz,
+            row.name_ru,
+            row.unit,
+            row.step,
+            row.is_weighed,
+            row.price,
+            row.active,
+        )
+
+    async def add_item(self, item: OrderItem, substitute_for: str) -> None:
+        self.session.add(
+            OrderItemRow(
+                id=item.id,
+                store_id=item.store_id,
+                order_id=item.order_id,
+                product_id=item.product_id,
+                name_uz=item.name_uz,
+                name_ru=item.name_ru,
+                unit=item.unit,
+                step=item.step,
+                is_weighed=item.is_weighed,
+                requested_qty=item.requested_qty,
+                picked_qty=item.picked_qty,
+                unit_price=item.unit_price,
+                line_total=item.line_total,
+                status=item.status,
+                substitute_for=substitute_for,
+                weight_approval=item.weight_approval,
+                sort=item.sort,
+            )
+        )
+        await self.session.flush()

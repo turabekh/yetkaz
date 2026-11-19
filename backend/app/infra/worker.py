@@ -5,7 +5,15 @@ from typing import Any
 
 from app.core.accounts.service import DEFAULT_STORE_SLUG
 from app.core.clock import Clock, SystemClock
-from app.core.jobs.registry import DAILY_ALERTS, HANDLERS, ORDER_NOTIFY, PRUNE_GUEST_CARTS, Handler
+from app.core.jobs.registry import (
+    DAILY_ALERTS,
+    HANDLERS,
+    ORDER_NOTIFY,
+    PRUNE_GUEST_CARTS,
+    SUBSTITUTION_EXPIRE,
+    SUBSTITUTION_NOTIFY,
+    Handler,
+)
 from app.core.jobs.service import Worker, secret_values
 from app.core.messaging.ports import Messenger
 from app.infra.accounts import settings_service_factory
@@ -29,11 +37,16 @@ def process_worker_id() -> str:
 
 
 def worker_handlers(clock: Clock, messenger: Messenger) -> dict[str, Handler]:
+    # AI-CONTEXT: imported here because app.infra.addresses imports this module (cycle).
+    from app.infra.picking import substitution_expire_job, substitution_notify_job
+
     return {
         **HANDLERS,
         DAILY_ALERTS: alert_handler(clock, messenger),
         PRUNE_GUEST_CARTS: cart_prune_handler(clock),
         ORDER_NOTIFY: order_notify_job(clock, messenger),
+        SUBSTITUTION_EXPIRE: substitution_expire_job(clock),
+        SUBSTITUTION_NOTIFY: substitution_notify_job(clock, messenger),
     }
 
 

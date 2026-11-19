@@ -65,6 +65,7 @@ class ItemOut(BaseModel):
     line_total: int
     status: str
     weight_approval: str | None
+    substitute_for: str | None
     request: ApprovalOut | None
 
 
@@ -214,6 +215,7 @@ def detail_out(detail: OrderDetail) -> OrderDetailOut:
                 line_total=i.line_total,
                 status=i.status,
                 weight_approval=i.weight_approval,
+                substitute_for=i.substitute_for,
                 request=approval_out(i.request),
             )
             for i in o.items

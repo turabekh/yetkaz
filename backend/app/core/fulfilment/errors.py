@@ -74,3 +74,33 @@ class ApprovalNotFound(NotFound):
 class ApprovalNotPending(Conflict):
     code = "approval.not_pending"
     default_message = "This approval request was already answered."
+
+
+class PickingSubstitutionNotAllowed(Conflict):
+    code = "picking.substitution_not_allowed"
+    default_message = "The customer asked not to substitute; mark the line out instead."
+
+
+class PickingLineNotPending(Conflict):
+    code = "picking.line_not_pending"
+    default_message = "Only a line still waiting to be picked can be marked out or substituted."
+
+
+class PickingSubstituteInOrder(Conflict):
+    code = "picking.substitute_in_order"
+    default_message = "This product is already in the order; pick another substitute."
+
+
+class PickingSubstituteUnavailable(NotFound):
+    code = "picking.substitute_unavailable"
+    default_message = "The substitute product was not found or is not active."
+
+
+class PickingQtyInvalid(ValidationFailed):
+    code = "picking.qty_invalid"
+    default_message = "The quantity must be above zero and follow the product's step."
+
+
+class PickingRequestExpired(Conflict):
+    code = "picking.request_expired"
+    default_message = "The time to answer this request has run out."

@@ -123,12 +123,18 @@ def template_fields(value: str) -> list[str] | None:
     return names
 
 
-def is_order_template(value: str) -> bool:
+SUBSTITUTE_TEMPLATE = "substitute_template"
+SUBSTITUTE_FIELDS = frozenset({"product", "substitute", "qty", "price", "minutes"})
+OUTCOME_TEMPLATE = "outcome_template"
+OUTCOME_FIELDS = frozenset({"product"})
+
+
+def is_order_template(value: str, fields: frozenset[str] = TEMPLATE_FIELDS) -> bool:
     names = template_fields(value)
     return (
         len(value) <= TEMPLATE_MAX_LENGTH
         and names is not None
-        and set(names) <= TEMPLATE_FIELDS
+        and set(names) <= fields
         and "<" not in value
         and ">" not in value
         and value.replace("\n", "").isprintable()

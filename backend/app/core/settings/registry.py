@@ -3,7 +3,9 @@ from decimal import Decimal
 from app.core.settings.entities import (
     HTTPS_URL,
     ORDER_TEMPLATE,
+    OUTCOME_TEMPLATE,
     PLAIN_TEXT,
+    SUBSTITUTE_TEMPLATE,
     TILE_URL,
     SettingDef,
     SettingType,
@@ -50,6 +52,57 @@ NOTIFY_TEMPLATES = {
         "Ваш заказ №{number} отменён. {reason}",
     ),
 }
+
+SUBSTITUTION_TEMPLATES = {
+    "substitute": (
+        "\u201c{product}\u201d tugagan. O\u2018rniga \u201c{substitute}\u201d, {qty}, "
+        "{price} so\u2018m. Rozimisiz? {minutes} daqiqa ichida javob bering.",
+        "\u00ab{product}\u00bb закончился. Вместо него \u00ab{substitute}\u00bb, {qty}, "
+        "{price} сум. Согласны? Ответьте в течение {minutes} мин.",
+    ),
+    "overweight": (
+        "\u201c{product}\u201d tortilganda {qty} chiqdi, {price} so\u2018m. "
+        "Rozimisiz? {minutes} daqiqa ichida javob bering.",
+        "\u00ab{product}\u00bb при взвешивании вышло {qty}, {price} сум. "
+        "Согласны? Ответьте в течение {minutes} мин.",
+    ),
+}
+SUBSTITUTION_BUTTONS = {
+    "approve": ("Roziman", "Согласен", "approve"),
+    "reject": ("Kerak emas", "\u041d\u0435 нужно", "reject"),
+}
+SUBSTITUTION_OUTCOMES = {
+    "approved": (
+        "\u201c{product}\u201d: siz rozilik berdingiz.",
+        "\u00ab{product}\u00bb: вы согласились.",
+        "the customer approved",
+    ),
+    "rejected": (
+        "\u201c{product}\u201d: siz rad etdingiz, mahsulot buyurtmadan olib tashlandi.",
+        "\u00ab{product}\u00bb: вы отказались, товар убран из заказа.",
+        "the customer rejected",
+    ),
+    "expired": (
+        "\u201c{product}\u201d: javob vaqti tugadi, mahsulot buyurtmadan olib tashlandi.",
+        "\u00ab{product}\u00bb: время ответа истекло, товар убран из заказа.",
+        "the answer time ran out",
+    ),
+    "closed": (
+        "\u201c{product}\u201d: do\u2018kon buyurtmani o\u2018zgartirdi, savol yopildi.",
+        "\u00ab{product}\u00bb: магазин изменил заказ, вопрос закрыт.",
+        "the store cancelled or changed the order first",
+    ),
+}
+SUBSTITUTION_UNITS = {
+    "piece": ("dona", "шт"),
+    "kg": ("kg", "кг"),
+    "l": ("l", "л"),
+    "pack": ("pachka", "уп"),
+}
+SUBSTITUTE_HINT = (
+    " Fields: {product}, {substitute}, {qty}, {price}, {minutes}."
+    " Write {{ or }} for a literal brace."
+)
 
 NOTIFY_STATUS_WORDS = {
     "confirmed": ("Qabul qilindi", "Принят"),
@@ -119,6 +172,64 @@ NOTIFY_ENTRIES = (
             format=PLAIN_TEXT,
         )
         for locale, label in (("uz", "Buyurtmani ko\u2018rish"), ("ru", "Посмотреть заказ"))
+    ),
+    *(
+        SettingDef(
+            f"notify.{kind}_{locale}",
+            T.TEXT,
+            "notifications",
+            f"Message: {kind} request ({language(locale)})",
+            f"Telegram message with approve and reject buttons sent when the picker asks the "
+            f"customer about a {kind}, for customers using {language(locale)}. At most 3000 "
+            f"characters." + SUBSTITUTE_HINT,
+            default=texts[0 if locale == "uz" else 1],
+            format=SUBSTITUTE_TEMPLATE,
+        )
+        for kind, texts in SUBSTITUTION_TEMPLATES.items()
+        for locale in ("uz", "ru")
+    ),
+    *(
+        SettingDef(
+            f"notify.sub_{decision}_{locale}",
+            T.STR,
+            "notifications",
+            f"Request button: {decision} ({language(locale)})",
+            f"Text of the button the customer taps to {texts[2]} a substitute or weight "
+            f"request, for {language(locale)}-speaking customers.",
+            default=texts[0 if locale == "uz" else 1],
+            format=PLAIN_TEXT,
+        )
+        for decision, texts in SUBSTITUTION_BUTTONS.items()
+        for locale in ("uz", "ru")
+    ),
+    *(
+        SettingDef(
+            f"notify.sub_outcome_{outcome}_{locale}",
+            T.TEXT,
+            "notifications",
+            f"Request closed: {outcome} ({language(locale)})",
+            f"Text that replaces a substitute or weight request message once {texts[2]}, "
+            f"for customers using {language(locale)}. Field: {{product}}."
+            " Write {{ or }} for a literal brace.",
+            default=texts[0 if locale == "uz" else 1],
+            format=OUTCOME_TEMPLATE,
+        )
+        for outcome, texts in SUBSTITUTION_OUTCOMES.items()
+        for locale in ("uz", "ru")
+    ),
+    *(
+        SettingDef(
+            f"notify.unit_{unit}_{locale}",
+            T.STR,
+            "notifications",
+            f"Unit word: {unit} ({language(locale)})",
+            f"Word shown after a quantity sold by {unit} in request messages for "
+            f"{language(locale)}-speaking customers.",
+            default=words[0 if locale == "uz" else 1],
+            format=PLAIN_TEXT,
+        )
+        for unit, words in SUBSTITUTION_UNITS.items()
+        for locale in ("uz", "ru")
     ),
 )
 
@@ -236,6 +347,17 @@ ENTRIES = (
         default=10,
         min=0,
         max=100,
+    ),
+    SettingDef(
+        "substitution.timeout_minutes",
+        T.INT,
+        "orders",
+        "Substitution answer timeout (minutes)",
+        "How long the customer has to approve a substitute or an overweight line."
+        " When the time runs out the line is dropped from the order.",
+        default=5,
+        min=1,
+        max=120,
     ),
     SettingDef(
         "order.min_total",

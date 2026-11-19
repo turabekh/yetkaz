@@ -161,7 +161,7 @@ describe('pick list page', () => {
     expect(wrapper.findAll('[data-test="pick-zone"]')).toHaveLength(2)
     expect(wrapper.findAll('[data-test="pick-qty"]')[1]?.text()).toBe('2 kg · tortiladi')
     expect(wrapper.get('[data-test="pick-policy"]').text()).toContain('soʻrang')
-    expect(wrapper.get('[data-test="pick-not-found"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-test="pick-not-found"]').text()).toBe('Topilmadi')
     const done = wrapper.get('[data-test="pick-done"]')
     expect(done.text()).toBe('Yigʻildi · yana 3 ta qoldi')
     expect(done.attributes('disabled')).toBeDefined()

@@ -75,6 +75,14 @@ class ApprovalRequest:
     created_at: datetime
     answered_at: datetime | None = None
     answered_by: str | None = None
+    substitute_product_id: str | None = None
+    substitute_unit_price: int | None = None
+    expires_at: datetime | None = None
+    telegram_chat_id: int | None = None
+    telegram_message_id: int | None = None
+    substitute_name_uz: str | None = None
+    substitute_name_ru: str | None = None
+    substitute_unit: str | None = None
 
 
 @dataclass
@@ -95,6 +103,7 @@ class OrderItem:
     status: str = "pending"
     picked_qty: Decimal | None = None
     weight_approval: str | None = None
+    substitute_for: str | None = None
     request: ApprovalRequest | None = None
 
 

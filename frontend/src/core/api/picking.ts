@@ -1,14 +1,29 @@
 import { api, type ApiClient } from './client'
 import type { ProductUnit } from './products'
 
-export type PickLineStatus = 'pending' | 'picked'
+export type PickLineStatus = 'pending' | 'picked' | 'out' | 'substituted'
 
 export type WeightApproval = null | 'pending' | 'approved' | 'rejected'
 
+export interface SubstituteOffer {
+  product_id: string
+  name_uz: string
+  name_ru: string
+  unit: ProductUnit
+  qty: string
+  price: number
+  line_total: number
+}
+
+export type RequestKind = 'overweight' | 'substitute'
+
 export interface WeightRequest {
   id: string
+  kind?: RequestKind
   proposed_qty: string
   proposed_line_total: number
+  expires_at?: string | null
+  substitute?: SubstituteOffer | null
 }
 
 export interface PickerRef {
@@ -45,6 +60,7 @@ export interface PickLine {
   line_total?: number
   weight_approval?: WeightApproval
   request?: WeightRequest | null
+  substitute_for?: string | null
 }
 
 export interface PickList {
@@ -81,7 +97,11 @@ export function pickingApi(client: ApiClient = api) {
     unpick: (id: string, itemId: string, clientActionId: string, signal?: AbortSignal) =>
       post<PickLine>(`${order(id)}/items/${encodeURIComponent(itemId)}/unpick`, { client_action_id: clientActionId }, signal),
     scan: (id: string, code: string, clientActionId: string, signal?: AbortSignal) =>
-      post<PickLine>(`${order(id)}/scan`, { code, client_action_id: clientActionId }, signal)
+      post<PickLine>(`${order(id)}/scan`, { code, client_action_id: clientActionId }, signal),
+    out: (id: string, itemId: string, clientActionId: string, signal?: AbortSignal) =>
+      post<PickLine>(`${order(id)}/items/${encodeURIComponent(itemId)}/out`, { client_action_id: clientActionId }, signal),
+    substitute: (id: string, itemId: string, productId: string, qty: string, clientActionId: string, signal?: AbortSignal) =>
+      post<PickLine>(`${order(id)}/items/${encodeURIComponent(itemId)}/substitute`, { product_id: productId, qty, client_action_id: clientActionId }, signal)
   }
 }
 

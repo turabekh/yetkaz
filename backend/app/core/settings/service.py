@@ -9,7 +9,11 @@ from app.core.clock import Clock
 from app.core.settings.entities import (
     HTTPS_URL,
     ORDER_TEMPLATE,
+    OUTCOME_FIELDS,
+    OUTCOME_TEMPLATE,
     PLAIN_TEXT,
+    SUBSTITUTE_FIELDS,
+    SUBSTITUTE_TEMPLATE,
     TEMPLATE_MAX_LENGTH,
     TILE_URL,
     ConfigValue,
@@ -91,6 +95,14 @@ def coerce_text(definition: SettingDef, raw: Any) -> str:
     if definition.format == ORDER_TEMPLATE and len(value) > TEMPLATE_MAX_LENGTH:
         raise OutOfRange(definition.key)
     if definition.format == ORDER_TEMPLATE and not is_order_template(value):
+        raise InvalidType(definition.key)
+    if definition.format == SUBSTITUTE_TEMPLATE and len(value) > TEMPLATE_MAX_LENGTH:
+        raise OutOfRange(definition.key)
+    if definition.format == SUBSTITUTE_TEMPLATE and not is_order_template(value, SUBSTITUTE_FIELDS):
+        raise InvalidType(definition.key)
+    if definition.format == OUTCOME_TEMPLATE and len(value) > TEMPLATE_MAX_LENGTH:
+        raise OutOfRange(definition.key)
+    if definition.format == OUTCOME_TEMPLATE and not is_order_template(value, OUTCOME_FIELDS):
         raise InvalidType(definition.key)
     return value
 

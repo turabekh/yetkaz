@@ -9,6 +9,8 @@ Handler = Callable[[dict[str, Any], JobContext], Awaitable[None]]
 DAILY_ALERTS = "inventory.daily_alerts"
 PRUNE_GUEST_CARTS = "cart.prune_guest_carts"
 ORDER_NOTIFY = "order.notify"
+SUBSTITUTION_EXPIRE = "substitution.expire"
+SUBSTITUTION_NOTIFY = "substitution.notify"
 
 
 async def noop(payload: dict[str, Any], context: JobContext) -> None:
@@ -24,4 +26,6 @@ HANDLERS: dict[str, Handler] = {
     DAILY_ALERTS: unwired,
     PRUNE_GUEST_CARTS: unwired,
     ORDER_NOTIFY: unwired,
+    SUBSTITUTION_EXPIRE: unwired,
+    SUBSTITUTION_NOTIFY: unwired,
 }
