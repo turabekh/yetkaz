@@ -34,6 +34,7 @@ export const routes: RouteRecordRaw[] = [
       { path: 'profile', name: 'staff-profile', component: () => import('../ui/staff/StaffProfilePage.vue') },
       { path: 'sales', name: 'staff-sales', meta: { roles: sellRoles }, component: () => import('../ui/staff/sales/SalesPage.vue') },
       { path: 'picking', name: 'staff-picking', meta: { roles: pickRoles }, component: () => import('../ui/staff/picking/PickQueuePage.vue') },
+      { path: 'picking/:id/slip', name: 'staff-pick-slip', meta: { roles: pickRoles }, component: () => import('../ui/staff/picking/SlipPage.vue') },
       { path: 'picking/:id', name: 'staff-pick-list', meta: { roles: pickRoles }, component: () => import('../ui/staff/picking/PickListPage.vue') }
     ]
   },

@@ -811,6 +811,9 @@ class OrderRow(IdMixin, StoreScopedMixin, Base):
         CheckConstraint(
             "subtotal >= 0 AND delivery_fee >= 0 AND total >= 0", name="money_not_negative"
         ),
+        CheckConstraint(
+            "bag_count IS NULL OR (bag_count >= 1 AND bag_count <= 20)", name="bag_count_range"
+        ),
         Index("ix_orders_store_id_customer_id_placed_at", "store_id", "customer_id", "placed_at"),
         Index("ix_orders_store_id_status_placed_at", "store_id", "status", "placed_at"),
     )
@@ -845,6 +848,11 @@ class OrderRow(IdMixin, StoreScopedMixin, Base):
         DateTime(timezone=True), nullable=True
     )
     original_subtotal: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    bag_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    packed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    packed_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
 
 
 class OrderItemRow(IdMixin, StoreScopedMixin, Base):

@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
-from app.core.fulfilment.errors import PickingActionConflict
+from app.core.fulfilment.errors import PickingActionConflict, PickingBagCountInvalid
 from app.core.fulfilment.picking import (
     PENDING,
     PickAction,
@@ -336,3 +336,17 @@ class SqlPickingRepo(PickingRepo):
             )
         )
         await self.session.flush()
+
+    async def set_packing(
+        self, store_id: str, order_id: str, bag_count: int, at: datetime, by: str | None
+    ) -> None:
+        try:
+            async with self.session.begin_nested():
+                await self.session.execute(
+                    update(OrderRow)
+                    .where(OrderRow.store_id == store_id, OrderRow.id == order_id)
+                    .values(bag_count=bag_count, packed_at=at, packed_by=by)
+                    .execution_options(synchronize_session="fetch")
+                )
+        except IntegrityError as exc:
+            raise PickingBagCountInvalid(fields={"bag_count": "range"}) from exc

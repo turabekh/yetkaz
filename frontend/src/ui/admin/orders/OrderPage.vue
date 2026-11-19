@@ -200,6 +200,13 @@ watch(
           </dl>
         </AppCard>
 
+        <AppCard v-if="order.packing" :title="t('adminOrders.packing.title')" data-test="order-packing">
+          <p v-if="order.packing.bag_count" class="order-page__line" data-test="order-packing-bags">{{ t('adminOrders.packing.bags', { n: order.packing.bag_count }) }}</p>
+          <p v-if="order.packing.packer_name" class="order-page__line" data-test="order-packing-by">{{ t('adminOrders.packing.packedBy', { name: order.packing.packer_name }) }}</p>
+          <p v-if="order.packing.packed_at" class="order-page__muted" data-test="order-packing-at">{{ t('adminOrders.packing.packedAt', { time: formatOrderDate(order.packing.packed_at, locale) }) }}</p>
+          <router-link class="order-page__link" :to="{ name: 'staff-pick-slip', params: { id: order.id }, query: { from: 'admin' } }" data-test="order-packing-slip">{{ t('adminOrders.packing.slip') }}</router-link>
+        </AppCard>
+
         <AppCard v-if="order.note" :title="t('adminOrders.noteCard')" data-test="order-note">
           <p class="order-page__line">{{ order.note }}</p>
         </AppCard>

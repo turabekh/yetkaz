@@ -931,7 +931,9 @@
         "Order can be packed only when every line is resolved; bag count recorded",
         "Packing slip view lists final lines, changes and total to collect"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-19T03:23:29Z",
+      "finished_at": "2026-11-19T04:12:59Z"
     },
     {
       "id": "F-216",

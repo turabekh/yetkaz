@@ -104,3 +104,18 @@ class PickingQtyInvalid(ValidationFailed):
 class PickingRequestExpired(Conflict):
     code = "picking.request_expired"
     default_message = "The time to answer this request has run out."
+
+
+class PickingLinesUnresolved(Conflict):
+    code = "picking.lines_unresolved"
+    default_message = "Every line must be picked, substituted or marked out before packing."
+
+
+class PickingBagCountInvalid(ValidationFailed):
+    code = "picking.bag_count_invalid"
+    default_message = "The bag count must be between 1 and 20."
+
+
+class PickingNothingToPack(Conflict):
+    code = "picking.nothing_to_pack"
+    default_message = "At least one line must be picked or substituted before packing."

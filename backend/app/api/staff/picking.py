@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.approvals import ApprovalOut, approval_out
 from app.api.deps import Picking, require_roles
+from app.api.packing import SlipOut, slip_out
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.fulfilment.picking import PickLine, PickList, QueueEntry
 from app.core.orders.machine import actors_for
@@ -18,6 +19,7 @@ router = APIRouter(prefix="/api/staff/picking", tags=["staff"])
 PICKING_ROLES = frozenset({Role.PICKER, Role.OPERATOR, Role.OWNER, Role.ADMIN})
 PickerClaims = Annotated[AccessClaims, require_roles(PICKING_ROLES)]
 CODE_MAX = 64
+BAG_LIMIT = 2**53 - 1
 WeightIn = Annotated[
     Decimal,
     Field(gt=0, le=Decimal("999999999.999"), max_digits=12, decimal_places=3, allow_inf_nan=False),
@@ -40,6 +42,11 @@ class SubstituteIn(BaseModel):
     client_action_id: UUID
     product_id: UUID
     qty: WeightIn
+
+
+class PackIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    bag_count: Annotated[int, Field(strict=True, ge=-BAG_LIMIT, le=BAG_LIMIT)]
 
 
 class ScanIn(BaseModel):
@@ -249,3 +256,13 @@ async def substitute(
         actor_of(claims),
     )
     return line_out(line)
+
+
+@router.post("/orders/{order_id}/pack")
+async def pack(order_id: UUID, body: PackIn, claims: PickerClaims, service: Picking) -> SlipOut:
+    return slip_out(await service.pack(str(order_id), body.bag_count, actor_of(claims)))
+
+
+@router.get("/orders/{order_id}/slip")
+async def slip(order_id: UUID, claims: PickerClaims, service: Picking) -> SlipOut:
+    return slip_out(await service.slip(str(order_id), actor_of(claims)))

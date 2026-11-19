@@ -1,0 +1,30 @@
+import type { PackingSlip, PickLine } from '../api/picking'
+
+export const minBags = 1
+export const maxBags = 20
+
+export function isResolvedLine(line: PickLine): boolean {
+  if (line.request || line.weight_approval === 'pending') return false
+  return line.status === 'picked' || line.status === 'substituted' || line.status === 'out'
+}
+
+export function canPack(lines: readonly PickLine[], pendingActions: number, status: string | undefined): boolean {
+  return status === 'picking' && pendingActions === 0 && lines.some((line) => line.status === 'picked') && lines.every(isResolvedLine)
+}
+
+export function clampBags(value: number): number {
+  if (!Number.isFinite(value)) return minBags
+  return Math.min(maxBags, Math.max(minBags, Math.round(value)))
+}
+
+export function isPaidTransfer(slip: Pick<PackingSlip, 'payment_method' | 'payment_status'>): boolean {
+  return slip.payment_method === 'transfer' && slip.payment_status === 'paid'
+}
+
+export function subtotalChanged(slip: Pick<PackingSlip, 'original_subtotal' | 'subtotal'>): boolean {
+  return slip.original_subtotal !== null && slip.original_subtotal !== slip.subtotal
+}
+
+export function unresolvedIds(fields: Record<string, string> | null | undefined): string[] {
+  return fields ? Object.keys(fields) : []
+}

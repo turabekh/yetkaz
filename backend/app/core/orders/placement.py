@@ -129,6 +129,9 @@ class Order:
     placed_at: datetime
     items: list[OrderItem] = field(default_factory=list)
     original_subtotal: int | None = None
+    bag_count: int | None = None
+    packed_at: datetime | None = None
+    packed_by: str | None = None
 
 
 @dataclass(frozen=True)

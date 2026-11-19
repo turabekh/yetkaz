@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { formatQty, isAtMax, isAtMin, stepDown, stepUp, type StepRange } from '../../core/domain/quantity'
 
 const props = withDefaults(
-  defineProps<{ modelValue: number; unitLabel: string; step?: number; min?: number | undefined; max?: number | undefined; disabled?: boolean; groupLabel?: string | undefined; compact?: boolean }>(),
-  { step: 1, min: undefined, max: undefined, disabled: false, groupLabel: undefined, compact: false }
+  defineProps<{ modelValue: number; unitLabel: string; step?: number; min?: number | undefined; max?: number | undefined; disabled?: boolean; groupLabel?: string | undefined; compact?: boolean; removable?: boolean }>(),
+  { step: 1, min: undefined, max: undefined, disabled: false, groupLabel: undefined, compact: false, removable: true }
 )
 const emit = defineEmits<{ 'update:modelValue': [value: number]; remove: [] }>()
 const { t } = useI18n()
@@ -17,6 +17,7 @@ const range = computed((): StepRange => ({ step: props.step, min: props.min ?? p
 const atMin = computed(() => isAtMin(props.modelValue, range.value))
 const atMax = computed(() => isAtMax(props.modelValue, range.value))
 const label = computed(() => formatQty(props.modelValue, props.unitLabel))
+const showRemove = computed(() => props.removable && atMin.value)
 
 let current = 0
 let delayTimer: ReturnType<typeof setTimeout> | undefined
@@ -32,7 +33,7 @@ function apply(direction: 1 | -1): boolean {
     return true
   }
   if (isAtMin(current, range.value)) {
-    emit('remove')
+    if (props.removable) emit('remove')
     return false
   }
   current = stepDown(current, range.value)
@@ -100,9 +101,9 @@ onBeforeUnmount(stopRepeat)
     <button
       type="button"
       class="qty-stepper__btn"
-      :class="{ 'qty-stepper__btn--remove': atMin }"
-      :disabled="disabled"
-      :aria-label="atMin ? t('base.qty.remove') : t('base.qty.decrease')"
+      :class="{ 'qty-stepper__btn--remove': showRemove }"
+      :disabled="disabled || (!removable && atMin)"
+      :aria-label="showRemove ? t('base.qty.remove') : t('base.qty.decrease')"
       data-test="decrease"
       @pointerdown="startRepeat(-1)"
       @pointerup="releaseHold"
@@ -111,7 +112,7 @@ onBeforeUnmount(stopRepeat)
       @contextmenu.prevent
       @click="onClick(-1)"
     >
-      <q-icon :name="atMin ? 'o_delete' : 'o_remove'" size="22px" />
+      <q-icon :name="showRemove ? 'o_delete' : 'o_remove'" size="22px" />
     </button>
     <output class="qty-stepper__value" aria-live="polite">{{ label }}</output>
     <button

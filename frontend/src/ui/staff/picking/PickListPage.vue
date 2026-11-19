@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { usePickListStore } from '../../../core/stores/picking'
 import { useSessionStore } from '../../../core/stores/session'
 import { formatPlacedTime, groupByZone } from '../../../core/domain/picking'
@@ -15,9 +15,15 @@ import WeighPad from './WeighPad.vue'
 import SubstituteSheet from './SubstituteSheet.vue'
 import CountdownText from '../../base/CountdownText.vue'
 import { isClosedLine } from '../../../core/domain/substitution'
+import { canPack } from '../../../core/domain/packing'
+import { usePackingStore } from '../../../core/stores/packing'
+import BagSheet from './BagSheet.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
+const router = useRouter()
+const packing = usePackingStore()
+const bagSheetOpen = ref(false)
 const store = usePickListStore()
 const session = useSessionStore()
 const cameraOpen = ref(false)
@@ -77,6 +83,20 @@ function submitWeight(qty: string) {
   if (store.weighingId) store.weigh(store.weighingId, qty)
   store.weighingId = null
 }
+const packable = computed(() => !lockedOut.value && canPack(store.lines, store.pendingCount, store.list?.status))
+function openBags() {
+  if (packable.value) bagSheetOpen.value = true
+}
+async function pack(bags: number) {
+  const slip = await packing.pack(orderId.value, bags)
+  if (slip) {
+    bagSheetOpen.value = false
+    await router.push({ name: 'staff-pick-slip', params: { id: slip.id } })
+    return
+  }
+  bagSheetOpen.value = false
+  load()
+}
 const percent = computed(() => (store.progress.total ? Math.round((store.progress.done * 100) / store.progress.total) : 0))
 function load() {
   if (!myId.value || !orderId.value) return
@@ -94,8 +114,10 @@ onMounted(() => {
   window.addEventListener('online', onOnline)
   window.addEventListener('offline', onOffline)
 })
+watch(orderId, () => packing.clearPack(), { immediate: true })
 watch([myId, orderId], load, { immediate: true })
 onBeforeUnmount(() => {
+  packing.clearPack()
   window.removeEventListener('online', onOnline)
   window.removeEventListener('offline', onOffline)
 })
@@ -129,6 +151,7 @@ onBeforeUnmount(() => {
     <p v-if="!online" class="pick__banner" role="status" data-test="pick-offline"><q-icon name="cloud_off" size="18px" />{{ t('picking.offline') }}</p>
     <p v-if="store.pendingCount > 0" class="pick__banner" role="status" data-test="pick-pending"><q-icon name="sync" size="18px" />{{ t('picking.pending', { n: store.pendingCount }) }}</p>
     <p v-if="store.errorCode && store.state === 'ready'" class="pick__error" role="alert" data-test="pick-error">{{ translateErrorCode(t, store.errorCode) }}</p>
+    <p v-if="packing.packError" class="pick__error" role="alert" data-test="pack-error">{{ translateErrorCode(t, packing.packError) }}</p>
 
     <p v-if="store.state === 'loading'" data-test="pick-loading">{{ t('picking.loading') }}</p>
     <div v-else-if="store.state === 'error'" data-test="pick-load-error">
@@ -143,7 +166,7 @@ onBeforeUnmount(() => {
           v-for="line in group.lines"
           :key="line.id"
           class="pick__row"
-          :class="{ 'pick__row--done': line.status === 'picked', 'pick__row--closed': isClosedLine(line.status) }"
+          :class="{ 'pick__row--done': line.status === 'picked', 'pick__row--closed': isClosedLine(line.status), 'pick__row--unresolved': packing.unresolved.includes(line.id) }"
           data-test="pick-line"
           :data-status="line.status"
         >
@@ -151,6 +174,7 @@ onBeforeUnmount(() => {
           <div class="pick__text">
             <span class="pick__name">{{ nameOf(line) }}</span>
             <span class="pick__qty" data-test="pick-qty">{{ qtyOf(line) }}</span>
+            <span v-if="packing.unresolved.includes(line.id)" class="pick__await" data-test="pick-unresolved"><q-icon name="error_outline" size="16px" />{{ t('picking.pack.unresolved') }}</span>
             <span v-if="line.weight_approval === 'pending'" class="pick__await" data-test="pick-awaiting"><q-icon name="hourglass_empty" size="16px" />{{ t('picking.weigh.awaiting') }}</span>
             <span v-if="line.status === 'out'" class="pick__closed" data-test="pick-out"><q-icon name="remove_shopping_cart" size="16px" />{{ t('picking.sub.out') }}</span>
             <span v-else-if="line.status === 'substituted'" class="pick__closed" data-test="pick-substituted"><q-icon name="swap_horiz" size="16px" />{{ t('picking.sub.substituted') }}</span>
@@ -181,6 +205,7 @@ onBeforeUnmount(() => {
     <BarcodeScanner v-if="!cameraOpen" class="pick__wedge" :reader-factory="() => null" @scanned="store.scan($event)" />
 
     <SubstituteSheet v-if="notFoundLine" :line="notFoundLine" :name="nameOf(notFoundLine)" :policy="store.list?.substitution_policy ?? null" :exclude-ids="productIds" @out="markOut" @substitute="offer" @cancel="notFoundId = null" />
+    <BagSheet v-if="bagSheetOpen" :pending="packing.packing" @submit="pack" @cancel="bagSheetOpen = false" />
     <WeighPad v-if="weighingLine" :line="weighingLine" :name="nameOf(weighingLine)" :overweight-pct="store.list?.overweight_pct ?? null" @submit="submitWeight" @cancel="store.weighingId = null" />
 
     <footer class="pick__footer">
@@ -189,12 +214,12 @@ onBeforeUnmount(() => {
         <AppButton
           size="lg"
           block
-          disabled
+          :disabled="!packable || packing.packing"
+          :loading="packing.packing"
           :label="store.progress.left > 0 ? t('picking.doneLeft', { n: store.progress.left }) : t('picking.done')"
-          aria-describedby="pick-done-hint"
           data-test="pick-done"
+          @click="openBags"
         />
-        <span id="pick-done-hint" class="pick__sr" data-test="pick-done-hint">{{ t('picking.packSoon') }}</span>
       </div>
     </footer>
   </q-page>
@@ -219,6 +244,7 @@ onBeforeUnmount(() => {
 .pick__row { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); }
 .pick__row--done { background: var(--primary-tint); border-color: var(--primary); }
 .pick__row--closed { background: var(--ground); }
+.pick__row--unresolved { border: 2px solid var(--attention); }
 .pick__closed { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
 .pick__shelf { width: 50px; font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
 .pick__text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }

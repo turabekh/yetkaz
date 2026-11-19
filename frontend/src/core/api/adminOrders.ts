@@ -1,3 +1,4 @@
+import type { PackingSlip } from './picking'
 import { api, type ApiClient } from './client'
 import type { ApprovalDecision, OrderStatus, PaymentMethod, SubstitutionPolicy } from './orders'
 import type { WeightApproval, WeightRequest } from './picking'
@@ -101,6 +102,7 @@ export interface AdminOrderDetail {
   items: AdminOrderItem[]
   events: OrderTimelineEvent[]
   allowed_events: OrderEventKind[]
+  packing?: PackingSlip | null
 }
 
 export interface AdminOrderQuery {

@@ -7,7 +7,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.approvals import ApprovalOut, approval_out
 from app.api.deps import OrderStatuses, Picking, require_roles
+from app.api.packing import SlipOut, slip_out
 from app.core.accounts.entities import AccessClaims, Role
+from app.core.fulfilment.picking import PickingService
 from app.core.notifications.service import Notification
 from app.core.orders.machine import REASON_MAX, OrderEventKind, actors_for
 from app.core.orders.placement import OrderStatus
@@ -15,6 +17,7 @@ from app.core.orders.status import (
     OrderActor,
     OrderDetail,
     OrderFilters,
+    OrderStatusService,
     OrderSummary,
     PersonRef,
     tashkent_range,
@@ -123,6 +126,7 @@ class OrderDetailOut(BaseModel):
     original_subtotal: int | None
     events: list[EventOut]
     allowed_events: list[str]
+    packing: SlipOut | None = None
 
 
 class EventIn(BaseModel):
@@ -173,7 +177,7 @@ def row_out(summary: OrderSummary) -> OrderRowOut:
     )
 
 
-def detail_out(detail: OrderDetail) -> OrderDetailOut:
+def detail_out(detail: OrderDetail, packing: SlipOut | None = None) -> OrderDetailOut:
     o = detail.order
     a = o.address
     return OrderDetailOut(
@@ -236,6 +240,7 @@ def detail_out(detail: OrderDetail) -> OrderDetailOut:
             for e in detail.timeline
         ],
         allowed_events=detail.allowed_events,
+        packing=packing,
     )
 
 
@@ -277,27 +282,44 @@ async def list_orders(
     )
 
 
+async def full_detail(
+    order_id: str, actor: OrderActor, service: OrderStatusService, picking: PickingService
+) -> OrderDetailOut:
+    packing = await picking.packing(order_id, actor)
+    return detail_out(await service.detail(order_id, actor), slip_out(packing) if packing else None)
+
+
 @router.get("/{order_id}", response_model=OrderDetailOut, response_model_by_alias=True)
-async def get_order(order_id: UUID, claims: OrderClaims, service: OrderStatuses) -> OrderDetailOut:
-    return detail_out(await service.detail(str(order_id), actor_of(claims)))
+async def get_order(
+    order_id: UUID, claims: OrderClaims, service: OrderStatuses, picking: Picking
+) -> OrderDetailOut:
+    return await full_detail(str(order_id), actor_of(claims), service, picking)
 
 
 @router.post("/{order_id}/events", response_model=OrderDetailOut, response_model_by_alias=True)
 async def post_event(
-    order_id: UUID, body: EventIn, claims: OrderClaims, service: OrderStatuses
+    order_id: UUID,
+    body: EventIn,
+    claims: OrderClaims,
+    service: OrderStatuses,
+    picking: Picking,
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await service.transition(str(order_id), body.event, actor, body.reason)
-    return detail_out(await service.detail(str(order_id), actor))
+    return await full_detail(str(order_id), actor, service, picking)
 
 
 @router.post("/{order_id}/override", response_model=OrderDetailOut, response_model_by_alias=True)
 async def override_status(
-    order_id: UUID, body: OverrideIn, claims: OrderClaims, service: OrderStatuses
+    order_id: UUID,
+    body: OverrideIn,
+    claims: OrderClaims,
+    service: OrderStatuses,
+    picking: Picking,
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await service.override(str(order_id), body.to_status, body.reason, actor)
-    return detail_out(await service.detail(str(order_id), actor))
+    return await full_detail(str(order_id), actor, service, picking)
 
 
 @router.post(
@@ -317,4 +339,4 @@ async def answer_approval(
     await picking.answer(
         str(order_id), str(request_id), body.decision == "approve", actor, body.note
     )
-    return detail_out(await service.detail(str(order_id), actor))
+    return await full_detail(str(order_id), actor, service, picking)

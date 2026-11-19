@@ -14,6 +14,7 @@ from app.core.orders.placement import (
     OrderRepo,
 )
 from app.core.orders.status import (
+    UNPACKED_STATUSES,
     OrderAdminRepo,
     OrderFilters,
     OrderSummary,
@@ -139,7 +140,16 @@ def to_order(row: OrderRow, items: list[OrderItem]) -> Order:
         placed_at=row.placed_at,
         items=items,
         original_subtotal=row.original_subtotal,
+        bag_count=row.bag_count,
+        packed_at=row.packed_at,
+        packed_by=row.packed_by,
     )
+
+
+def unpacked(status: str) -> dict[str, None]:
+    if status in UNPACKED_STATUSES:
+        return {"bag_count": None, "packed_at": None, "packed_by": None}
+    return {}
 
 
 class SqlOrderRepo(OrderRepo):
@@ -384,7 +394,7 @@ class SqlOrderAdminRepo(OrderAdminRepo):
         await self.session.execute(
             update(OrderRow)
             .where(OrderRow.store_id == store_id, OrderRow.id == order_id)
-            .values(status=status)
+            .values(status=status, **unpacked(status))
             .execution_options(synchronize_session="fetch")
         )
 

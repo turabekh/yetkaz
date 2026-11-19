@@ -14,10 +14,13 @@ from app.core.fulfilment.errors import (
     PickingActionConflict,
     PickingAlreadyClaimed,
     PickingAwaitingCustomer,
+    PickingBagCountInvalid,
     PickingBarcodeNotInOrder,
     PickingItemNotFound,
     PickingLineNotPending,
+    PickingLinesUnresolved,
     PickingNotClaimer,
+    PickingNothingToPack,
     PickingNotOpen,
     PickingOrderNotFound,
     PickingQtyInvalid,
@@ -31,6 +34,7 @@ from app.core.fulfilment.errors import (
     PickingWeightNotAllowed,
     PickingWeightRequired,
 )
+from app.core.fulfilment.packing import PackingSlip, slip_lines, valid_bag_count
 from app.core.ids import new_id
 from app.core.inventory.entities import MovementDraft, MovementType, ReservationLine
 from app.core.inventory.errors import InventoryNegativeNotAllowed
@@ -54,6 +58,9 @@ PICK_REF = "order_item"
 UNPICK_REF = "order_item_unpick"
 PICKERS = frozenset({Actor.PICKER, Actor.OPERATOR, Actor.ADMIN})
 SUPERVISORS = frozenset({Actor.OPERATOR, Actor.ADMIN})
+PICKER_SLIP_STATUSES = frozenset(
+    {OrderStatus.PICKING.value, OrderStatus.PACKED.value, OrderStatus.OUT_FOR_DELIVERY.value}
+)
 OPEN = frozenset(
     {
         OrderStatus.CONFIRMED.value,
@@ -73,6 +80,7 @@ PENDING = "pending"
 PICKED = "picked"
 OUT = "out"
 SUBSTITUTED = "substituted"
+PACKABLE = frozenset({PICKED})
 SUBSTITUTE = "substitute"
 SUB = "sub"
 EXPIRED = "expired"
@@ -200,6 +208,10 @@ class PickingRepo(Protocol):
     async def product(self, store_id: str, product_id: str) -> SubstituteProduct | None: ...
 
     async def add_item(self, item: OrderItem, substitute_for: str) -> None: ...
+
+    async def set_packing(
+        self, store_id: str, order_id: str, bag_count: int, at: datetime, by: str | None
+    ) -> None: ...
 
 
 def check_weight(item: OrderItem, weight: Decimal | None) -> None:
@@ -828,6 +840,78 @@ class PickingService:
         ):
             await self.status.transition(order.id, OrderEventKind.CUSTOMER_ANSWERED.value, actor)
         return True
+
+    async def pack(self, order_id: str, bag_count: int, actor: OrderActor) -> PackingSlip:
+        if not valid_bag_count(bag_count):
+            raise PickingBagCountInvalid(fields={"bag_count": "range"})
+        order = await self.locked(order_id, actor)
+        if order.status == OrderStatus.AWAITING_CUSTOMER.value:
+            raise PickingAwaitingCustomer(fields={"status": order.status})
+        if order.status != OrderStatus.PICKING.value:
+            raise PickingNotOpen(fields={"status": order.status})
+        picker = await self.repo.picker_of(actor.store_id, order_id)
+        if picker != actor.user_id and not actor.actors & SUPERVISORS:
+            raise PickingNotClaimer()
+        lines = await self.repo.lines(actor.store_id, order_id)
+        unresolved = {
+            line.item.id: PENDING
+            for line in lines
+            if line.item.status == PENDING or line.item.request is not None
+        }
+        if unresolved or await self.repo.pending_count(actor.store_id, order_id):
+            raise PickingLinesUnresolved(fields=unresolved)
+        if not any(line.item.status in PACKABLE for line in lines):
+            raise PickingNothingToPack()
+        await self.status.transition(order_id, OrderEventKind.PACK.value, actor)
+        await self.repo.set_packing(
+            actor.store_id, order_id, bag_count, self.clock.now(), actor.user_id
+        )
+        if actor.actors & SUPERVISORS:
+            await self.audit.record(
+                "picking.pack",
+                "order",
+                order_id,
+                {"status": order.status},
+                {
+                    "status": OrderStatus.PACKED.value,
+                    "number": order.number,
+                    "bag_count": bag_count,
+                },
+                store_id=actor.store_id,
+            )
+        return await self.slip(order_id, actor)
+
+    async def packing(self, order_id: str, actor: OrderActor) -> PackingSlip | None:
+        order = await self.status.orders.get(actor.store_id, order_id)
+        if order is None or order.packed_at is None:
+            return None
+        return await self.slip(order_id, actor)
+
+    async def slip(self, order_id: str, actor: OrderActor) -> PackingSlip:
+        if not actor.actors & PICKERS:
+            raise PickingNotClaimer()
+        order = await self.status.orders.get(actor.store_id, order_id)
+        if order is None or (order.packed_at is None and order.status != OrderStatus.PICKING.value):
+            raise PickingOrderNotFound()
+        if not actor.actors & SUPERVISORS:
+            picker = await self.repo.picker_of(actor.store_id, order_id)
+            owners = {picker, order.packed_by} - {None}
+            if order.status not in PICKER_SLIP_STATUSES or actor.user_id not in owners:
+                raise PickingOrderNotFound()
+        items = [line.item for line in await self.repo.lines(actor.store_id, order_id)]
+        customer = await self.repo.person(actor.store_id, order.customer_id)
+        packer = (
+            await self.repo.person(actor.store_id, order.packed_by) if order.packed_by else None
+        )
+        lines, changes = slip_lines(sorted(items, key=lambda item: item.sort))
+        return PackingSlip(
+            order,
+            first_name(customer.name if customer else None),
+            customer.phone if customer else None,
+            packer.name if packer else None,
+            lines,
+            changes,
+        )
 
 
 def check_qty(product: SubstituteProduct, qty: Decimal) -> None:

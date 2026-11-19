@@ -106,3 +106,64 @@ export function pickingApi(client: ApiClient = api) {
 }
 
 export type PickingApi = ReturnType<typeof pickingApi>
+
+export type SlipChangeKind = 'out' | 'substituted' | 'weight'
+
+export interface SlipLine {
+  id: string
+  name_uz: string
+  name_ru: string
+  unit: ProductUnit
+  requested_qty: string
+  final_qty: string
+  unit_price: number
+  line_total: number
+  status: PickLineStatus
+  substitute_for_name: string | null
+  substitute_for_name_ru: string | null
+}
+
+export interface SlipChange {
+  kind: SlipChangeKind
+  item_id: string
+  name: string
+  name_ru: string
+  unit: ProductUnit
+  from_qty: string | null
+  to_qty: string | null
+  substitute_name: string | null
+  substitute_name_ru: string | null
+  detail: string | null
+}
+
+export interface PackingSlip {
+  id: string
+  number: number
+  status: string
+  placed_at: string
+  customer: { first_name: string | null; phone: string | null }
+  address: { landmark: string | null; street: string | null; house: string | null; phone: string | null }
+  note: string | null
+  lines: SlipLine[]
+  changes: SlipChange[]
+  original_subtotal: number | null
+  subtotal: number
+  delivery_fee: number
+  total: number
+  payment_method: 'cash' | 'transfer'
+  payment_status: 'unpaid' | 'paid'
+  amount_to_collect: number
+  bag_count: number | null
+  packed_at: string | null
+  packer_name: string | null
+}
+
+export function packingApi(client: ApiClient = api) {
+  const order = (id: string) => `/staff/picking/orders/${encodeURIComponent(id)}`
+  return {
+    pack: (id: string, bagCount: number) => client.request<PackingSlip>(`${order(id)}/pack`, { method: 'POST', body: JSON.stringify({ bag_count: bagCount }), headers: jsonHeaders }),
+    slip: (id: string) => client.request<PackingSlip>(`${order(id)}/slip`)
+  }
+}
+
+export type PackingApi = ReturnType<typeof packingApi>

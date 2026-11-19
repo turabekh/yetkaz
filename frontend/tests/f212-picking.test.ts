@@ -385,9 +385,7 @@ describe('picking review fixes', () => {
     expect(bar.attributes('aria-valuenow')).toBe('1')
     expect(bar.attributes('aria-valuemax')).toBe('3')
     expect(bar.attributes('aria-label')).toBe('Yigʻilgan qatorlar')
-    const hint = wrapper.get('[data-test="pick-done-hint"]')
-    expect(hint.classes()).toContain('pick__sr')
-    expect(wrapper.get('[data-test="pick-done"]').attributes('aria-describedby')).toBe(hint.attributes('id'))
+    expect(wrapper.get('[data-test="pick-done"]').attributes('disabled')).toBeDefined()
   })
 
   it('keeps the camera scanner available when the list fails to load', async () => {

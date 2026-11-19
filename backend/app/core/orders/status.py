@@ -29,6 +29,9 @@ from app.core.timezone import STORE_TIME_ZONE
 AUDITED = frozenset({Actor.OPERATOR, Actor.ADMIN})
 CUSTOMER_ONLY = frozenset({Actor.CUSTOMER})
 AWAITING = OrderStatus.AWAITING_CUSTOMER.value
+UNPACKED_STATUSES = frozenset(
+    {OrderStatus.CONFIRMED.value, OrderStatus.PICKING.value, OrderStatus.AWAITING_CUSTOMER.value}
+)
 
 
 @dataclass(frozen=True)
