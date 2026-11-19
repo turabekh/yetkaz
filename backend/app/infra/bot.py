@@ -27,7 +27,7 @@ from app.infra.messaging import (
     token_state,
     usable_token,
 )
-from app.infra.picking import substitution_tap_scope
+from app.infra.picking import order_cancel_tap_scope, substitution_tap_scope
 from app.infra.telegram.messenger import TelegramMessenger
 from app.infra.worker import main_store
 
@@ -89,6 +89,7 @@ def bot_services(
         address_draft_scope(unit_of_work, clock),
         substitution_tap_scope(unit_of_work, clock),
         courier_tap_scope(unit_of_work, clock),
+        order_cancel_tap_scope(unit_of_work, clock),
     )
 
 

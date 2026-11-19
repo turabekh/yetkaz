@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.approvals import ApprovalOut, approval_out
-from app.api.deps import CurrentClaims, OrderPlacement, Picking
+from app.api.deps import CurrentClaims, OrderPlacement, OrderStatuses, Picking
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.orders.cart import CartOwner
 from app.core.orders.errors import OrderCustomersOnly, OrderImpersonationBlocked
@@ -19,7 +19,7 @@ from app.core.orders.placement import (
     PlaceRequest,
     SubstitutionPolicy,
 )
-from app.core.orders.status import OrderActor
+from app.core.orders.status import CUSTOMER_REASON_MAX, OrderActor
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 checkout_router = APIRouter(prefix="/api/checkout", tags=["orders"])
@@ -38,6 +38,11 @@ class PlaceIn(BaseModel):
     payment_method: Literal["cash", "transfer"]
     note: Annotated[str, Field(max_length=NOTE_MAX)] | None = None
     expected_total: Annotated[int, Field(ge=0, le=MONEY_MAX, strict=True)] | None = None
+
+
+class CancelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: Annotated[str, Field(max_length=CUSTOMER_REASON_MAX)] | None = None
 
 
 class ApprovalIn(BaseModel):
@@ -125,6 +130,7 @@ class CheckoutOptionsOut(BaseModel):
     substitution_policies: list[str]
     default_address: CheckoutAddressOut | None
     ordering_enabled: bool
+    store_phone: str | None
 
 
 def order_out(order: Order) -> OrderOut:
@@ -188,6 +194,7 @@ def options_out(options: CheckoutOptions) -> CheckoutOptionsOut:
         if address
         else None,
         ordering_enabled=options.ordering_enabled,
+        store_phone=options.store_phone,
     )
 
 
@@ -300,4 +307,23 @@ async def answer_approval(
         raise OrderImpersonationBlocked()
     actor = OrderActor(claims.store_id, claims.user_id, frozenset({Actor.CUSTOMER}))
     await picking.answer(str(order_id), str(request_id), body.decision == "approve", actor)
+    return track_out(await orders.track(owner, str(order_id)))
+
+
+@router.post("/{order_id}/cancel", response_model=OrderTrackOut)
+async def cancel_order(
+    order_id: UUID,
+    request: Request,
+    response: Response,
+    claims: CurrentClaims,
+    orders: OrderPlacement,
+    statuses: OrderStatuses,
+    body: CancelIn | None = None,
+) -> OrderTrackOut:
+    no_store(response)
+    owner = customer_owner(request, claims)
+    if owner.impersonator_id is not None:
+        raise OrderImpersonationBlocked()
+    actor = OrderActor(claims.store_id, claims.user_id, frozenset({Actor.CUSTOMER}))
+    await statuses.customer_cancel(str(order_id), actor, body.reason if body else None)
     return track_out(await orders.track(owner, str(order_id)))

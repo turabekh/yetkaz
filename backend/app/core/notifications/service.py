@@ -20,8 +20,11 @@ from app.core.messaging.ports import (
 from app.core.settings.entities import TEMPLATE_PLACEHOLDER, is_https_url, template_fields
 from app.core.settings.registry import NOTIFY_TEMPLATES
 from app.core.settings.service import SettingsService
+from app.core.telegram.service import CallbackService
 
 LOCALES = ("uz", "ru")
+CANCEL_ACTION = "oc"
+CONFIRMED = "confirmed"
 TELEGRAM_TEXT_LIMIT = 4096
 
 
@@ -111,6 +114,7 @@ class NotificationService:
     settings: SettingsService
     messenger: Messenger
     clock: Clock
+    callbacks: Callable[[str], CallbackService] | None = None
 
     async def record(
         self,
@@ -208,13 +212,30 @@ class NotificationService:
         return str(await self.settings.get("store.name", store_id) or "")
 
     async def keyboard(self, store_id: str, target: NotifyTarget, locale: str) -> Keyboard | None:
+        rows: list[tuple[Button, ...]] = []
         url = order_page_url(
             str(await self.settings.get("telegram.webapp_url", store_id) or ""), target.order_id
         )
         label = str(await self.settings.get(f"notify.view_button_{locale}", store_id) or "")
-        if url is None or not label.strip():
+        if url is not None and label.strip():
+            rows.append((Button(label.strip(), webapp_url=url),))
+        cancel = await self.cancel_button(store_id, target, locale)
+        if cancel is not None:
+            rows.append((cancel,))
+        return Keyboard(tuple(rows), inline=True) if rows else None
+
+    async def cancel_button(
+        self, store_id: str, target: NotifyTarget, locale: str
+    ) -> Button | None:
+        if self.callbacks is None or target.to_status != CONFIRMED or target.telegram_id is None:
             return None
-        return Keyboard(((Button(label.strip(), webapp_url=url),),), inline=True)
+        label = str(await self.settings.get(f"notify.cancel_button_{locale}", store_id) or "")
+        if not label.strip():
+            return None
+        data = await self.callbacks(store_id).issue(
+            CANCEL_ACTION, {"order_id": target.order_id, "telegram_id": target.telegram_id}
+        )
+        return Button(label.strip(), callback=data)
 
     async def give_up(self, store_id: str, event_id: str, error: str) -> Notification | None:
         existing = await self.repo.for_event(store_id, event_id)

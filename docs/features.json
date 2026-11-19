@@ -995,7 +995,9 @@
         "Customer can cancel before picking starts; operator can cancel later with a reason",
         "Reservations are released and picked goods are returned to stock by movements"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-19T11:00:21Z",
+      "finished_at": "2026-11-19T12:09:49Z"
     },
     {
       "id": "F-219",

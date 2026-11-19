@@ -857,12 +857,21 @@ class OrderRow(IdMixin, StoreScopedMixin, Base):
     packed_by: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelled_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    cancel_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
 class OrderItemRow(IdMixin, StoreScopedMixin, Base):
     __tablename__ = "order_items"
     __table_args__ = (
         CheckConstraint("requested_qty > 0", name="requested_qty_positive"),
+        CheckConstraint(
+            "returned_qty = 0 OR (returned_qty > 0 AND returned_qty <= COALESCE(picked_qty, 0))",
+            name="returned_qty_range",
+        ),
         CheckConstraint("unit_price >= 0 AND line_total >= 0", name="money_not_negative"),
         CheckConstraint("status IN ('pending', 'picked', 'substituted', 'out')", name="status"),
         CheckConstraint(
@@ -887,6 +896,9 @@ class OrderItemRow(IdMixin, StoreScopedMixin, Base):
     is_weighed: Mapped[bool] = mapped_column(Boolean, nullable=False)
     requested_qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     picked_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
+    returned_qty: Mapped[Decimal] = mapped_column(
+        Numeric(12, 3), nullable=False, default=Decimal("0"), server_default=text("0")
+    )
     unit_price: Mapped[int] = mapped_column(BigInteger, nullable=False)
     line_total: Mapped[int] = mapped_column(BigInteger, nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -1082,6 +1094,7 @@ class PaymentRow(IdMixin, StoreScopedMixin, Base):
     __table_args__ = (
         CheckConstraint("method IN ('cash', 'transfer')", name="method"),
         CheckConstraint("status IN ('received', 'voided')", name="status"),
+        CheckConstraint("kind IN ('payment', 'refund')", name="kind"),
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint(
             "status = 'received' OR (voided_at IS NOT NULL AND void_reason IS NOT NULL)",
@@ -1115,6 +1128,9 @@ class PaymentRow(IdMixin, StoreScopedMixin, Base):
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     void_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
     note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    kind: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="payment", server_default=text("'payment'")
+    )
 
 
 class CashHandoverRow(IdMixin, StoreScopedMixin, Base):

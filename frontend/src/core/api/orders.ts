@@ -73,6 +73,7 @@ export interface CheckoutOptions {
   ordering_enabled: boolean
   substitution_policies: SubstitutionPolicy[]
   default_address: { id: string; landmark: string; phone: string; label: string | null } | null
+  store_phone?: string | null
 }
 
 export interface PlaceOrderInput {
@@ -95,6 +96,8 @@ export function ordersApi(client: ApiClient = api) {
     get: (id: string) => client.request<Order>(`/orders/${encodeURIComponent(id)}`),
     status: (id: string, sinceVersion: string | null) =>
       client.request<OrderStatusPoll>(`/orders/${encodeURIComponent(id)}/status${sinceVersion === null ? '' : `?since_version=${encodeURIComponent(sinceVersion)}`}`),
+    cancel: (id: string, reason: string | null) =>
+      client.request<Order>(`/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(reason ? { reason } : {}) }),
     answer: (id: string, requestId: string, decision: ApprovalDecision) =>
       client.request<Order>(`/orders/${encodeURIComponent(id)}/approvals/${encodeURIComponent(requestId)}`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ decision }) })
   }

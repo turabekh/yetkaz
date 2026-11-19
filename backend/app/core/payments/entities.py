@@ -10,6 +10,11 @@ class PaymentMethod(StrEnum):
     TRANSFER = "transfer"
 
 
+class PaymentKind(StrEnum):
+    PAYMENT = "payment"
+    REFUND = "refund"
+
+
 class PaymentState(StrEnum):
     RECEIVED = "received"
     VOIDED = "voided"
@@ -30,6 +35,7 @@ class Payment:
     voided_by: str | None = None
     voided_at: datetime | None = None
     void_reason: str | None = None
+    kind: str = "payment"
 
 
 @dataclass(frozen=True)

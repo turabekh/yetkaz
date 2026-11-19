@@ -15,7 +15,7 @@ from app.core.delivery.couriers import DeliveryService
 from app.core.fulfilment.picking import PickingService
 from app.core.notifications.service import Notification
 from app.core.orders.machine import REASON_MAX, OrderEventKind, actors_for
-from app.core.orders.payment_due import amount_due, overpaid
+from app.core.orders.payment_due import amount_due, overpaid, refund_due
 from app.core.orders.placement import OrderStatus
 from app.core.orders.status import (
     OrderActor,
@@ -69,6 +69,7 @@ class ItemOut(BaseModel):
     unit: str
     requested_qty: str
     picked_qty: str | None
+    returned_qty: str
     unit_price: int
     line_total: int
     status: str
@@ -123,6 +124,9 @@ class OrderDetailOut(BaseModel):
     amount_paid: int
     amount_due: int
     overpaid: int
+    refund_due: int
+    cancelled_at: datetime | None
+    cancel_reason: str | None
     address: AddressOut
     delivery_zone_id: str | None
     delivery_zone_name: str | None
@@ -201,8 +205,11 @@ def detail_out(detail: OrderDetail, packing: SlipOut | None = None) -> OrderDeta
         payment_method=o.payment_method,
         payment_status=o.payment_status,
         amount_paid=o.amount_paid,
-        amount_due=amount_due(o.total, o.amount_paid),
+        amount_due=amount_due(o.total, o.amount_paid, o.status),
         overpaid=overpaid(o.total, o.amount_paid),
+        refund_due=refund_due(o.status, o.amount_paid),
+        cancelled_at=o.cancelled_at,
+        cancel_reason=o.cancel_reason,
         address=AddressOut(
             lat=a.get("lat"),
             lng=a.get("lng"),
@@ -228,6 +235,7 @@ def detail_out(detail: OrderDetail, packing: SlipOut | None = None) -> OrderDeta
                 unit=i.unit,
                 requested_qty=str(i.requested_qty),
                 picked_qty=None if i.picked_qty is None else str(i.picked_qty),
+                returned_qty=str(i.returned_qty),
                 unit_price=i.unit_price,
                 line_total=i.line_total,
                 status=i.status,

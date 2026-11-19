@@ -105,6 +105,7 @@ class OrderItem:
     weight_approval: str | None = None
     substitute_for: str | None = None
     request: ApprovalRequest | None = None
+    returned_qty: Decimal = Decimal("0.000")
 
 
 @dataclass
@@ -133,6 +134,9 @@ class Order:
     packed_at: datetime | None = None
     packed_by: str | None = None
     amount_paid: int = 0
+    cancelled_at: datetime | None = None
+    cancelled_by: str | None = None
+    cancel_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -186,6 +190,7 @@ class CheckoutOptions:
     substitution_policies: list[str]
     default_address: Address | None
     ordering_enabled: bool = True
+    store_phone: str | None = None
 
 
 class OrderRepo(Protocol):
@@ -296,6 +301,7 @@ class OrderPlacementService:
             [p.value for p in SubstitutionPolicy],
             chosen,
             await self.flags.is_on("orders.enabled", user.store_id),
+            str(await self.settings.get("store.phone", user.store_id) or "").strip() or None,
         )
 
     async def place(self, owner: CartOwner, request: PlaceRequest) -> tuple[Order, bool]:

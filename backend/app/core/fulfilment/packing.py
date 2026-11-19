@@ -51,7 +51,7 @@ class PackingSlip:
 
 
 def amount_to_collect(order: Order) -> int:
-    return amount_due(order.total, order.amount_paid)
+    return amount_due(order.total, order.amount_paid, order.status)
 
 
 def final_qty(item: OrderItem) -> Decimal:

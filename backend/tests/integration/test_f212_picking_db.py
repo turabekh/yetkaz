@@ -205,7 +205,7 @@ async def test_released_order_shows_in_another_pickers_queue_and_can_be_reclaime
     assert order_id not in {e.id for e in await run(unit_of_work, "queue", sam)}
 
 
-async def test_cancel_with_one_line_picked_frees_reservations_keeps_the_sale_and_refuses_unpick(
+async def test_cancel_with_one_line_picked_returns_it_frees_reservations_refuses_unpick(
     committed, pickers
 ):
     unit_of_work, store_id, first, ali, _ = committed
@@ -246,11 +246,11 @@ async def test_cancel_with_one_line_picked_frees_reservations_keeps_the_sale_and
     async with unit_of_work() as session:
         a = await level_of(session, store_id, first)
         b = await level_of(session, store_id, second)
-        assert (a.on_hand, a.reserved) == (Decimal("1.000"), Decimal("0.000"))
+        assert (a.on_hand, a.reserved) == (Decimal("5.000"), Decimal("0.000"))
         assert (b.on_hand, b.reserved) == (Decimal("5.000"), Decimal("0.000"))
         moved = await movements(session, store_id)
         assert moved.count(("sale_online", "order_item")) == 1
-        assert not [m for m in moved if m[0] == "return"]
+        assert moved.count(("return", "order_item_return")) == 1
     with pytest.raises(PickingNotOpen):
         await run(unit_of_work, "unpick", order_id, line_a.item.id, str(uuid.uuid4()), sam)
 

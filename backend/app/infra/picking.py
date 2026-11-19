@@ -14,6 +14,7 @@ from app.core.fulfilment.substitution_notify import (
 from app.core.jobs.entities import JobContext
 from app.core.jobs.registry import Handler
 from app.core.messaging.ports import Messenger
+from app.core.orders.cancel_tap import OrderCancelTapService
 from app.core.telegram.service import CallbackService
 from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.db.repos.accounts import SqlStoreRepo
@@ -96,3 +97,24 @@ def substitution_tap_scope(unit_of_work: Any, clock: Clock) -> Any:
 async def main_store_id(session: Any) -> str | None:
     store = await SqlStoreRepo(session).get_by_slug(DEFAULT_STORE_SLUG)
     return store.id if store else None
+
+
+def order_cancel_tap_scope(unit_of_work: Any, clock: Clock) -> Any:
+    status = order_status_service_factory(clock)
+    settings = settings_service_factory(clock)
+
+    @asynccontextmanager
+    async def scope() -> AsyncIterator[OrderCancelTapService]:
+        async with unit_of_work() as session:
+            store_id = await main_store_id(session)
+            if store_id is None:
+                raise RuntimeError("store not seeded")
+            yield OrderCancelTapService(
+                CallbackService(SqlCallbackRepo(session), clock, store_id),
+                SqlTelegramUsers(session),
+                status(session),
+                settings(session),
+                store_id,
+            )
+
+    return scope

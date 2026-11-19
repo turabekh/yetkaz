@@ -50,6 +50,7 @@ def to_item(row: OrderItemRow) -> OrderItem:
         picked_qty=row.picked_qty,
         weight_approval=row.weight_approval,
         substitute_for=row.substitute_for,
+        returned_qty=row.returned_qty,
     )
 
 
@@ -144,6 +145,9 @@ def to_order(row: OrderRow, items: list[OrderItem]) -> Order:
         packed_at=row.packed_at,
         packed_by=row.packed_by,
         amount_paid=row.amount_paid,
+        cancelled_at=row.cancelled_at,
+        cancelled_by=row.cancelled_by,
+        cancel_reason=row.cancel_reason,
     )
 
 
@@ -396,6 +400,24 @@ class SqlOrderAdminRepo(OrderAdminRepo):
             update(OrderRow)
             .where(OrderRow.store_id == store_id, OrderRow.id == order_id)
             .values(status=status, **unpacked(status))
+            .execution_options(synchronize_session="fetch")
+        )
+
+    async def mark_returned(self, store_id: str, item_id: str, qty: Any) -> None:
+        await self.session.execute(
+            update(OrderItemRow)
+            .where(OrderItemRow.store_id == store_id, OrderItemRow.id == item_id)
+            .values(returned_qty=qty)
+            .execution_options(synchronize_session="fetch")
+        )
+
+    async def set_cancelled(
+        self, store_id: str, order_id: str, at: Any, by: str | None, reason: str | None
+    ) -> None:
+        await self.session.execute(
+            update(OrderRow)
+            .where(OrderRow.store_id == store_id, OrderRow.id == order_id)
+            .values(cancelled_at=at, cancelled_by=by, cancel_reason=reason)
             .execution_options(synchronize_session="fetch")
         )
 

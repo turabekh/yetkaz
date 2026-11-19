@@ -51,6 +51,7 @@ export interface AdminOrderItem {
   picked_qty: string | null
   unit_price: number
   line_total: number
+  returned_qty?: string
   status: string
   weight_approval?: WeightApproval
   request?: WeightRequest | null
@@ -110,6 +111,9 @@ export interface AdminOrderDetail {
   amount_paid?: number
   amount_due?: number
   overpaid?: number
+  refund_due?: number
+  cancelled_at?: string | null
+  cancel_reason?: string | null
 }
 
 export interface AdminOrderQuery {

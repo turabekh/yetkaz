@@ -106,3 +106,13 @@ class OrderTransitionForbidden(Forbidden):
 class OrderReasonRequired(ValidationFailed):
     code = "order.reason_required"
     default_message = "A reason of 5 to 500 characters is required."
+
+
+class OrderCannotCancel(Conflict):
+    code = "order.cannot_cancel"
+    default_message = "The order can no longer be cancelled; call the store."
+
+
+class OrderReasonInvalid(ValidationFailed):
+    code = "order.reason_invalid"
+    default_message = "The reason is too long."

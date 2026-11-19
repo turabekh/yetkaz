@@ -10,6 +10,7 @@ from app.core.messaging.ports import Messenger
 from app.core.notifications.service import NotificationService, order_notify_handler
 from app.core.orders.cart import CartService
 from app.core.orders.cart_jobs import CartPruneScheduler, prune_guest_carts_handler
+from app.core.telegram.service import CallbackService
 from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.catalog import storefront_service_factory
@@ -17,6 +18,7 @@ from app.infra.db.repos.carts import SqlCartRepo
 from app.infra.db.repos.catalog import SqlProductRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.notifications import SqlNotificationRepo
+from app.infra.db.repos.telegram import SqlCallbackRepo
 from app.infra.inventory import inventory_service_factory
 
 
@@ -61,7 +63,11 @@ def notification_service_factory(
 
     def build(session: Any, context: AuditContext | None = None) -> NotificationService:
         return NotificationService(
-            SqlNotificationRepo(session), settings(session, context), messenger, clock
+            SqlNotificationRepo(session),
+            settings(session, context),
+            messenger,
+            clock,
+            lambda store_id: CallbackService(SqlCallbackRepo(session), clock, store_id),
         )
 
     return build

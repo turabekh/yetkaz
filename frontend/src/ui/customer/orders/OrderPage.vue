@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppButton from '../../base/AppButton.vue'
@@ -18,11 +18,15 @@ import { createVisiblePoller, pollIntervalMs, type VisiblePoller } from '../../.
 import OrderTracking from './OrderTracking.vue'
 import CountdownText from '../../base/CountdownText.vue'
 import { groupSubstitutes } from '../../../core/domain/substitution'
+import { cancelReasonMax, cancelReasonValid, customerCanCancel } from '../../../core/domain/orderCancel'
+import { telLink } from '../../../core/domain/adminOrders'
+import { useSessionStore } from '../../../core/stores/session'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const orders = useOrdersStore()
 const checkout = useCheckoutStore()
+const session = useSessionStore()
 const id = computed(() => String(route.params.id ?? ''))
 const order = computed(() => (orders.current?.id === id.value ? orders.current : null))
 const look = computed(() => (order.value ? orderStatusLook(order.value.status) : null))
@@ -48,6 +52,59 @@ function itemLine(item: OrderItem): string {
   return t('orders.qtyPrice', { qty: formatQty(item.picked_qty ?? item.requested_qty, t(unitKey(item.unit))), price: formatMoney(item.unit_price, t('money.unit')) })
 }
 
+const sheetOpen = ref(false)
+const cancelReason = ref('')
+const cancelDone = ref(false)
+const reasonInput = ref<HTMLTextAreaElement | null>(null)
+const cancelTrigger = ref<{ $el?: HTMLElement } | null>(null)
+const canCancel = computed(() => order.value !== null && session.impersonator === null && customerCanCancel(order.value.status))
+const storePhone = computed(() => checkout.options?.store_phone ?? null)
+const sheet = ref<HTMLElement | null>(null)
+const resultMessage = ref<HTMLElement | null>(null)
+
+function trapFocus(event: KeyboardEvent) {
+  const root = sheet.value
+  if (!root || event.key !== 'Tab') return
+  const focusables = Array.from(root.querySelectorAll<HTMLElement>('textarea, button:not([disabled]), [href], input')).filter((element) => !element.hasAttribute('disabled'))
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  if (!first || !last) return
+  const active = document.activeElement
+  if (event.shiftKey && (active === first || !root.contains(active))) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && (active === last || !root.contains(active))) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+const reasonOk = computed(() => cancelReasonValid(cancelReason.value))
+
+async function openSheet() {
+  orders.clearCancelError()
+  cancelDone.value = false
+  cancelReason.value = ''
+  sheetOpen.value = true
+  await nextTick()
+  reasonInput.value?.focus()
+}
+
+async function closeSheet() {
+  if (orders.cancelling) return
+  sheetOpen.value = false
+  await nextTick()
+  cancelTrigger.value?.$el?.focus()
+}
+
+async function confirmCancel() {
+  if (!reasonOk.value || orders.cancelling) return
+  const ok = await orders.cancel(cancelReason.value)
+  sheetOpen.value = false
+  cancelDone.value = ok
+  await nextTick()
+  resultMessage.value?.focus()
+}
+
 let poller: VisiblePoller | null = null
 
 function startTracking(orderId: string) {
@@ -68,6 +125,9 @@ onBeforeUnmount(() => {
 watch(order, (value) => {
   if (value?.payment_method === 'transfer' && checkout.state === 'idle') void checkout.load()
 }, { immediate: true })
+watch(() => orders.cancelError, (code) => {
+  if (code && checkout.state === 'idle') void checkout.load()
+})
 </script>
 
 <template>
@@ -142,6 +202,31 @@ watch(order, (value) => {
         <span>{{ t(`checkout.method.${order.payment_method}`) }}</span>
         <span v-if="order.payment_method === 'transfer' && transferCard" class="order__transfer" data-test="order-transfer">{{ t('orders.transferInfo', { card: transferCard }) }}</span>
       </section>
+      <p v-if="cancelDone && order.status === 'cancelled'" ref="resultMessage" tabindex="-1" class="order__status order__status--ok" role="status" data-test="cancel-done"><q-icon name="o_check_circle" size="20px" /><span>{{ t('orders.cancel.done') }}</span></p>
+      <div v-if="orders.cancelError" ref="resultMessage" tabindex="-1" class="order__status order__status--error" role="alert" data-test="cancel-error">
+        <q-icon name="o_error" size="20px" />
+        <span data-test="cancel-error-text">{{ translateErrorCode(t, orders.cancelError) }}</span>
+        <a v-if="storePhone && orders.cancelError === 'order.cannot_cancel'" class="order__call" :href="telLink(storePhone)" data-test="cancel-call">{{ t('orders.cancel.call', { phone: storePhone }) }}</a>
+      </div>
+      <div v-if="canCancel" class="order__bar">
+        <AppButton ref="cancelTrigger" variant="danger" size="lg" block :label="t('orders.cancel.open')" :disabled="orders.cancelling" data-test="cancel-open" @click="openSheet()" />
+      </div>
+      <div v-if="sheetOpen" class="order__scrim" data-test="cancel-scrim" @click.self="closeSheet()">
+        <div ref="sheet" class="order__sheet" role="dialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-hint" data-test="cancel-sheet" @keydown.esc="closeSheet()" @keydown="trapFocus">
+          <h2 id="cancel-title" class="order__sheet-title">{{ t('orders.cancel.title') }}</h2>
+          <p id="cancel-hint" class="order__meta">{{ t('orders.cancel.hint') }}</p>
+          <label class="order__field">
+            <span>{{ t('orders.cancel.reasonLabel') }}</span>
+            <textarea ref="reasonInput" v-model="cancelReason" rows="3" :aria-invalid="!reasonOk" data-test="cancel-reason" @keydown.enter.ctrl.prevent="confirmCancel()" />
+            <small :class="['order__count', { 'order__count--over': !reasonOk }]" data-test="cancel-count">{{ t('orders.cancel.reasonCount', { n: cancelReason.trim().length, max: cancelReasonMax }) }}</small>
+            <small v-if="!reasonOk" class="order__status--error" role="alert" data-test="cancel-reason-error">{{ t('errors.order.reason_invalid') }}</small>
+          </label>
+          <div class="order__approval-actions">
+            <AppButton variant="secondary" size="lg" :disabled="orders.cancelling" :label="t('orders.cancel.no')" data-test="cancel-no" @click="closeSheet()" />
+            <AppButton variant="danger" size="lg" block :disabled="!reasonOk || orders.cancelling" :label="orders.cancelling ? t('orders.cancel.sending') : t('orders.cancel.yes')" data-test="cancel-yes" @click="confirmCancel()" />
+          </div>
+        </div>
+      </div>
     </template>
   </q-page>
 </template>
@@ -170,4 +255,14 @@ watch(order, (value) => {
 .order__sub { display: flex; flex-direction: column; gap: var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--line-strong); }
 .order__line--muted { color: var(--ink-2); }
 .order__transfer { font-weight: 600; }
+.order__status--ok { color: var(--primary); }
+.order__call { display: inline-flex; align-items: center; min-height: var(--touch); font-weight: 700; color: var(--primary); }
+.order__bar { position: sticky; bottom: 0; padding: var(--space-3) 0; background: var(--ground); }
+.order__scrim { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: flex-end; background: color-mix(in srgb, var(--ink) 40%, transparent); }
+.order__sheet { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; padding: var(--space-4); background: var(--surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.order__sheet-title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+.order__field { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); }
+.order__field textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
+.order__count { color: var(--ink-2); font-weight: 400; }
+.order__count--over { color: var(--danger); }
 </style>

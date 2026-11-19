@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import type { Payment } from '../../../core/api/payments'
 import { reasonMax, reasonValid } from '../../../core/domain/adminOrders'
 import { formatOrderDate } from '../../../core/domain/orders'
+import { formatMoney } from '../../../core/domain/money'
+import { isRefund } from '../../../core/domain/orderCancel'
 import { useAdminOrderStore } from '../../../core/stores/adminOrders'
 import AppButton from '../../base/AppButton.vue'
 import AppCard from '../../base/AppCard.vue'
@@ -38,13 +40,15 @@ async function confirmVoid() {
       <li v-for="payment in payments" :key="payment.id" class="order-payments__row" :data-test="`payment-${payment.id}`">
         <div class="order-payments__head">
           <span class="order-payments__strong">{{ t(`payments.method.${payment.method}`) }}</span>
-          <MoneyText :amount="payment.amount" />
+          <span v-if="isRefund(payment)" class="order-payments__strong" data-test="payment-refund-amount">{{ t('payments.order.refundAmount', { amount: formatMoney(payment.amount, t('money.unit')) }) }}</span>
+          <MoneyText v-else :amount="payment.amount" />
+          <StatusPill v-if="isRefund(payment)" tone="attention" icon="o_undo" :label="t('payments.order.refunded')" data-test="payment-kind" />
           <StatusPill :tone="payment.status === 'received' ? 'done' : 'neutral'" :icon="payment.status === 'received' ? 'o_check_circle' : 'o_block'" :label="t(`payments.status.${payment.status}`)" data-test="payment-status" />
         </div>
         <p class="order-payments__muted">{{ t('payments.order.receivedBy', { name: payment.received_by?.name ?? t('payments.noName'), time: formatOrderDate(payment.received_at, locale) }) }}</p>
         <p v-if="payment.note" class="order-payments__muted">{{ t('payments.order.note', { note: payment.note }) }}</p>
         <p v-if="payment.status === 'voided'" class="order-payments__muted" data-test="payment-void-reason">{{ t('payments.order.voidReason', { reason: payment.void_reason ?? '' }) }}</p>
-        <div v-if="payment.status === 'received' && payment.method === 'transfer' && voiding === payment.id" class="order-payments__panel" data-test="void-panel">
+        <div v-if="payment.status === 'received' && payment.method === 'transfer' && !isRefund(payment) && voiding === payment.id" class="order-payments__panel" data-test="void-panel">
           <label class="order-payments__field">
             <span>{{ t('payments.order.voidLabel') }}</span>
             <textarea v-model="reason" rows="2" :maxlength="reasonMax" data-test="void-reason" />
@@ -54,7 +58,7 @@ async function confirmVoid() {
             <AppButton variant="danger" type="button" :label="t('payments.order.voidConfirm')" :disabled="store.pending || !reasonValid(reason)" :loading="store.pendingAction === 'void_payment'" data-test="void-confirm" @click="confirmVoid()" />
           </div>
         </div>
-        <AppButton v-else-if="payment.status === 'received' && payment.method === 'transfer'" variant="secondary" type="button" :label="t('payments.order.void')" :disabled="store.pending" :data-test="`void-${payment.id}`" @click="openVoid(payment.id)" />
+        <AppButton v-else-if="payment.status === 'received' && payment.method === 'transfer' && !isRefund(payment)" variant="secondary" type="button" :label="t('payments.order.void')" :disabled="store.pending" :data-test="`void-${payment.id}`" @click="openVoid(payment.id)" />
       </li>
     </ul>
   </AppCard>

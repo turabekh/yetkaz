@@ -176,6 +176,24 @@ NOTIFY_ENTRIES = (
     ),
     *(
         SettingDef(
+            f"notify.cancel_{kind}_{locale}",
+            T.STR,
+            "notifications",
+            f"Cancel order {title} ({language(locale)})",
+            f"Text of the {title} in the order confirmed message, for "
+            f"{language(locale)}-speaking customers.",
+            default=label,
+            format=PLAIN_TEXT,
+        )
+        for kind, title, labels in (
+            ("button", "button", ("Bekor qilish", "Отменить")),
+            ("yes", "confirm button", ("Ha, bekor qilaman", "Да, отменить")),
+            ("no", "keep button", ("Yo\u2018q", "Нет")),
+        )
+        for locale, label in zip(("uz", "ru"), labels, strict=True)
+    ),
+    *(
+        SettingDef(
             f"notify.{kind}_{locale}",
             T.TEXT,
             "notifications",

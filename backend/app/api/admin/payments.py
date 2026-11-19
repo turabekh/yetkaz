@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query
@@ -35,6 +35,13 @@ class VoidIn(BaseModel):
     reason: Annotated[str, Field(min_length=NOTE_MIN, max_length=NOTE_MAX * 2)]
 
 
+class RefundIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount: Annotated[int, Field(ge=1, le=MONEY_MAX, strict=True)]
+    method: Literal["cash", "transfer"]
+    note: Note | None = None
+
+
 class HandoverIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     courier_id: UUID
@@ -55,6 +62,16 @@ async def mark_transfer(
 ) -> PaymentOut:
     view = await payments.mark_transfer_received(
         str(order_id), body.amount, body.note, actor_of(claims)
+    )
+    return payment_out(view)
+
+
+@router.post("/orders/{order_id}/refund", response_model=PaymentOut, status_code=201)
+async def record_refund(
+    order_id: UUID, body: RefundIn, claims: OrderClaims, payments: Payments
+) -> PaymentOut:
+    view = await payments.record_refund(
+        str(order_id), body.amount, body.method, body.note, actor_of(claims)
     )
     return payment_out(view)
 

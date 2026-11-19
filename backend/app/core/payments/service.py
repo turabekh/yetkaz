@@ -6,7 +6,7 @@ from app.core.clock import Clock
 from app.core.ids import new_id
 from app.core.orders.errors import OrderNotFound
 from app.core.orders.machine import Actor
-from app.core.orders.payment_due import amount_due, payment_status_for
+from app.core.orders.payment_due import amount_due, payment_status_for, refund_due
 from app.core.orders.placement import Order, OrderStatus
 from app.core.orders.status import OrderActor, OrderAdminRepo, PersonRef
 from app.core.payments.entities import (
@@ -18,6 +18,7 @@ from app.core.payments.entities import (
     CourierCashLine,
     HandoverView,
     Payment,
+    PaymentKind,
     PaymentMethod,
     PaymentState,
     PaymentView,
@@ -34,6 +35,8 @@ from app.core.payments.errors import (
     PaymentNotFound,
     PaymentNotTransfer,
     PaymentOrderCancelled,
+    PaymentRefundNotAllowed,
+    PaymentRefundTooLarge,
     PaymentVoidNotAllowed,
 )
 from app.core.payments.ports import PaymentRepo
@@ -162,6 +165,47 @@ class PaymentService:
         )
         await self.receive(payment, order, actor)
         return payment
+
+    async def record_refund(
+        self, order_id: str, amount: int, method: str, note: str | None, actor: OrderActor
+    ) -> PaymentView:
+        self.cashier(actor)
+        value = valid_money(amount, "amount", 1)
+        if method not in (PaymentMethod.CASH.value, PaymentMethod.TRANSFER.value):
+            raise PaymentInvalid(fields={"method": "invalid"})
+        text = clean_text(note, "note")
+        order = await self.orders.lock(actor.store_id, order_id)
+        if order is None:
+            raise OrderNotFound()
+        due = refund_due(order.status, order.amount_paid)
+        if due == 0:
+            raise PaymentRefundNotAllowed()
+        if value > due:
+            raise PaymentRefundTooLarge(fields={"amount": "too_large", "refund_due": str(due)})
+        refund = Payment(
+            new_id(),
+            actor.store_id,
+            order.id,
+            method,
+            value,
+            PaymentState.RECEIVED.value,
+            actor.user_id,
+            self.clock.now(),
+            note=text,
+            kind=PaymentKind.REFUND.value,
+        )
+        await self.repo.add(refund)
+        status = await self.resummarise(order)
+        await self.audit.record(
+            "payment.refunded",
+            "payment",
+            refund.id,
+            {"amount_paid": order.amount_paid, "refund_due": due},
+            {**payment_record(refund), "kind": refund.kind, "payment_status": status},
+            store_id=actor.store_id,
+            actor_id=actor.user_id,
+        )
+        return await self.view(refund)
 
     async def receive(self, payment: Payment, order: Order, actor: OrderActor) -> None:
         await self.repo.add(payment)

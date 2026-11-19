@@ -30,6 +30,7 @@ class PaymentOut(BaseModel):
     note: str | None
     voided_at: datetime | None
     void_reason: str | None
+    kind: str = "payment"
 
 
 class CustomerContactOut(BaseModel):
@@ -107,6 +108,7 @@ def payment_out(view: PaymentView) -> PaymentOut:
         note=p.note,
         voided_at=p.voided_at,
         void_reason=p.void_reason,
+        kind=p.kind,
     )
 
 
@@ -119,7 +121,7 @@ def awaiting_out(item: AwaitingTransfer) -> AwaitingTransferOut:
         status=o.status,
         total=o.total,
         amount_paid=o.amount_paid,
-        amount_due=amount_due(o.total, o.amount_paid),
+        amount_due=amount_due(o.total, o.amount_paid, o.status),
         customer=CustomerContactOut(
             id=item.customer.id, name=item.customer.name, phone=item.customer.phone
         ),

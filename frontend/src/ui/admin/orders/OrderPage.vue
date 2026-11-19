@@ -15,6 +15,8 @@ import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
 import OrderDelivery from './OrderDelivery.vue'
 import OrderPayments from './OrderPayments.vue'
+import { cancelledByOverride, hasReturned } from '../../../core/domain/orderCancel'
+import OrderRefund from './OrderRefund.vue'
 
 type Panel = { kind: 'event'; event: OrderEventKind } | { kind: 'override' } | null
 
@@ -170,6 +172,13 @@ watch(
         </p>
       </section>
 
+      <OrderRefund />
+
+      <AppCard v-if="order.status === 'cancelled'" :title="t('adminOrders.cancelInfo.title')" data-test="order-cancel-info">
+        <p v-if="order.cancelled_at" class="order-page__muted" data-test="order-cancelled-at">{{ t('adminOrders.cancelInfo.at', { time: formatOrderDate(order.cancelled_at, locale) }) }}</p>
+        <p class="order-page__line" data-test="order-cancel-reason">{{ order.cancel_reason ? t('adminOrders.cancelInfo.reason', { reason: order.cancel_reason }) : cancelledByOverride(order) ? t('adminOrders.cancelInfo.overridden') : t('adminOrders.cancelInfo.noReason') }}</p>
+      </AppCard>
+
       <div class="order-page__grid">
         <AppCard :title="t('adminOrders.customerCard')" data-test="order-customer">
           <p class="order-page__strong">{{ order.customer.name ?? t('adminOrders.noName') }}</p>
@@ -252,7 +261,10 @@ watch(
                 <td class="order-page__num">{{ qty(item.picked_qty, item) }}</td>
                 <td class="order-page__num"><MoneyText :amount="item.unit_price" size="sm" /></td>
                 <td class="order-page__num"><MoneyText :amount="item.line_total" size="sm" /></td>
-                <td>{{ itemStatus(item.status) }}</td>
+                <td>
+                  <span>{{ itemStatus(item.status) }}</span>
+                  <span v-if="hasReturned(item.returned_qty)" class="order-page__returned" data-test="item-returned"><q-icon name="o_undo" size="16px" />{{ t('adminOrders.cancelInfo.returned', { qty: qty(item.returned_qty ?? null, item) }) }}</span>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -309,6 +321,7 @@ watch(
 .order-page__notify { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-xs); }
 .order-page__event { display: flex; flex-direction: column; gap: var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--line-strong); }
 .order-page__note { font-style: italic; }
+.order-page__returned { display: flex; align-items: center; gap: var(--space-1); font-weight: 700; color: var(--ink-2); }
 @media (max-width: 599px) {
   .order-page { padding: var(--space-4); }
 }

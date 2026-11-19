@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import func, or_, select, text, update
+from sqlalchemy import case, func, or_, select, text, update
 
 from app.core.payments.entities import AwaitingOrder, CashHandover, CourierCash, Payment
 from app.core.payments.ports import PaymentRepo
@@ -21,6 +21,7 @@ PAYMENT_FIELDS = (
     "voided_by",
     "voided_at",
     "void_reason",
+    "kind",
 )
 HANDOVER_FIELDS = (
     "id",
@@ -80,7 +81,17 @@ class SqlPaymentRepo(PaymentRepo):
 
     async def received_total(self, store_id: str, order_id: str) -> int:
         total = await self.session.scalar(
-            select(func.coalesce(func.sum(PaymentRow.amount), 0)).where(
+            select(
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (PaymentRow.kind == "refund", -PaymentRow.amount),
+                            else_=PaymentRow.amount,
+                        )
+                    ),
+                    0,
+                )
+            ).where(
                 PaymentRow.store_id == store_id,
                 PaymentRow.order_id == order_id,
                 PaymentRow.status == "received",

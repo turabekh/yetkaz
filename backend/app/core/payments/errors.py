@@ -59,3 +59,13 @@ class CashDayInvalid(ValidationFailed):
 class CashHandoverLocked(Conflict):
     code = "cash.handover_locked"
     default_message = "A handover can only be changed on the same day."
+
+
+class PaymentRefundNotAllowed(Conflict):
+    code = "payment.refund_not_allowed"
+    default_message = "Refunds are recorded only for cancelled orders with money to return."
+
+
+class PaymentRefundTooLarge(Conflict):
+    code = "payment.refund_too_large"
+    default_message = "The refund is larger than the amount to return."

@@ -15,9 +15,10 @@ import { errorCodeOf } from '../i18n/errors'
 import { courierApi, type CourierApi, type CourierOption, type Delivery, type ProblemReason } from '../api/courier'
 import { collectsCash, parseCash, problemNoteMax } from '../domain/courier'
 import { paymentsApi, type PaymentsApi } from '../api/payments'
+import { parseRefundAmount, refundNoteMax } from '../domain/orderCancel'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
-export type DeliveryActionKind = 'picked_up' | 'delivered' | 'problem' | 'void_payment'
+export type DeliveryActionKind = 'picked_up' | 'delivered' | 'problem' | 'void_payment' | 'refund'
 export const adminOrdersPageSize = 50
 
 export const useAdminOrdersStore = defineStore('adminOrders', {
@@ -275,6 +276,16 @@ export const useAdminOrderStore = defineStore('adminOrder', {
         return Promise.resolve(false)
       }
       return this.deliveryAction('void_payment', () => payments.void(paymentId, normalizeReason(reason)), client)
+    },
+    refund(amountText: string, method: 'cash' | 'transfer', note: string, payments: PaymentsApi = paymentsApi(), client: AdminOrdersApi = adminOrdersApi()) {
+      const id = this.orderId
+      const amount = parseRefundAmount(amountText, this.order?.refund_due ?? 0)
+      if (!id || amount === null) {
+        this.actionErrorCode = 'payment.refund_amount_invalid'
+        return Promise.resolve(false)
+      }
+      const cleaned = note.trim().slice(0, refundNoteMax) || null
+      return this.deliveryAction('refund', () => payments.refund(id, amount, method, cleaned), client)
     },
     problemOnBehalf(deliveryId: string, reason: ProblemReason, note: string, courier: CourierApi = courierApi(), client: AdminOrdersApi = adminOrdersApi()) {
       const cleaned = note.trim().slice(0, problemNoteMax) || null

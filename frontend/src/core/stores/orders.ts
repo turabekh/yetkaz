@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ordersApi, type ApprovalDecision, type Order, type OrdersApi } from '../api/orders'
 import { errorCodeOf } from '../i18n/errors'
 import { isTerminal } from '../domain/orderTracking'
+import { cancelReasonValid } from '../domain/orderCancel'
 
 export type OrdersLoadState = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -17,7 +18,9 @@ function initial() {
     seq: 0,
     currentSeq: 0,
     answeringId: null as string | null,
-    answerError: null as string | null
+    answerError: null as string | null,
+    cancelling: false,
+    cancelError: null as string | null
   }
 }
 
@@ -112,6 +115,35 @@ export const useOrdersStore = defineStore('orders', {
       } finally {
         this.answeringId = null
       }
+    },
+    async cancel(reason: string, client: OrdersApi = ordersApi()): Promise<boolean> {
+      const order = this.current
+      if (!order || this.cancelling) return false
+      const trimmed = reason.trim()
+      if (!cancelReasonValid(trimmed)) {
+        this.cancelError = 'order.reason_invalid'
+        return false
+      }
+      this.cancelling = true
+      this.cancelError = null
+      const seq = this.currentSeq + 1
+      this.currentSeq = seq
+      try {
+        const updated = await client.cancel(order.id, trimmed === '' ? null : trimmed)
+        if (seq === this.currentSeq) this.current = { ...order, ...updated }
+        if (seq === this.currentSeq) await this.loadOne(order.id, client)
+        return true
+      } catch (error) {
+        if (seq !== this.currentSeq) return false
+        this.cancelError = errorCodeOf(error)
+        await this.loadOne(order.id, client)
+        return false
+      } finally {
+        this.cancelling = false
+      }
+    },
+    clearCancelError() {
+      this.cancelError = null
     },
     resetForSession() {
       const seq = this.seq + 1
