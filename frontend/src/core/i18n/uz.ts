@@ -215,6 +215,7 @@ export default {
     cartSoon: 'Savat tez orada ishlaydi.',
     availability: { in: 'Bor', low: 'Kam qoldi', out: 'Tugagan' }
   },
+  buyAgain: { all: 'Hammasi', reorder: 'Qayta buyurtma berish', reordering: 'Savatga qoʻshilmoqda…', done: 'Mahsulotlar savatga qoʻshildi.', noneAdded: 'Hech bir mahsulot qoʻshilmadi.', skippedTitle: 'Qoʻshilmadi:', skippedItem: '{name} — {reason}', openCart: 'Savatga oʻtish', reason: { inactive: 'sotuvda yoʻq', out_of_stock: 'tugagan', limit: 'savat chegarasi' } },
   cart: { title: 'Savat', addNamed: '{name} qoʻshish', qtyOf: '{name} miqdori', mainButton: '{bar} · {total}', checkoutMain: 'Rasmiylashtirish', open: 'Savatni ochish', bar: 'Savat · {n} ta', add: 'Savatga qoʻshish', perUnit: '{price} / {unit}', units: { piece: 'dona', kg: 'kg', l: 'l', pack: 'qadoq' }, remove: 'Olib tashlash', unavailable: 'Tugagan', unavailableNote: 'Tugagan mahsulotlar hisobga kirmaydi.', subtotal: 'Mahsulotlar', empty: 'Savat boʻsh.', goShopping: 'Xarid qilish', checkout: 'Rasmiylashtirish', loading: 'Yuklanmoqda', loadError: 'Savatni yuklab boʻlmadi.', retry: 'Qayta urinish' },
   staff: { title: 'Xodimlar' },
   stockAlerts: {

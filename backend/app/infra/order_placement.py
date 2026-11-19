@@ -5,6 +5,7 @@ from app.core.audit.entities import AuditContext
 from app.core.clock import Clock
 from app.core.delivery.couriers import ActiveDeliveryCloser
 from app.core.jobs.service import JobsService
+from app.core.orders.buy_again import BuyAgainService
 from app.core.orders.placement import OrderPlacementService
 from app.core.orders.status import OrderStatusService
 from app.infra.accounts import (
@@ -14,6 +15,7 @@ from app.infra.accounts import (
 )
 from app.infra.addresses import address_service_factory
 from app.infra.auth.throttle import InMemoryLoginThrottle
+from app.infra.db.repos.buy_again import SqlBuyAgainRepo
 from app.infra.db.repos.couriers import SqlDeliveryRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.notifications import SqlNotificationRepo
@@ -63,6 +65,22 @@ def order_status_service_factory(clock: Clock) -> Callable[..., OrderStatusServi
             clock=clock,
             notifications=SqlNotificationRepo(session),
             deliveries=ActiveDeliveryCloser(SqlDeliveryRepo(session), jobs),
+        )
+
+    return build
+
+
+def buy_again_service_factory(clock: Clock) -> Callable[..., BuyAgainService]:
+    cart = cart_service_factory(clock, InMemoryLoginThrottle())
+
+    def build(session: Any, context: AuditContext | None = None) -> BuyAgainService:
+        cart_service = cart(session, context)
+        return BuyAgainService(
+            orders=SqlOrderRepo(session),
+            cart=cart_service,
+            repo=SqlBuyAgainRepo(session),
+            settings=cart_service.settings,
+            clock=clock,
         )
 
     return build

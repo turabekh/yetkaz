@@ -217,6 +217,7 @@ const ru: Messages = {
     cartSoon: 'Корзина скоро заработает.',
     availability: { in: 'Есть', low: 'Мало осталось', out: 'Нет в наличии' }
   },
+  buyAgain: { all: 'Все', reorder: 'Заказать снова', reordering: 'Добавляем в корзину…', done: 'Товары добавлены в корзину.', noneAdded: 'Ни один товар не добавлен.', skippedTitle: 'Не добавлено:', skippedItem: '{name} — {reason}', openCart: 'Перейти в корзину', reason: { inactive: 'нет в продаже', out_of_stock: 'нет в наличии', limit: 'лимит корзины' } },
   cart: { title: 'Корзина', addNamed: 'Добавить {name}', qtyOf: '{name}, количество', mainButton: '{bar} · {total}', checkoutMain: 'Оформить', open: 'Открыть корзину', bar: 'Корзина · {n} поз.', add: 'В корзину', perUnit: '{price} / {unit}', units: { piece: 'шт.', kg: 'кг', l: 'л', pack: 'уп.' }, remove: 'Удалить', unavailable: 'Нет в наличии', unavailableNote: 'Товары, которых нет в наличии, не учитываются.', subtotal: 'Товары', empty: 'Корзина пуста.', goShopping: 'За покупками', checkout: 'Оформить', loading: 'Загрузка', loadError: 'Не удалось загрузить корзину.', retry: 'Повторить' },
   staff: { title: 'Сотрудники' },
   stockAlerts: {

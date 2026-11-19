@@ -5,8 +5,10 @@ from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.approvals import ApprovalOut, approval_out
-from app.api.deps import CurrentClaims, OrderPlacement, OrderStatuses, Picking
+from app.api.cart.router import CartOut, cart_out
+from app.api.deps import BuyAgain, CurrentClaims, OrderPlacement, OrderStatuses, Picking
 from app.core.accounts.entities import AccessClaims, Role
+from app.core.orders.buy_again import ReorderResult
 from app.core.orders.cart import CartOwner
 from app.core.orders.errors import OrderCustomersOnly, OrderImpersonationBlocked
 from app.core.orders.machine import Actor
@@ -109,6 +111,24 @@ class OrderStatusOut(BaseModel):
     status: str
     version: str
     changed: bool
+
+
+class ReorderAddedOut(BaseModel):
+    product_id: str
+    qty: str
+
+
+class ReorderSkippedOut(BaseModel):
+    product_id: str
+    name_uz: str
+    name_ru: str
+    reason: str
+
+
+class ReorderOut(BaseModel):
+    cart: CartOut
+    added: list[ReorderAddedOut]
+    skipped: list[ReorderSkippedOut]
 
 
 class OrderListOut(BaseModel):
@@ -327,3 +347,28 @@ async def cancel_order(
     actor = OrderActor(claims.store_id, claims.user_id, frozenset({Actor.CUSTOMER}))
     await statuses.customer_cancel(str(order_id), actor, body.reason if body else None)
     return track_out(await orders.track(owner, str(order_id)))
+
+
+def reorder_out(result: ReorderResult) -> ReorderOut:
+    return ReorderOut(
+        cart=cart_out(result.cart),
+        added=[ReorderAddedOut(product_id=a.product_id, qty=str(a.qty)) for a in result.added],
+        skipped=[
+            ReorderSkippedOut(
+                product_id=s.product_id, name_uz=s.name_uz, name_ru=s.name_ru, reason=s.reason.value
+            )
+            for s in result.skipped
+        ],
+    )
+
+
+@router.post("/{order_id}/reorder", response_model=ReorderOut)
+async def reorder(
+    order_id: UUID,
+    request: Request,
+    response: Response,
+    claims: CurrentClaims,
+    buy_again: BuyAgain,
+) -> ReorderOut:
+    no_store(response)
+    return reorder_out(await buy_again.reorder(customer_owner(request, claims), str(order_id)))

@@ -11,6 +11,7 @@ import { translateErrorCode } from '../../core/i18n/errors'
 import * as telegram from '../../core/telegram'
 import CartBar from './cart/CartBar.vue'
 import { useCartStore } from '../../core/stores/cart'
+import { useBuyAgainStore } from '../../core/stores/buyAgain'
 import { cartOwner } from '../../core/domain/cart'
 
 useSurfaceLocale('customer')
@@ -29,10 +30,14 @@ const telegramErrorText = computed(() =>
 const showBack = computed(() => !inTelegram && route.name !== 'customer-home')
 const cleanups: (() => void)[] = []
 const cart = useCartStore()
+const buyAgain = useBuyAgainStore()
 
 watch(
   () => cartOwner(session.status, session.me?.id ?? null, session.roles),
-  (owner) => void cart.syncOwner(owner),
+  (owner) => {
+    void cart.syncOwner(owner)
+    void buyAgain.syncOwner(owner)
+  },
   { immediate: true }
 )
 

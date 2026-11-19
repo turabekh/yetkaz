@@ -125,6 +125,24 @@ export const useCartStore = defineStore('cart', {
       queue = entry.done
       return entry.done
     },
+    runWrite<T extends { cart: CartView }>(request: () => Promise<T>): Promise<T | null> {
+      if (!this.enabled) return Promise.resolve(null)
+      const generation = this.generation
+      const done = queue.then(async () => {
+        if (generation !== this.generation) return null
+        const result = await request()
+        if (generation !== this.generation) return null
+        if (!isCartView(result.cart)) throw new Error('invalid cart')
+        this.server = result.cart
+        this.state = 'ready'
+        return result
+      })
+      queue = done.then(
+        () => undefined,
+        () => undefined
+      )
+      return done
+    },
     remove(line: CartLine, client: CartApi = cartApi()): Promise<void> {
       return this.setQty(line, 0, client)
     },

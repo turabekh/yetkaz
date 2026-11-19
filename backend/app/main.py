@@ -86,6 +86,7 @@ from app.infra.kit.files import RepoKitFiles
 from app.infra.log_redaction import install_token_redaction
 from app.infra.messaging import build_messenger, close_messenger, raw_bot_token, token_state
 from app.infra.order_placement import (
+    buy_again_service_factory,
     order_placement_service_factory,
     order_status_service_factory,
 )
@@ -172,6 +173,7 @@ def create_app(
     application.state.stock_overview_service = stock_overview_service_factory(clock)
     application.state.sale_service = sale_service_factory(clock)
     application.state.order_placement_service = order_placement_service_factory(clock)
+    application.state.buy_again_service = buy_again_service_factory(clock)
     application.state.order_status_service = order_status_service_factory(clock)
     application.state.picking_service = picking_service_factory(clock)
     application.state.delivery_service = delivery_service_factory(clock)

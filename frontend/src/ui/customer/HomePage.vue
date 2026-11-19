@@ -9,7 +9,7 @@ import { useCatalogStore } from '../../core/stores/catalog'
 import { searchQuery } from '../../core/domain/catalog'
 import { addressesPath, customerSignInPath, isCustomer, newAddressPath, ordersListPath } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
-import type { ProductCardData } from '../../core/api/catalog'
+import BuyAgainRow from './buyAgain/BuyAgainRow.vue'
 import { useAddressOwner } from './address/useAddressOwner'
 
 const { t } = useI18n()
@@ -17,7 +17,6 @@ const router = useRouter()
 const catalog = useCatalogStore()
 const session = useSessionStore()
 const query = ref('')
-const buyAgain = ref<ProductCardData[]>([])
 const storeName = computed(() => (catalog.homeState === 'ready' ? catalog.home?.store.name || t('catalog.storeFallback') : ''))
 const ordersPath = computed(() => (isCustomer(session.roles) ? ordersListPath : customerSignInPath))
 const categories = computed(() => catalog.home?.categories ?? [])
@@ -64,9 +63,7 @@ onMounted(() => {
       <input v-model="query" type="search" enterkeyhint="search" class="home__search-input" :aria-label="t('catalog.search')" :placeholder="t('catalog.search')" data-test="search-input">
     </form>
 
-    <section v-if="buyAgain.length" class="home__section" data-test="buy-again">
-      <h2 class="home__section-title">{{ t('catalog.buyAgain') }}</h2>
-    </section>
+    <BuyAgainRow />
 
     <section class="home__section" data-test="categories">
       <h2 class="home__section-title">{{ t('catalog.categories') }}</h2>

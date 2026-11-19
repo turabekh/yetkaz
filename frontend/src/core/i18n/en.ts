@@ -217,6 +217,7 @@ const en: Messages = {
     cartSoon: 'The cart is coming soon.',
     availability: { in: 'In stock', low: 'Running low', out: 'Out of stock' }
   },
+  buyAgain: { all: 'See all', reorder: 'Order again', reordering: 'Adding to cart…', done: 'Items added to your cart.', noneAdded: 'No items were added.', skippedTitle: 'Not added:', skippedItem: '{name} — {reason}', openCart: 'Go to cart', reason: { inactive: 'not for sale', out_of_stock: 'out of stock', limit: 'cart limit' } },
   cart: { title: 'Cart', addNamed: 'Add {name}', qtyOf: '{name} quantity', mainButton: '{bar} · {total}', checkoutMain: 'Checkout', open: 'Open cart', bar: 'Cart · {n} item | Cart · {n} items', add: 'Add to cart', perUnit: '{price} / {unit}', units: { piece: 'pc', kg: 'kg', l: 'l', pack: 'pack' }, remove: 'Remove', unavailable: 'Out of stock', unavailableNote: 'Out-of-stock items are not counted.', subtotal: 'Items', empty: 'Your cart is empty.', goShopping: 'Start shopping', checkout: 'Checkout', loading: 'Loading', loadError: 'Could not load the cart.', retry: 'Try again' },
   staff: { title: 'Staff' },
   stockAlerts: {

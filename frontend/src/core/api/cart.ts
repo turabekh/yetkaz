@@ -31,7 +31,7 @@ function ownerHeaders(asCustomer: boolean): Record<string, string> {
   return asCustomer ? { [cartOwnerHeader]: 'customer' } : {}
 }
 
-async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+export async function withCartTimeout<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), cartRequestTimeoutMs)
   try {
@@ -44,9 +44,9 @@ async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>): Promise
 export function cartApi(client: ApiClient = api) {
   return {
     get: (asCustomer = false) =>
-      withTimeout((signal) => client.request<CartView>('/cart', { headers: ownerHeaders(asCustomer), signal })),
+      withCartTimeout((signal) => client.request<CartView>('/cart', { headers: ownerHeaders(asCustomer), signal })),
     setQty: (productId: string, qty: string, asCustomer = false) =>
-      withTimeout((signal) =>
+      withCartTimeout((signal) =>
         client.request<CartView>(`/cart/items/${encodeURIComponent(productId)}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', ...ownerHeaders(asCustomer) },
@@ -55,11 +55,11 @@ export function cartApi(client: ApiClient = api) {
         })
       ),
     remove: (productId: string, asCustomer = false) =>
-      withTimeout((signal) =>
+      withCartTimeout((signal) =>
         client.request<CartView>(`/cart/items/${encodeURIComponent(productId)}`, { method: 'DELETE', headers: ownerHeaders(asCustomer), signal })
       ),
     clear: (asCustomer = false) =>
-      withTimeout((signal) => client.request<CartView>('/cart', { method: 'DELETE', headers: ownerHeaders(asCustomer), signal }))
+      withCartTimeout((signal) => client.request<CartView>('/cart', { method: 'DELETE', headers: ownerHeaders(asCustomer), signal }))
   }
 }
 

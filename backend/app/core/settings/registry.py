@@ -520,6 +520,27 @@ ENTRIES = (
         default=True,
     ),
     SettingDef(
+        "catalog.buy_again_days",
+        T.INT,
+        "orders",
+        "Buy-again look-back days",
+        "How many days of a customer's past orders count when choosing the products"
+        " shown in the buy-again row on the home page.",
+        default=180,
+        min=1,
+        max=3650,
+    ),
+    SettingDef(
+        "catalog.buy_again_count",
+        T.INT,
+        "orders",
+        "Buy-again products shown",
+        "How many of a customer's most often ordered products the home page buy-again row shows.",
+        default=10,
+        min=1,
+        max=30,
+    ),
+    SettingDef(
         "catalog.search_min_similarity",
         T.DECIMAL,
         "inventory",

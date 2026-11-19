@@ -1,9 +1,10 @@
 import hashlib
 import secrets
-from collections.abc import Collection
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from enum import StrEnum
 from typing import Protocol
 
 from app.core.accounts.entities import ThrottleLimits
@@ -74,6 +75,19 @@ class CartView:
     @property
     def count(self) -> int:
         return len(self.lines)
+
+
+class SkipReason(StrEnum):
+    INACTIVE = "inactive"
+    OUT_OF_STOCK = "out_of_stock"
+    LIMIT = "limit"
+
+
+@dataclass(frozen=True)
+class AddOutcome:
+    view: CartView
+    added: list[tuple[str, Decimal]]
+    skipped: list[tuple[str, SkipReason]]
 
 
 @dataclass(frozen=True)
@@ -297,22 +311,51 @@ class CartService:
             return False
         guest_lines = await self.carts.lines(store_id, guest_cart)
         if guest_lines:
-            await self.add_lines(store_id, user_id, guest_lines)
+            await self.add_requested(
+                store_id,
+                CartOwner(user_id=user_id),
+                [(product.id, product, qty) for product, qty in guest_lines],
+                check_available=False,
+            )
         await self.carts.delete(guest_cart)
         return True
 
-    async def add_lines(
-        self, store_id: str, user_id: str, guest_lines: Collection[tuple[Product, Decimal]]
-    ) -> None:
-        now = self.clock.now()
+    async def add_requested(
+        self,
+        store_id: str,
+        owner: CartOwner,
+        lines: Sequence[tuple[str, Product | None, Decimal]],
+        check_available: bool = True,
+    ) -> AddOutcome:
+        ids = [product_id for product_id, _, _ in lines]
+        states = await self.inventory.availability_for(store_id, ids) if check_available else {}
         max_qty, max_lines = await self.limits(store_id)
-        cart_id = await self.carts.ensure(store_id, new_id(), user_id, None, now)
-        current = {product.id: qty for product, qty in await self.carts.lines(store_id, cart_id)}
-        for product, qty in guest_lines:
-            if product.id not in current and len(current) >= max_lines:
+        cart_id, _ = await self.writable_cart(store_id, owner)
+        await self.carts.lock(store_id, cart_id)
+        current = {p.id: q for p, q in await self.carts.lines(store_id, cart_id)}
+        now = self.clock.now()
+        added: list[tuple[str, Decimal]] = []
+        skipped: list[tuple[str, SkipReason]] = []
+        for product_id, product, qty in lines:
+            if product is None or (check_available and not product.active):
+                skipped.append((product_id, SkipReason.INACTIVE))
                 continue
-            merged = capped_sum(current.get(product.id, Decimal(0)), qty, product.step, max_qty)
-            if merged <= 0:
+            if check_available and states.get(product.id, Availability.OUT) is Availability.OUT:
+                skipped.append((product_id, SkipReason.OUT_OF_STOCK))
+                continue
+            if product.id not in current and len(current) >= max_lines:
+                skipped.append((product_id, SkipReason.LIMIT))
+                continue
+            before = current.get(product.id, Decimal(0))
+            wanted = step_floor(qty, product.step)
+            if check_available:
+                wanted = max(wanted, product.step)
+            merged = capped_sum(before, wanted, product.step, max_qty)
+            if merged <= before:
+                skipped.append((product_id, SkipReason.LIMIT))
                 continue
             current[product.id] = merged
             await self.carts.upsert(store_id, cart_id, product.id, merged, now)
+            await self.audit_support_write(store_id, owner, cart_id, product.id, merged)
+            added.append((product.id, merged - before))
+        return AddOutcome(await self.view(store_id, cart_id), added, skipped)

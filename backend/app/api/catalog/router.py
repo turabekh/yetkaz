@@ -4,7 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel
 
-from app.api.deps import Search, Storefront
+from app.api.deps import ACCESS_COOKIE, BuyAgain, OptionalClaims, Search, Storefront
+from app.core.accounts.entities import Role
+from app.core.accounts.errors import SessionExpired
 from app.core.catalog.customer_search import SEARCH_DEFAULT_LIMIT, SEARCH_MAX_LIMIT
 from app.core.catalog.entities import Category, PhotoSize, ProductPhoto
 from app.core.catalog.photos import photo_url
@@ -14,6 +16,9 @@ from app.core.catalog.storefront import (
     CategoryTile,
     ProductCard,
 )
+from app.core.orders.buy_again import FREQUENT_MAX_LIMIT
+from app.core.orders.cart import CartOwner
+from app.core.orders.errors import OrderCustomersOnly
 
 router = APIRouter(prefix="/api/catalog", tags=["catalog"])
 
@@ -94,6 +99,14 @@ class ProductPageOut(BaseModel):
 class SearchOut(BaseModel):
     items: list[ProductCardOut]
     query: str
+
+
+class FrequentCardOut(ProductCardOut):
+    last_qty: str
+
+
+class FrequentOut(BaseModel):
+    items: list[FrequentCardOut]
 
 
 def photo_out(photo: ProductPhoto) -> PhotoOut:
@@ -201,3 +214,26 @@ async def search(
     response.headers["Cache-Control"] = CACHE_CONTROL
     items = [ProductCardOut(**card_fields(c)) for c in found.items]
     return SearchOut(items=items, query=found.query)
+
+
+@router.get("/frequent", response_model=FrequentOut)
+async def frequent(
+    request: Request,
+    response: Response,
+    claims: OptionalClaims,
+    buy_again: BuyAgain,
+    limit: Annotated[int | None, Query(ge=1, le=FREQUENT_MAX_LIMIT)] = None,
+) -> FrequentOut:
+    response.headers["Cache-Control"] = "no-store"
+    owner = None
+    if claims is None:
+        if request.cookies.get(ACCESS_COOKIE):
+            raise SessionExpired()
+    elif not claims.has_any(frozenset({Role.CUSTOMER})):
+        raise OrderCustomersOnly()
+    else:
+        owner = CartOwner(user_id=claims.user_id, impersonator_id=claims.impersonator_id)
+    found = await buy_again.frequent(owner, limit)
+    return FrequentOut(
+        items=[FrequentCardOut(**card_fields(i.card), last_qty=str(i.last_qty)) for i in found]
+    )

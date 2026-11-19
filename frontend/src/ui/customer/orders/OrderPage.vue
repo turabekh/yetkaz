@@ -16,6 +16,7 @@ import { useCheckoutStore } from '../../../core/stores/checkout'
 import { useOrdersStore } from '../../../core/stores/orders'
 import { createVisiblePoller, pollIntervalMs, type VisiblePoller } from '../../../core/domain/orderTracking'
 import OrderTracking from './OrderTracking.vue'
+import ReorderAction from '../buyAgain/ReorderAction.vue'
 import CountdownText from '../../base/CountdownText.vue'
 import { groupSubstitutes } from '../../../core/domain/substitution'
 import { cancelReasonMax, cancelReasonValid, customerCanCancel } from '../../../core/domain/orderCancel'
@@ -208,6 +209,7 @@ watch(() => orders.cancelError, (code) => {
         <span data-test="cancel-error-text">{{ translateErrorCode(t, orders.cancelError) }}</span>
         <a v-if="storePhone && orders.cancelError === 'order.cannot_cancel'" class="order__call" :href="telLink(storePhone)" data-test="cancel-call">{{ t('orders.cancel.call', { phone: storePhone }) }}</a>
       </div>
+      <ReorderAction :order-id="order.id" block />
       <div v-if="canCancel" class="order__bar">
         <AppButton ref="cancelTrigger" variant="danger" size="lg" block :label="t('orders.cancel.open')" :disabled="orders.cancelling" data-test="cancel-open" @click="openSheet()" />
       </div>

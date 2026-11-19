@@ -3,6 +3,7 @@ import { ApiError } from '../api/errors'
 import { ordersApi, type CheckoutOptions, type Order, type OrdersApi } from '../api/orders'
 import { cartSignature, defaultForm, newTotalsOf, orderSignature, placePayload, problemLinesOf, type NewTotals } from '../domain/orders'
 import { errorCodeOf } from '../i18n/errors'
+import { useBuyAgainStore } from './buyAgain'
 import { useCartStore } from './cart'
 
 export type CheckoutLoadState = 'idle' | 'loading' | 'ready' | 'error'
@@ -82,6 +83,7 @@ export const useCheckoutStore = defineStore('checkout', {
         this.attemptSignature = null
         this.form = defaultForm()
         void useCartStore().load()
+        useBuyAgainStore().invalidate()
         return order
       } catch (error) {
         if (generation !== this.generation) return null

@@ -34,6 +34,7 @@ from app.core.inventory.adjustments import StockAdjustmentService
 from app.core.inventory.overview import StockOverviewService
 from app.core.inventory.receiving import ReceivingService
 from app.core.inventory.stocktake import StocktakeService
+from app.core.orders.buy_again import BuyAgainService
 from app.core.orders.cart import CartService
 from app.core.orders.placement import OrderPlacementService
 from app.core.orders.status import OrderStatusService
@@ -393,3 +394,12 @@ def get_payment_service(request: Request, session: DbSession, context: AuditCtx)
 
 
 Payments = Annotated[PaymentService, Depends(get_payment_service)]
+
+
+def get_buy_again_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> BuyAgainService:
+    return request.app.state.buy_again_service(session, context)
+
+
+BuyAgain = Annotated[BuyAgainService, Depends(get_buy_again_service)]
