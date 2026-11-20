@@ -9,11 +9,13 @@ from app.core.settings.service import SettingsService
 from app.core.storage.ports import FileStorage
 from app.core.voice.intake import (
     LlmSelector,
+    PickerSelector,
     SttSelector,
     VoiceAudioService,
     VoiceIntakeService,
     voice_process_handler,
 )
+from app.core.voice.matching import CatalogMatcher, LlmProductPicker
 from app.core.voice.parsing import LlmOrderParser
 from app.core.voice.stt import SpeechToText
 from app.infra.accounts import audit_service_factory, settings_service_factory
@@ -21,7 +23,13 @@ from app.infra.audio.ffmpeg import FfmpegAudioConverter
 from app.infra.db.repos.accounts import SqlUserRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.voice import SqlVoiceHintRepo, SqlVoiceRequestRepo
-from app.infra.llm.anthropic import DEFAULT_LLM_MODEL, AnthropicOrderParser
+from app.infra.db.repos.voice_matching import SqlCandidateRepo
+from app.infra.inventory import inventory_service_factory
+from app.infra.llm.anthropic import (
+    DEFAULT_LLM_MODEL,
+    AnthropicOrderParser,
+    AnthropicProductPicker,
+)
 from app.infra.stt.aisha import AishaSpeechToText
 from app.infra.stt.elevenlabs import ElevenLabsSpeechToText
 
@@ -44,6 +52,21 @@ def voice_intake_factory(clock: Clock) -> Callable[..., VoiceIntakeService]:
             audit(session),
             clock,
             store_id,
+        )
+
+    return build
+
+
+def catalog_matcher_factory(clock: Clock) -> Callable[..., CatalogMatcher]:
+    settings = settings_service_factory(clock)
+    inventory = inventory_service_factory(clock)
+
+    def build(session: Any) -> CatalogMatcher:
+        return CatalogMatcher(
+            repo=SqlCandidateRepo(session),
+            inventory=inventory(session),
+            settings=settings(session),
+            clock=clock,
         )
 
     return build
@@ -103,6 +126,25 @@ def llm_selector(override: LlmOrderParser | None = None) -> LlmSelector:
     return select
 
 
+def picker_selector(override: LlmProductPicker | None = None) -> PickerSelector:
+    async def select(settings: SettingsService, store_id: str) -> LlmProductPicker | None:
+        if override is not None:
+            return override
+        if await settings.get("voice.llm_provider", store_id) != "anthropic":
+            return None
+        key = await settings.get("voice.anthropic_api_key", store_id)
+        if blank(key):
+            return None
+        return AnthropicProductPicker(
+            key.strip(),
+            model=await settings.get("voice.llm_model", store_id),
+            effort=await settings.get("voice.llm_effort", store_id),
+            timeout_seconds=float(await settings.get("voice.llm_timeout_seconds", store_id)),
+        )
+
+    return select
+
+
 def stt_adapters_state(environment: Any) -> str:
     keys = {"elevenlabs": "ELEVENLABS_API_KEY", "aisha": "AISHA_API_KEY"}
     parts = [
@@ -127,11 +169,14 @@ def voice_audio_factory(
     storage: FileStorage,
     stt: SpeechToText | None = None,
     llm: LlmOrderParser | None = None,
+    picker: LlmProductPicker | None = None,
 ) -> Callable[[Any], VoiceAudioService]:
     audit = audit_service_factory(clock)
     settings = settings_service_factory(clock)
     select = stt_selector(stt)
     select_llm = llm_selector(llm)
+    select_picker = picker_selector(picker)
+    matcher = catalog_matcher_factory(clock)
 
     def build(session: Any) -> VoiceAudioService:
         return VoiceAudioService(
@@ -145,6 +190,8 @@ def voice_audio_factory(
             hints=SqlVoiceHintRepo(session),
             select_stt=select,
             select_llm=select_llm,
+            matcher=matcher(session),
+            select_picker=select_picker,
         )
 
     return build
@@ -156,5 +203,6 @@ def voice_process_job(
     storage: FileStorage,
     stt: SpeechToText | None = None,
     llm: LlmOrderParser | None = None,
+    picker: LlmProductPicker | None = None,
 ) -> Handler:
-    return voice_process_handler(voice_audio_factory(clock, messenger, storage, stt, llm))
+    return voice_process_handler(voice_audio_factory(clock, messenger, storage, stt, llm, picker))

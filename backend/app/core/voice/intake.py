@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, suppress
 from dataclasses import dataclass
@@ -29,9 +30,18 @@ from app.core.voice.entities import (
     VoiceStatus,
 )
 from app.core.voice.errors import VoiceAccountInactive, VoiceTooLarge, VoiceTooLong, VoiceTooMany
+from app.core.voice.matching import (
+    CatalogMatcher,
+    LineMatch,
+    LlmPick,
+    LlmProductPicker,
+    MatchResult,
+    apply_pick,
+)
 from app.core.voice.parsing import (
     LlmOrderParser,
     LlmRejected,
+    LlmUnavailable,
     ParseContext,
     ParseResult,
     RequestedItem,
@@ -52,16 +62,28 @@ ERROR_AUDIO_CONVERSION = "audio_conversion_failed"
 ERROR_AUDIO_MISSING = "voice.audio_missing"
 ERROR_MATCHER_PENDING = "matcher_pending"
 ERROR_CHAT_MESSAGE = "chat_message"
+ERROR_PROPOSAL_PENDING = "proposal_pending"
+ERROR_LOW_CONFIDENCE = "low_confidence"
+ERROR_UNKNOWN_ITEMS = "unknown_items"
+ERROR_REMOVE_PENDING = "remove_pending"
+ERROR_MATCH_FAILED = "match_failed"
 CUSTOMER_MESSAGES = {
     ERROR_MATCHER_PENDING: "voice.operator_pending",
+    ERROR_PROPOSAL_PENDING: "voice.operator_pending",
+    ERROR_LOW_CONFIDENCE: "voice.operator_pending",
+    ERROR_UNKNOWN_ITEMS: "voice.operator_pending",
+    ERROR_REMOVE_PENDING: "voice.operator_pending",
+    ERROR_MATCH_FAILED: "voice.operator_pending",
     ERROR_CHAT_MESSAGE: "voice.operator_chat",
 }
+LOG = logging.getLogger(__name__)
 CHAT_INTENTS = frozenset({"question", "other"})
 HINT_PRODUCTS = 200
 HINT_ALIASES = 100
 HINT_WINDOW = timedelta(days=90)
 SttSelector = Callable[[SettingsService, str], Awaitable[SpeechToText | None]]
 LlmSelector = Callable[[SettingsService, str], Awaitable[LlmOrderParser | None]]
+PickerSelector = Callable[[SettingsService, str], Awaitable[LlmProductPicker | None]]
 
 
 def process_dedupe_key(request_id: str) -> str:
@@ -218,6 +240,17 @@ class PendingParse:
     max_attempts: int
 
 
+@dataclass(frozen=True)
+class PendingMatch:
+    request: VoiceRequest
+    parse: ParseResult
+    result: MatchResult
+    picker: LlmProductPicker | None
+    pick_min: Decimal = Decimal("0.85")
+    sure_base: Decimal = Decimal("0.6")
+    max_picks: int = 5
+
+
 @dataclass
 class VoiceAudioService:
     repo: VoiceRequestRepo
@@ -231,6 +264,8 @@ class VoiceAudioService:
     hints: VoiceHintRepo | None = None
     select_stt: SttSelector | None = None
     select_llm: LlmSelector | None = None
+    matcher: CatalogMatcher | None = None
+    select_picker: PickerSelector | None = None
 
     async def pending(self, store_id: str, request_id: str) -> PendingAudio | None:
         request = await self.repo.get(store_id, request_id)
@@ -346,7 +381,7 @@ class VoiceAudioService:
 
     async def parsing(self, store_id: str, request_id: str) -> PendingParse | None:
         request = await self.repo.get(store_id, request_id)
-        if request is None or request.status != VoiceStatus.TRANSCRIBED or request.parsed:
+        if request is None or request.status != VoiceStatus.TRANSCRIBED or parsed_ready(request):
             return None
         language = request.transcript_language
         if language not in ("uz", "ru"):
@@ -377,9 +412,12 @@ class VoiceAudioService:
         model: str | None = None,
     ) -> OperatorNotice | None:
         request = await self.repo.get(store_id, request_id)
-        if request is None or request.status != VoiceStatus.TRANSCRIBED or request.parsed:
+        if request is None or request.status != VoiceStatus.TRANSCRIBED or parsed_ready(request):
             return None
-        parsed = parsed_json(result, provider, model)
+        parsed = {
+            "transcript_confidence": transcript_confidence(request),
+            **parsed_json(result, provider, model),
+        }
         await self.repo.set_parsed(store_id, request_id, parsed, self.clock.now())
         await self.audit.record(
             "voice.parsed",
@@ -397,13 +435,205 @@ class VoiceAudioService:
             store_id=store_id,
             actor_id=None,
         )
-        # AI-CONTEXT: F-304 matcher continues here for order/add/remove instead of the operator.
-        reason = (
-            ERROR_CHAT_MESSAGE
-            if result.intent in CHAT_INTENTS or not result.items
-            else ERROR_MATCHER_PENDING
+        if result.intent in CHAT_INTENTS or not result.items:
+            return await self.hand_to_operator(store_id, request_id, ERROR_CHAT_MESSAGE)
+        if self.matcher is None:
+            return await self.hand_to_operator(store_id, request_id, ERROR_MATCHER_PENDING)
+        return None
+
+    async def matching(self, store_id: str, request_id: str) -> PendingMatch | None:
+        request = await self.repo.get(store_id, request_id)
+        if self.matcher is None or request is None or request.status != VoiceStatus.TRANSCRIBED:
+            return None
+        if not parsed_ready(request) or "route" in (request.parsed or {}):
+            return None
+        parse = parse_from_json(request.parsed)
+        result = await self.matcher.match(
+            store_id, request.user_id, parse, transcript_confidence_value(request)
         )
-        return await self.hand_to_operator(store_id, request_id, reason)
+        if not (
+            self.select_picker
+            and any(line.status == "unknown" and line.pool for line in result.lines)
+        ):
+            return PendingMatch(request, parse, result, None)
+        return PendingMatch(
+            request,
+            parse,
+            result,
+            await self.select_picker(self.settings, store_id),
+            Decimal(str(await self.settings.get("voice.llm_pick_min", store_id))),
+            Decimal(str(await self.settings.get("voice.llm_sure_base", store_id))),
+            int(await self.settings.get("voice.llm_max_picks", store_id)),
+        )
+
+    async def max_attempts(self, store_id: str) -> int:
+        return int(await self.settings.get("system.job_max_attempts", store_id))
+
+    async def save_match(
+        self, store_id: str, request_id: str, pending: PendingMatch, lines: list[LineMatch]
+    ) -> OperatorNotice | None:
+        request = await self.repo.get(store_id, request_id)
+        if self.matcher is None or request is None or request.status != VoiceStatus.TRANSCRIBED:
+            return None
+        if not parsed_ready(request) or "route" in (request.parsed or {}):
+            return None
+        transcript = transcript_confidence_value(request)
+        result = await self.matcher.finish(store_id, pending.parse, lines, transcript)
+        parsed = {
+            **request.parsed,
+            "transcript_confidence": transcript_confidence(request),
+            "lines": [line_json(line) for line in result.lines],
+            "confidence": str(result.confidence),
+            "route": result.route,
+        }
+        await self.repo.set_match(store_id, request_id, parsed, result.confidence, self.clock.now())
+        statuses = [line.status for line in result.lines]
+        await self.audit.record(
+            "voice.matched",
+            "voice_request",
+            request_id,
+            after={
+                "route": result.route,
+                "confidence": str(result.confidence),
+                "sure": statuses.count("sure"),
+                "choice": statuses.count("choice"),
+                "unknown": statuses.count("unknown"),
+                "llm": sum(
+                    1 for line in result.lines if any("llm" in c.sources for c in line.candidates)
+                ),
+            },
+            store_id=store_id,
+            actor_id=None,
+        )
+        return await self.hand_to_operator(
+            store_id, request_id, route_reason(result, pending.parse.intent)
+        )
+
+
+def route_reason(result: MatchResult, intent: str = "order") -> str:
+    if intent == "remove":
+        return ERROR_REMOVE_PENDING
+    if result.route == "propose":
+        return ERROR_PROPOSAL_PENDING
+    if result.route == "chat":
+        return ERROR_CHAT_MESSAGE
+    if not result.lines or any(line.status == "unknown" for line in result.lines):
+        return ERROR_UNKNOWN_ITEMS
+    return ERROR_LOW_CONFIDENCE
+
+
+def parse_item(data: Any) -> RequestedItem:
+    qty = data.get("qty")
+    return RequestedItem(
+        str(data.get("phrase") or ""),
+        None if qty is None else Decimal(str(qty)),
+        data.get("unit"),
+        data.get("note"),
+    )
+
+
+def parse_from_json(parsed: dict[str, Any]) -> ParseResult:
+    return ParseResult(
+        parsed.get("intent", "other"),
+        tuple(parse_item(item) for item in parsed.get("items") or []),
+        parsed.get("language"),
+        str(parsed.get("parser") or "rule"),
+        tuple(parse_item(item) for item in parsed.get("removed") or []),
+        bool(parsed.get("confident", True)),
+    )
+
+
+def line_json(line: LineMatch) -> dict[str, Any]:
+    return {
+        "item": item_json(line.item),
+        "status": line.status,
+        "chosen": line.chosen,
+        "qty": None if line.qty is None else str(line.qty),
+        "notes": list(line.notes),
+        "candidates": [
+            {
+                "product_id": c.product_id,
+                "name_uz": c.name_uz,
+                "name_ru": c.name_ru,
+                "unit": c.unit,
+                "step": str(c.step),
+                "is_weighed": c.is_weighed,
+                "price": c.price,
+                "availability": c.availability.value,
+                "score": str(c.score),
+                "sources": list(c.sources),
+            }
+            for c in line.candidates
+        ],
+    }
+
+
+async def ask_picker(
+    picker: LlmProductPicker, language: str | None, line: LineMatch
+) -> LlmPick | None:
+    try:
+        return await picker.pick(line.item.phrase, language, line.pool)
+    except (LlmUnavailable, LlmRejected, TimeoutError) as error:
+        LOG.warning(
+            "voice product picker failed",
+            extra={"provider": picker.name, "error": type(error).__name__},
+        )
+        return None
+
+
+async def picked_lines(job: PendingMatch) -> list[LineMatch]:
+    lines = list(job.result.lines)
+    if job.picker is None:
+        return lines
+    asked = 0
+    for index, line in enumerate(lines):
+        if line.status != "unknown" or not line.pool or asked >= job.max_picks:
+            continue
+        asked += 1
+        pick = await ask_picker(job.picker, job.parse.language, line)
+        lines[index] = apply_pick(line, pick, job.pick_min, job.sure_base)
+    return lines
+
+
+async def match_stage(
+    service: Callable[[Any], VoiceAudioService],
+    factory: Callable[[], AbstractAsyncContextManager[Any]],
+    context: JobContext,
+    request_id: str,
+) -> None:
+    try:
+        async with factory() as session:
+            job = await service(session).matching(context.store_id, request_id)
+        if job is None:
+            return
+        lines = await picked_lines(job)
+        async with factory() as session:
+            notice = await service(session).save_match(context.store_id, request_id, job, lines)
+    except Exception:
+        async with factory() as session:
+            last = context.attempt >= await service(session).max_attempts(context.store_id)
+        if not last:
+            raise
+        async with factory() as session:
+            notice = await service(session).hand_to_operator(
+                context.store_id, request_id, ERROR_MATCH_FAILED
+            )
+    if notice is not None:
+        await service(None).notify(notice)
+
+
+def parsed_ready(request: VoiceRequest) -> bool:
+    return bool(request.parsed) and "intent" in (request.parsed or {})
+
+
+def transcript_confidence(request: VoiceRequest) -> str | None:
+    value = (request.parsed or {}).get("transcript_confidence")
+    return None if value is None else str(value)
+
+
+def transcript_confidence_value(request: VoiceRequest) -> Decimal | None:
+    value = transcript_confidence(request)
+    return None if value is None else Decimal(value)
 
 
 def item_json(item: RequestedItem) -> dict[str, Any]:
@@ -439,6 +669,7 @@ async def parse_stage(
     async with factory() as session:
         job = await service(session).parsing(context.store_id, request_id)
     if job is None:
+        await match_stage(service, factory, context, request_id)
         return
     result, provider, model = job.rule, None, None
     if job.llm is not None:
@@ -460,6 +691,8 @@ async def parse_stage(
         )
     if notice is not None:
         await service(None).notify(notice)
+        return
+    await match_stage(service, factory, context, request_id)
 
 
 class StoredAudioMissing(Exception):

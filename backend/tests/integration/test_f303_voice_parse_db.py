@@ -84,12 +84,16 @@ async def voice(
     return row, messenger, errors
 
 
-async def test_rule_parse_is_stored_as_jsonb_and_routed_to_matcher_pending_without_the_llm(store):
+async def test_rule_parse_is_stored_as_jsonb_and_routed_to_unknown_items_without_the_llm(store):
     unit_of_work, store_id = store
     llm = FakeLlmOrderParser()
     row, messenger, _ = await voice(unit_of_work, store_id, "ikki kilo olma va bir litr sut", llm)
-    assert (row.status, row.error) == ("needs_operator", "matcher_pending")
-    assert row.parsed == {
+    assert (row.status, row.error) == ("needs_operator", "unknown_items")
+    assert {
+        k: v
+        for k, v in row.parsed.items()
+        if k not in ("lines", "confidence", "route", "transcript_confidence")
+    } == {
         "intent": "order",
         "items": [
             {"phrase": "olma", "qty": "2.000", "unit": "kg", "note": None},
@@ -156,7 +160,7 @@ async def test_unavailable_llm_retries_the_job_then_a_later_attempt_stores_the_l
     assert [type(e) for e in errors] == [LlmUnavailable]
     assert len(llm.calls) == 2
     assert row.parsed["parser"] == "llm"
-    assert (row.status, row.error) == ("needs_operator", "matcher_pending")
+    assert (row.status, row.error) == ("needs_operator", "unknown_items")
     assert len(messenger.sent()) == 1
 
 
@@ -166,7 +170,9 @@ async def test_after_the_first_failed_attempt_nothing_is_parsed_yet(store):
     llm.next_error(LlmUnavailable())
     row, messenger, errors = await voice(unit_of_work, store_id, "salom", llm)
     assert len(errors) == 1
-    assert (row.status, row.parsed, row.transcript) == ("transcribed", None, "salom")
+    assert (row.status, row.transcript) == ("transcribed", "salom")
+    assert "intent" not in row.parsed
+    assert row.confidence is None
     assert messenger.sent() == []
 
 
@@ -228,7 +234,7 @@ async def test_a_rule_parse_that_is_not_confident_goes_to_the_llm_and_stores_pro
         "fake-model-1",
     )
     assert row.parsed["confident"] is True
-    assert (row.status, row.error) == ("needs_operator", "matcher_pending")
+    assert (row.status, row.error) == ("needs_operator", "unknown_items")
 
 
 async def test_a_confident_rule_parse_with_items_does_not_call_the_llm(store):
@@ -290,13 +296,13 @@ ROUTE_MESSAGES = [
     (
         ALI,
         "ikki kilo olma",
-        "matcher_pending",
+        "unknown_items",
         "Ovozli buyurtmangizni oldik. Operatorimiz tekshirib, tez orada savatingizni yuboradi.",
     ),
     (
         ZARA,
         "два кило яблок",
-        "matcher_pending",
+        "unknown_items",
         "Мы получили ваш голосовой заказ. Оператор проверит \u0435\u0433\u043e и скоро "
         "пришлёт корзину.",
     ),

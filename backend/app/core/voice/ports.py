@@ -42,6 +42,15 @@ class VoiceRequestRepo(Protocol):
         self, store_id: str, request_id: str, parsed: dict[str, Any], now: datetime
     ) -> None: ...
 
+    async def set_match(
+        self,
+        store_id: str,
+        request_id: str,
+        parsed: dict[str, Any],
+        confidence: Decimal,
+        now: datetime,
+    ) -> None: ...
+
     async def count_since(self, store_id: str, user_id: str, since: datetime) -> int: ...
 
 

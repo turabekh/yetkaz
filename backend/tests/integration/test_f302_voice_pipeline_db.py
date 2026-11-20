@@ -135,7 +135,7 @@ async def test_real_provider_without_a_key_falls_back_to_the_operator(store, mon
     assert len(messenger.sent()) == 1
 
 
-async def test_transcript_is_stored_parsed_and_handed_to_the_operator_as_matcher_pending(
+async def test_transcript_is_stored_parsed_and_handed_to_the_operator_as_unknown_items(
     store,
 ):
     unit_of_work, store_id = store
@@ -160,9 +160,9 @@ async def test_transcript_is_stored_parsed_and_handed_to_the_operator_as_matcher
     row = await request_row(unit_of_work, result.request.id)
     assert row.transcript == "ikki kilo olma"
     assert row.transcript_language == "uz"
-    assert row.confidence == Decimal("0.870")
+    assert row.parsed["transcript_confidence"] == "0.870"
     assert row.provider == "fake"
-    assert (row.status, row.error) == ("needs_operator", "matcher_pending")
+    assert (row.status, row.error) == ("needs_operator", "unknown_items")
     [call] = stt.calls
     assert call.audio == b"OggS-note"
     assert call.mime == "audio/ogg"
@@ -188,7 +188,7 @@ async def test_unavailable_stt_retries_and_a_later_attempt_transcribes(store):
     assert messenger.sent() == []
     await run_job(unit_of_work, store_id, messenger, storage, stt, attempt=2)
     row = await request_row(unit_of_work, result.request.id)
-    assert (row.transcript, row.confidence, row.error) == ("bir non", None, "matcher_pending")
+    assert (row.transcript, row.confidence, row.error) == ("bir non", Decimal("0"), "unknown_items")
     assert messenger.downloads == ["file-s1"]
 
 

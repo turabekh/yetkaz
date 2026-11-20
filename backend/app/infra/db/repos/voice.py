@@ -145,7 +145,8 @@ class SqlVoiceRequestRepo:
                 status=VoiceStatus.TRANSCRIBED.value,
                 transcript=text,
                 transcript_language=language,
-                confidence=confidence,
+                parsed={"transcript_confidence": None if confidence is None else str(confidence)},
+                confidence=None,
                 provider=provider,
                 error=None,
                 updated_at=now,
@@ -159,6 +160,20 @@ class SqlVoiceRequestRepo:
             update(VoiceRequestRow)
             .where(VoiceRequestRow.store_id == store_id, VoiceRequestRow.id == request_id)
             .values(parsed=parsed, updated_at=now)
+        )
+
+    async def set_match(
+        self,
+        store_id: str,
+        request_id: str,
+        parsed: dict[str, Any],
+        confidence: Decimal,
+        now: datetime,
+    ) -> None:
+        await self.session.execute(
+            update(VoiceRequestRow)
+            .where(VoiceRequestRow.store_id == store_id, VoiceRequestRow.id == request_id)
+            .values(parsed=parsed, confidence=confidence, updated_at=now)
         )
 
 

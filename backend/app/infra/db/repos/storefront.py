@@ -1,5 +1,6 @@
 from collections.abc import Collection
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import Float, Numeric, Text, and_, case, cast, func, literal, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -104,6 +105,31 @@ def word_start_pattern(value: str) -> str:
     return f"% {escaped}%"
 
 
+def trigram_similarity(terms: SearchTerms) -> Any:
+    return func.greatest(
+        func.word_similarity(literal(terms.text, Text), ProductRow.search_text),
+        func.word_similarity(literal(terms.plain, Text), ProductRow.search_plain),
+    )
+
+
+def trigram_match(terms: SearchTerms) -> Any:
+    return or_(
+        *word_hits(terms),
+        literal(terms.plain, Text).op("<%")(ProductRow.search_plain),
+        literal(terms.text, Text).op("<%")(ProductRow.search_text),
+    )
+
+
+def word_hits(terms: SearchTerms) -> list[Any]:
+    return [ProductRow.search_plain.ilike(like_pattern(word), escape="\\") for word in terms.words]
+
+
+async def set_word_similarity_threshold(session: AsyncSession, min_similarity: Decimal) -> None:
+    await session.execute(
+        select(func.set_config("pg_trgm.word_similarity_threshold", str(min_similarity), True))
+    )
+
+
 class SqlSearchRepo:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -117,26 +143,17 @@ class SqlSearchRepo:
         include_out: bool,
         limit: int,
     ) -> list[Product]:
-        await self.session.execute(
-            select(func.set_config("pg_trgm.word_similarity_threshold", str(min_similarity), True))
-        )
-        text_q = literal(terms.text, Text)
-        plain_q = literal(terms.plain, Text)
+        await set_word_similarity_threshold(self.session, min_similarity)
         haystack = func.concat(" ", ProductRow.search_plain)
-        similarity = func.greatest(
-            func.word_similarity(text_q, ProductRow.search_text),
-            func.word_similarity(plain_q, ProductRow.search_plain),
-        )
-        word_hits = [
-            ProductRow.search_plain.ilike(like_pattern(word), escape="\\") for word in terms.words
-        ]
+        similarity = trigram_similarity(terms)
+        hits = word_hits(terms)
         boost = (
             case((haystack.ilike(word_start_pattern(terms.plain), escape="\\"), 1.0), else_=0.0)
             + case(
                 (ProductRow.search_plain.ilike(like_pattern(terms.plain), escape="\\"), 0.5),
                 else_=0.0,
             )
-            + sum((case((hit, 0.1), else_=0.0) for hit in word_hits), literal(0.0, Float))
+            + sum((case((hit, 0.1), else_=0.0) for hit in hits), literal(0.0, Float))
         )
         score = cast(similarity, Float) + boost
         available = func.coalesce(StockLevelRow.on_hand - StockLevelRow.reserved, 0)
@@ -156,11 +173,7 @@ class SqlSearchRepo:
             .where(
                 ProductRow.store_id == store_id,
                 ProductRow.active.is_(True),
-                or_(
-                    *word_hits,
-                    plain_q.op("<%")(ProductRow.search_plain),
-                    text_q.op("<%")(ProductRow.search_text),
-                ),
+                trigram_match(terms),
             )
         )
         if not include_out:

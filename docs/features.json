@@ -1115,7 +1115,9 @@
         "Candidates from purchase history, aliases and trigram search with scores",
         "Lines classified sure, choice or unknown; thresholds are settings; routing decision is tested on fixed cases"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-20T03:33:01Z",
+      "finished_at": "2026-11-20T04:10:28Z"
     },
     {
       "id": "F-305",
