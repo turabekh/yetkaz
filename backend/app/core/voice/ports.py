@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Protocol
+from typing import Any, Protocol
 
 from app.core.voice.entities import VoiceRequest, VoiceStatus
 
@@ -36,6 +36,10 @@ class VoiceRequestRepo(Protocol):
         confidence: Decimal | None,
         provider: str,
         now: datetime,
+    ) -> None: ...
+
+    async def set_parsed(
+        self, store_id: str, request_id: str, parsed: dict[str, Any], now: datetime
     ) -> None: ...
 
     async def count_since(self, store_id: str, user_id: str, since: datetime) -> int: ...

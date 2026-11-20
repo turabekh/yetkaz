@@ -152,6 +152,15 @@ class SqlVoiceRequestRepo:
             )
         )
 
+    async def set_parsed(
+        self, store_id: str, request_id: str, parsed: dict[str, Any], now: datetime
+    ) -> None:
+        await self.session.execute(
+            update(VoiceRequestRow)
+            .where(VoiceRequestRow.store_id == store_id, VoiceRequestRow.id == request_id)
+            .values(parsed=parsed, updated_at=now)
+        )
+
 
 class SqlVoiceHintRepo:
     def __init__(self, session: Any) -> None:

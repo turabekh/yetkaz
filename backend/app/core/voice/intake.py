@@ -29,6 +29,15 @@ from app.core.voice.entities import (
     VoiceStatus,
 )
 from app.core.voice.errors import VoiceAccountInactive, VoiceTooLarge, VoiceTooLong, VoiceTooMany
+from app.core.voice.parsing import (
+    LlmOrderParser,
+    LlmRejected,
+    ParseContext,
+    ParseResult,
+    RequestedItem,
+    RuleOrderParser,
+    grounded,
+)
 from app.core.voice.ports import VoiceHintRepo, VoiceRequestRepo
 from app.core.voice.stt import SpeechToText, SttRejected, Transcript
 
@@ -41,11 +50,18 @@ ERROR_STT_FAILED = "stt_failed"
 ERROR_STT_REJECTED = "stt_rejected"
 ERROR_AUDIO_CONVERSION = "audio_conversion_failed"
 ERROR_AUDIO_MISSING = "voice.audio_missing"
-ERROR_PARSER_PENDING = "parser_pending"
+ERROR_MATCHER_PENDING = "matcher_pending"
+ERROR_CHAT_MESSAGE = "chat_message"
+CUSTOMER_MESSAGES = {
+    ERROR_MATCHER_PENDING: "voice.operator_pending",
+    ERROR_CHAT_MESSAGE: "voice.operator_chat",
+}
+CHAT_INTENTS = frozenset({"question", "other"})
 HINT_PRODUCTS = 200
 HINT_ALIASES = 100
 HINT_WINDOW = timedelta(days=90)
 SttSelector = Callable[[SettingsService, str], Awaitable[SpeechToText | None]]
+LlmSelector = Callable[[SettingsService, str], Awaitable[LlmOrderParser | None]]
 
 
 def process_dedupe_key(request_id: str) -> str:
@@ -192,6 +208,16 @@ class PendingTranscript:
     max_attempts: int
 
 
+@dataclass(frozen=True)
+class PendingParse:
+    request: VoiceRequest
+    text: str
+    context: ParseContext
+    rule: ParseResult
+    llm: LlmOrderParser | None
+    max_attempts: int
+
+
 @dataclass
 class VoiceAudioService:
     repo: VoiceRequestRepo
@@ -204,6 +230,7 @@ class VoiceAudioService:
     after_stored: Callable[[VoiceRequest], Awaitable[None]] | None = None
     hints: VoiceHintRepo | None = None
     select_stt: SttSelector | None = None
+    select_llm: LlmSelector | None = None
 
     async def pending(self, store_id: str, request_id: str) -> PendingAudio | None:
         request = await self.repo.get(store_id, request_id)
@@ -250,7 +277,8 @@ class VoiceAudioService:
         )
         user = await self.users.get(request.user_id)
         locale = user.locale if user is not None and user.locale in ("uz", "ru") else "uz"
-        text = str(await self.settings.get(f"voice.operator_help_{locale}", store_id) or "")
+        key = CUSTOMER_MESSAGES.get(error, "voice.operator_help")
+        text = str(await self.settings.get(f"{key}_{locale}", store_id) or "")
         return OperatorNotice(request.telegram_chat_id, text) if text else None
 
     async def notify(self, notice: OperatorNotice) -> None:
@@ -314,8 +342,124 @@ class VoiceAudioService:
             store_id=store_id,
             actor_id=None,
         )
-        # AI-CONTEXT: F-303 parser continues here instead of handing the transcript to the operator.
-        return await self.hand_to_operator(store_id, request_id, ERROR_PARSER_PENDING)
+        return None
+
+    async def parsing(self, store_id: str, request_id: str) -> PendingParse | None:
+        request = await self.repo.get(store_id, request_id)
+        if request is None or request.status != VoiceStatus.TRANSCRIBED or request.parsed:
+            return None
+        language = request.transcript_language
+        if language not in ("uz", "ru"):
+            user = await self.users.get(request.user_id)
+            language = user.locale if user is not None and user.locale in ("uz", "ru") else None
+        context = ParseContext(open_proposal=False, language=language)
+        rule = RuleOrderParser().parse_text(request.transcript or "", context)
+        llm = await self.select_llm(self.settings, store_id) if self.select_llm else None
+        if llm is not None:
+            always = bool(await self.settings.get("voice.llm_always", store_id))
+            if not (always or not rule.items or rule.intent == "other" or not rule.confident):
+                llm = None
+        return PendingParse(
+            request,
+            request.transcript or "",
+            context,
+            rule,
+            llm,
+            await self.settings.get("system.job_max_attempts", store_id),
+        )
+
+    async def save_parse(
+        self,
+        store_id: str,
+        request_id: str,
+        result: ParseResult,
+        provider: str | None = None,
+        model: str | None = None,
+    ) -> OperatorNotice | None:
+        request = await self.repo.get(store_id, request_id)
+        if request is None or request.status != VoiceStatus.TRANSCRIBED or request.parsed:
+            return None
+        parsed = parsed_json(result, provider, model)
+        await self.repo.set_parsed(store_id, request_id, parsed, self.clock.now())
+        await self.audit.record(
+            "voice.parsed",
+            "voice_request",
+            request_id,
+            after={
+                "intent": result.intent,
+                "items": len(result.items),
+                "parser": result.parser,
+                "provider": provider,
+                "model": model,
+                "confident": result.confident,
+                "language": result.language,
+            },
+            store_id=store_id,
+            actor_id=None,
+        )
+        # AI-CONTEXT: F-304 matcher continues here for order/add/remove instead of the operator.
+        reason = (
+            ERROR_CHAT_MESSAGE
+            if result.intent in CHAT_INTENTS or not result.items
+            else ERROR_MATCHER_PENDING
+        )
+        return await self.hand_to_operator(store_id, request_id, reason)
+
+
+def item_json(item: RequestedItem) -> dict[str, Any]:
+    return {
+        "phrase": item.phrase,
+        "qty": None if item.qty is None else str(item.qty),
+        "unit": item.unit,
+        "note": item.note,
+    }
+
+
+def parsed_json(
+    result: ParseResult, provider: str | None = None, model: str | None = None
+) -> dict[str, Any]:
+    return {
+        "intent": result.intent,
+        "items": [item_json(item) for item in result.items],
+        "removed": [item_json(item) for item in result.removed],
+        "confident": result.confident,
+        "parser": result.parser,
+        "provider": provider,
+        "model": model,
+        "language": result.language,
+    }
+
+
+async def parse_stage(
+    service: Callable[[Any], VoiceAudioService],
+    factory: Callable[[], AbstractAsyncContextManager[Any]],
+    context: JobContext,
+    request_id: str,
+) -> None:
+    async with factory() as session:
+        job = await service(session).parsing(context.store_id, request_id)
+    if job is None:
+        return
+    result, provider, model = job.rule, None, None
+    if job.llm is not None:
+        try:
+            answer = await job.llm.parse(job.text, job.context)
+        except LlmRejected:
+            answer = None
+        except Exception:
+            if context.attempt < job.max_attempts:
+                raise
+            answer = None
+        if answer is not None:
+            checked = grounded(answer, job.text, job.context)
+            if checked.items or not answer.items or not job.rule.items:
+                result, provider, model = checked, job.llm.name, job.llm.model
+    async with factory() as session:
+        notice = await service(session).save_parse(
+            context.store_id, request_id, result, provider, model
+        )
+    if notice is not None:
+        await service(None).notify(notice)
 
 
 class StoredAudioMissing(Exception):
@@ -337,6 +481,7 @@ async def transcribe_stage(
     async with factory() as session:
         job = await service(session).transcription(context.store_id, request_id)
     if job is None:
+        await parse_stage(service, factory, context, request_id)
         return
     failure = ERROR_STT_UNAVAILABLE
     if job.stt is not None:
@@ -361,6 +506,7 @@ async def transcribe_stage(
                 )
             if notice is not None:
                 await service(None).notify(notice)
+            await parse_stage(service, factory, context, request_id)
             return
     async with factory() as session:
         notice = await service(session).hand_to_operator(context.store_id, request_id, failure)

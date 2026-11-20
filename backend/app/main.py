@@ -97,7 +97,7 @@ from app.infra.picking import picking_service_factory
 from app.infra.reports import report_service_factory
 from app.infra.sales import sale_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
-from app.infra.voice import stt_adapters_state
+from app.infra.voice import llm_adapters_state, stt_adapters_state
 from app.seed import seed_owner_safely
 from app.settings import AppSettings, get_settings
 from app.version import app_version
@@ -215,6 +215,7 @@ def create_app(
             "image_processor": type(images).__name__,
             "messenger": type(application.state.messenger).__name__,
             "speech_to_text": stt_adapters_state(ProcessEnvironment()),
+            "llm": llm_adapters_state(ProcessEnvironment()),
         },
     )
     application.add_middleware(ImpersonationAuditMiddleware)

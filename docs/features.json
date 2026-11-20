@@ -1095,7 +1095,9 @@
         "Rule parser handles uz and ru number words, halves, units and lists; a table of at least 40 phrase tests passes",
         "LLM parser port with fake and Anthropic adapters returning the same structure; intent detection"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-20T02:51:30Z",
+      "finished_at": "2026-11-20T03:32:24Z"
     },
     {
       "id": "F-304",

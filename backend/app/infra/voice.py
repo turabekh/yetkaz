@@ -8,17 +8,20 @@ from app.core.messaging.ports import Messenger
 from app.core.settings.service import SettingsService
 from app.core.storage.ports import FileStorage
 from app.core.voice.intake import (
+    LlmSelector,
     SttSelector,
     VoiceAudioService,
     VoiceIntakeService,
     voice_process_handler,
 )
+from app.core.voice.parsing import LlmOrderParser
 from app.core.voice.stt import SpeechToText
 from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.audio.ffmpeg import FfmpegAudioConverter
 from app.infra.db.repos.accounts import SqlUserRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.voice import SqlVoiceHintRepo, SqlVoiceRequestRepo
+from app.infra.llm.anthropic import DEFAULT_LLM_MODEL, AnthropicOrderParser
 from app.infra.stt.aisha import AishaSpeechToText
 from app.infra.stt.elevenlabs import ElevenLabsSpeechToText
 
@@ -81,6 +84,25 @@ def stt_selector(override: SpeechToText | None = None) -> SttSelector:
     return select
 
 
+def llm_selector(override: LlmOrderParser | None = None) -> LlmSelector:
+    async def select(settings: SettingsService, store_id: str) -> LlmOrderParser | None:
+        if override is not None:
+            return override
+        if await settings.get("voice.llm_provider", store_id) != "anthropic":
+            return None
+        key = await settings.get("voice.anthropic_api_key", store_id)
+        if blank(key):
+            return None
+        return AnthropicOrderParser(
+            key.strip(),
+            model=await settings.get("voice.llm_model", store_id),
+            effort=await settings.get("voice.llm_effort", store_id),
+            timeout_seconds=float(await settings.get("voice.llm_timeout_seconds", store_id)),
+        )
+
+    return select
+
+
 def stt_adapters_state(environment: Any) -> str:
     keys = {"elevenlabs": "ELEVENLABS_API_KEY", "aisha": "AISHA_API_KEY"}
     parts = [
@@ -90,15 +112,26 @@ def stt_adapters_state(environment: Any) -> str:
     return "by voice.stt_provider: FakeSpeechToText (operator route), " + ", ".join(parts)
 
 
+def llm_adapters_state(environment: Any) -> str:
+    key = "missing" if blank(environment.read("ANTHROPIC_API_KEY")) else "set"
+    return (
+        "by voice.llm_provider: FakeLlmOrderParser (rule parser only), "
+        f"{AnthropicOrderParser.__name__} (key {key}, model by voice.llm_model, "
+        f"default {DEFAULT_LLM_MODEL})"
+    )
+
+
 def voice_audio_factory(
     clock: Clock,
     messenger: Messenger,
     storage: FileStorage,
     stt: SpeechToText | None = None,
+    llm: LlmOrderParser | None = None,
 ) -> Callable[[Any], VoiceAudioService]:
     audit = audit_service_factory(clock)
     settings = settings_service_factory(clock)
     select = stt_selector(stt)
+    select_llm = llm_selector(llm)
 
     def build(session: Any) -> VoiceAudioService:
         return VoiceAudioService(
@@ -111,12 +144,17 @@ def voice_audio_factory(
             clock,
             hints=SqlVoiceHintRepo(session),
             select_stt=select,
+            select_llm=select_llm,
         )
 
     return build
 
 
 def voice_process_job(
-    clock: Clock, messenger: Messenger, storage: FileStorage, stt: SpeechToText | None = None
+    clock: Clock,
+    messenger: Messenger,
+    storage: FileStorage,
+    stt: SpeechToText | None = None,
+    llm: LlmOrderParser | None = None,
 ) -> Handler:
-    return voice_process_handler(voice_audio_factory(clock, messenger, storage, stt))
+    return voice_process_handler(voice_audio_factory(clock, messenger, storage, stt, llm))

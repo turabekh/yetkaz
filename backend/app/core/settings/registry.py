@@ -858,6 +858,44 @@ ENTRIES = (
         default="Мы не смогли получить ваше голосовое сообщение. Оператор скоро поможет.",
     ),
     SettingDef(
+        "voice.operator_pending_uz",
+        T.TEXT,
+        "voice",
+        "Message: voice order waiting for an operator check (Uzbek)",
+        "Telegram message sent when a voice order was understood and an operator will check "
+        "it and send the basket, for customers using Uzbek.",
+        default="Ovozli buyurtmangizni oldik. Operatorimiz tekshirib, tez orada savatingizni "
+        "yuboradi.",
+    ),
+    SettingDef(
+        "voice.operator_pending_ru",
+        T.TEXT,
+        "voice",
+        "Message: voice order waiting for an operator check (Russian)",
+        "Telegram message sent when a voice order was understood and an operator will check "
+        "it and send the basket, for customers using Russian.",
+        default="Мы получили ваш голосовой заказ. Оператор проверит \u0435\u0433\u043e и скоро "
+        "пришлёт корзину.",
+    ),
+    SettingDef(
+        "voice.operator_chat_uz",
+        T.TEXT,
+        "voice",
+        "Message: voice question or chat forwarded to an operator (Uzbek)",
+        "Telegram message sent when a voice message is a question or chat and goes to an "
+        "operator, for customers using Uzbek.",
+        default="Xabaringizni oldik. Operatorimiz tez orada javob beradi.",
+    ),
+    SettingDef(
+        "voice.operator_chat_ru",
+        T.TEXT,
+        "voice",
+        "Message: voice question or chat forwarded to an operator (Russian)",
+        "Telegram message sent when a voice message is a question or chat and goes to an "
+        "operator, for customers using Russian.",
+        default="Мы получили ваше сообщение. Оператор скоро ответит.",
+    ),
+    SettingDef(
         "voice.stt_provider",
         T.ENUM,
         "voice",
@@ -904,6 +942,55 @@ ENTRIES = (
         "Detect voice language automatically",
         "When on, the speech-to-text service detects the language itself instead of using "
         "the customer's chosen language.",
+        default=False,
+    ),
+    SettingDef(
+        "voice.llm_provider",
+        T.ENUM,
+        "voice",
+        "Order parser language model",
+        "Language model used when the built-in rule parser cannot read a voice order. With "
+        "the fake provider, or when the chosen provider has no API key, only the rule parser "
+        "is used.",
+        default="fake",
+        options=("fake", "anthropic"),
+    ),
+    SettingDef(
+        "voice.llm_model",
+        T.ENUM,
+        "voice",
+        "Order parser model",
+        "Anthropic model that turns voice transcripts into order lines.",
+        default="claude-opus-5-5",
+        options=("claude-opus-5-5",),
+    ),
+    SettingDef(
+        "voice.llm_effort",
+        T.ENUM,
+        "voice",
+        "Order parser effort",
+        "How much thinking the language model spends on each voice order. Higher is slower "
+        "and costs more.",
+        default="low",
+        options=("low", "medium", "high"),
+    ),
+    SettingDef(
+        "voice.llm_timeout_seconds",
+        T.INT,
+        "voice",
+        "Order parser timeout (seconds)",
+        "How long to wait for the language model before retrying later.",
+        default=20,
+        min=5,
+        max=120,
+    ),
+    SettingDef(
+        "voice.llm_always",
+        T.BOOL,
+        "voice",
+        "Always use the language model",
+        "When on, every voice order is read by the language model instead of only those the "
+        "rule parser cannot read.",
         default=False,
     ),
     secret(
