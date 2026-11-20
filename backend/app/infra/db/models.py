@@ -914,6 +914,7 @@ class OrderItemRow(IdMixin, StoreScopedMixin, Base):
 
 class OrderEventRow(IdMixin, Base):
     __tablename__ = "order_events"
+    __table_args__ = (Index("ix_order_events_store_id_created_at", "store_id", "created_at"),)
 
     store_id: Mapped[str] = mapped_column(
         UUID(as_uuid=False),

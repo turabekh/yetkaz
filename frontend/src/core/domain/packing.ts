@@ -28,3 +28,11 @@ export function subtotalChanged(slip: Pick<PackingSlip, 'original_subtotal' | 's
 export function unresolvedIds(fields: Record<string, string> | null | undefined): string[] {
   return fields ? Object.keys(fields) : []
 }
+
+export type SlipBackTarget = string | { name: 'admin-order'; params: { id: string } }
+
+export function slipBackTarget(from: unknown, orderId: string): SlipBackTarget {
+  if (from === 'admin') return { name: 'admin-order', params: { id: orderId } }
+  if (from === 'operations') return '/staff/operations'
+  return `/staff/picking/${orderId}`
+}

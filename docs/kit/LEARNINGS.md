@@ -12,6 +12,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Features that wait for a key stall an unattended run. Build against the fake adapter and add a row to `docs/LIVE_CHECKS.md` instead of blocking.
 - The guard hook rejects any Bash command containing a host 'python3 -' invocation, even a no-op; only scripts/kit.py and scripts/comment_scan.py may run on the host. (2026-11-18)
 - make verify now takes ~5 minutes (2000+ backend tests); subagents must not run it inside a tight budget — run the feature's test files and lint, and leave the full verify to the main loop. (2026-11-18)
+- make verify now takes ~7-9 minutes; run it with nohup in the background and poll its log, and after any killed run check docker compose top py for leftover pytest processes — two suites on one test DB make both crawl. (2026-11-20)
 
 ## docker
 

@@ -93,7 +93,7 @@ watch(assignable, (value) => {
             <small v-if="parseCash(cashText) === null" class="order-delivery__danger" data-test="behalf-cash-invalid">{{ t('adminOrders.delivery.cashInvalid') }}</small>
           </label>
           <div class="order-delivery__buttons">
-            <AppButton variant="quiet" type="button" :label="t('adminOrders.delivery.cancel')" :disabled="store.pending" @click="sheet = null" />
+            <AppButton variant="quiet" type="button" :label="t('adminOrders.delivery.cancel')" :disabled="store.pending" data-panel-dismiss @click="sheet = null" />
             <AppButton type="button" :label="t('adminOrders.delivery.confirmDelivered')" :disabled="store.pending || (collectsCash(delivery) && parseCash(cashText) === null)" :loading="store.pendingAction === 'delivered'" data-test="behalf-deliver-confirm" @click="confirmDelivered()" />
           </div>
         </div>
@@ -110,7 +110,7 @@ watch(assignable, (value) => {
             <textarea v-model="note" rows="2" :maxlength="problemNoteMax" data-test="behalf-note" />
           </label>
           <div class="order-delivery__buttons">
-            <AppButton variant="quiet" type="button" :label="t('adminOrders.delivery.cancel')" :disabled="store.pending" @click="sheet = null" />
+            <AppButton variant="quiet" type="button" :label="t('adminOrders.delivery.cancel')" :disabled="store.pending" data-panel-dismiss @click="sheet = null" />
             <AppButton type="button" variant="danger" :label="t('adminOrders.delivery.send')" :disabled="store.pending || !reason" :loading="store.pendingAction === 'problem'" data-test="behalf-problem-confirm" @click="confirmProblem()" />
           </div>
         </div>

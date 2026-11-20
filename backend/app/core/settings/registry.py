@@ -470,6 +470,28 @@ ENTRIES = (
         max=120,
     ),
     SettingDef(
+        "ops.late_minutes",
+        T.INT,
+        "orders",
+        "Late order threshold (minutes)",
+        "On the operations board an active order is flagged late when more than this many"
+        " minutes have passed since it was placed.",
+        default=45,
+        min=1,
+        max=1440,
+    ),
+    SettingDef(
+        "ops.stuck_minutes",
+        T.INT,
+        "orders",
+        "Stuck order threshold (minutes)",
+        "On the operations board a confirmed or packed order is flagged stuck when it has"
+        " stayed in that status for more than this many minutes.",
+        default=20,
+        min=1,
+        max=1440,
+    ),
+    SettingDef(
         "order.min_total",
         T.INT,
         "orders",

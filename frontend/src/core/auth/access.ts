@@ -80,3 +80,4 @@ export function customerLanding(next: unknown): string {
   if (value === null || isAuthPage(value, '/staff') || isAuthPage(value, '/admin')) return '/'
   return value
 }
+export const operationsRoles: readonly Role[] = ['operator', 'owner', 'admin']

@@ -1,0 +1,143 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { BoardCard } from '../../../core/api/operations'
+import { telLink } from '../../../core/domain/adminOrders'
+import { canAssignFromBoard, canMarkTransfer, flagLook, transferRowFor } from '../../../core/domain/operations'
+import { formatMoneyAmount } from '../../../core/domain/money'
+import { translateErrorCode } from '../../../core/i18n/errors'
+import { usePaymentsStore } from '../../../core/stores/payments'
+import AppButton from '../../base/AppButton.vue'
+import MoneyText from '../../base/MoneyText.vue'
+import StatusPill from '../../base/StatusPill.vue'
+
+const props = defineProps<{ card: BoardCard; fresh: boolean }>()
+const emit = defineEmits<{ open: [id: string]; changed: [] }>()
+const { t } = useI18n()
+const payments = usePaymentsStore()
+const transferOpen = ref(false)
+const amountText = ref('')
+const noteText = ref('')
+const dueChanged = computed(() => (payments.dueChanged?.id === props.card.id ? payments.dueChanged.amount : null))
+const errorText = computed(() => (payments.actionErrorCode ? translateErrorCode(t, payments.actionErrorCode) : t('operations.transferError')))
+watch(dueChanged, (amount) => {
+  if (amount !== null) amountText.value = String(amount)
+})
+const name = computed(() => props.card.customer.first_name ?? t('operations.customerUnknown'))
+const transferResult = computed(() => {
+  if (payments.doneId === props.card.id) return 'done'
+  if (payments.dueChanged?.id === props.card.id) return 'changed'
+  if (payments.actionErrorId === props.card.id) return 'error'
+  return null
+})
+
+function openTransfer() {
+  payments.clearActionError()
+  amountText.value = String(props.card.amount_due)
+  noteText.value = ''
+  transferOpen.value = true
+}
+
+async function confirmTransfer() {
+  const row = transferRowFor(props.card)
+  const due = dueChanged.value
+  if (await payments.markReceived(due === null ? row : { ...row, amount_due: due }, amountText.value, noteText.value)) {
+    transferOpen.value = false
+    emit('changed')
+  } else if (dueChanged.value !== null) emit('changed')
+}
+</script>
+
+<template>
+  <article class="ops-card" :class="{ 'ops-card--fresh': fresh }" :data-test="`card-${card.id}`">
+    <header class="ops-card__head">
+      <span class="ops-card__number" data-test="card-number">{{ t('operations.number', { number: card.number }) }}</span>
+      <span class="ops-card__name" data-test="card-customer">{{ name }}</span>
+      <StatusPill v-if="fresh" tone="info" icon="o_fiber_new" :label="t('operations.fresh')" data-test="card-fresh" />
+    </header>
+    <p v-if="card.landmark" class="ops-card__muted" data-test="card-landmark">{{ t('operations.landmark', { landmark: card.landmark }) }}</p>
+    <p class="ops-card__ages">
+      <span :class="{ 'ops-card__strong': card.flags.includes('late') }" :aria-label="t('operations.ageLabel', { n: card.age_minutes })" data-test="card-age">{{ t('operations.age', { n: card.age_minutes }) }}</span>
+      <span class="ops-card__muted" data-test="card-status-age">{{ t('operations.statusAge', { n: card.status_minutes }) }}</span>
+    </p>
+    <ul v-if="card.flags.length" class="ops-card__flags">
+      <li v-for="flag in card.flags" :key="flag">
+        <StatusPill :tone="flagLook(flag).tone" :icon="flagLook(flag).icon" :label="t(`operations.flags.${flag}`)" :data-test="`flag-${flag}`" />
+      </li>
+    </ul>
+    <dl class="ops-card__money">
+      <dt>{{ t('operations.total') }}</dt><dd><MoneyText :amount="card.total" data-test="card-total" /></dd>
+      <dt>{{ t('operations.due') }}</dt><dd><MoneyText :amount="card.amount_due" data-test="card-due" /></dd>
+    </dl>
+    <p class="ops-card__muted" data-test="card-method">{{ t(`operations.method.${card.payment_method}`) }}</p>
+    <p v-if="card.pending_requests > 0" class="ops-card__muted" data-test="card-requests">
+      <q-icon name="o_pending_actions" size="20px" />
+      <span>{{ t('operations.pendingRequests', { n: card.pending_requests }) }}</span>
+    </p>
+    <p v-if="card.picker" class="ops-card__muted" data-test="card-picker">{{ t('operations.picker', { name: card.picker.name ?? t('operations.noName') }) }}</p>
+    <p v-if="card.courier" class="ops-card__muted" data-test="card-courier">{{ t('operations.courier', { name: card.courier.name ?? t('operations.noName') }) }}</p>
+
+    <div v-if="transferOpen" class="ops-card__panel" data-test="card-transfer-panel">
+      <label class="ops-card__field">
+        <span>{{ t('operations.transferAmount') }}</span>
+        <input v-model="amountText" type="text" inputmode="numeric" autocomplete="off" data-test="card-transfer-amount" @keydown.enter.prevent="confirmTransfer()">
+      </label>
+      <label class="ops-card__field">
+        <span>{{ t('operations.transferNote') }}</span>
+        <textarea v-model="noteText" rows="2" maxlength="500" data-test="card-transfer-note" />
+        <span class="ops-card__hint">{{ t('operations.transferNoteHint') }}</span>
+      </label>
+      <div class="ops-card__buttons">
+        <AppButton variant="quiet" type="button" :label="t('operations.cancel')" :disabled="payments.pendingId !== null" @click="transferOpen = false" />
+        <AppButton type="button" :label="t('operations.transferConfirm')" :disabled="payments.pendingId !== null" :loading="payments.pendingId === card.id" data-test="card-transfer-confirm" @click="confirmTransfer()" />
+      </div>
+    </div>
+    <p v-if="transferResult === 'error'" class="ops-card__danger" role="alert" data-test="card-transfer-error">
+      <q-icon name="o_error" size="20px" />
+      <span>{{ errorText }}</span>
+    </p>
+    <p v-else-if="transferResult === 'changed' && dueChanged !== null" class="ops-card__danger" role="alert" data-test="card-transfer-changed">
+      <q-icon name="o_error" size="20px" />
+      <span>{{ t('payments.transfers.dueChanged', { amount: formatMoneyAmount(dueChanged) }) }}</span>
+    </p>
+    <p v-else-if="transferResult === 'done'" class="ops-card__muted" role="status" data-test="card-transfer-done">
+      <q-icon name="o_check_circle" size="20px" />
+      <span>{{ t('operations.transferDone') }}</span>
+    </p>
+
+    <div class="ops-card__buttons">
+      <a v-if="card.customer.phone" :href="telLink(card.customer.phone)" class="ops-card__call" :aria-label="t('operations.callLabel', { name })" data-test="card-call">
+        <q-icon name="o_call" size="20px" />
+        <span>{{ t('operations.call') }}</span>
+      </a>
+      <AppButton v-if="canAssignFromBoard(card.status)" variant="secondary" type="button" :label="t('operations.assign')" data-test="card-assign" @click="emit('open', card.id)" />
+      <AppButton v-if="canMarkTransfer(card) && !transferOpen" variant="secondary" type="button" :label="t('operations.transfer')" :disabled="payments.pendingId !== null" data-test="card-transfer" @click="openTransfer()" />
+      <AppButton variant="quiet" type="button" :label="t('operations.details')" data-test="card-details" @click="emit('open', card.id)" />
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.ops-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.ops-card--fresh { animation: ops-pulse 1.2s ease-out 3; border-color: var(--info); }
+@keyframes ops-pulse { 0% { box-shadow: 0 0 0 0 var(--info-tint); } 100% { box-shadow: 0 0 0 var(--space-3) transparent; } }
+@media (prefers-reduced-motion: reduce) { .ops-card--fresh { animation: none; } }
+.ops-card__head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.ops-card__number { font-weight: 700; font-size: var(--text-md); }
+.ops-card__name { font-weight: 600; }
+.ops-card__ages { display: flex; gap: var(--space-3); flex-wrap: wrap; margin: 0; }
+.ops-card__strong { font-weight: 700; }
+.ops-card__muted, .ops-card__danger { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-sm); }
+.ops-card__muted { color: var(--ink-2); }
+.ops-card__danger { color: var(--danger); }
+.ops-card__flags { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-1); flex-wrap: wrap; }
+.ops-card__money { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); margin: 0; }
+.ops-card__money dd { margin: 0; text-align: right; }
+.ops-card__buttons { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.ops-card__panel { display: flex; flex-direction: column; gap: var(--space-2); }
+.ops-card__field { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); }
+.ops-card__hint { font-weight: 400; color: var(--ink-2); }
+.ops-card__field input, .ops-card__field textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
+.ops-card__call { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--line); color: var(--primary); text-decoration: none; font-weight: 600; }
+.ops-card__call:focus-visible { outline: 2px solid var(--primary); }
+</style>

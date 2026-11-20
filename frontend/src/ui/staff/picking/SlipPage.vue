@@ -7,7 +7,7 @@ import { formatQty } from '../../../core/domain/quantity'
 import { formatOrderDate } from '../../../core/domain/orders'
 import { telLink } from '../../../core/domain/adminOrders'
 import { formatMoney } from '../../../core/domain/money'
-import { isPaidTransfer, subtotalChanged } from '../../../core/domain/packing'
+import { isPaidTransfer, slipBackTarget, subtotalChanged } from '../../../core/domain/packing'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import type { SlipChange, SlipLine } from '../../../core/api/picking'
 import AppButton from '../../base/AppButton.vue'
@@ -46,7 +46,7 @@ function load() {
 }
 function back() {
   if (router.options.history.state.back) return router.back()
-  void router.push(route.query.from === 'admin' ? { name: 'admin-order', params: { id: orderId.value } } : `/staff/picking/${orderId.value}`)
+  void router.push(slipBackTarget(route.query.from, orderId.value))
 }
 function print() {
   window.print()

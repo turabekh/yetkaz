@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { QPage } from 'quasar'
 import { adminOrderStatuses, type AdminOrderItem, type AdminOrderStatus, type OrderEventKind, type OrderTimelineEvent } from '../../../core/api/adminOrders'
 import { eventLabelKey, hasAddress, hasMapPoint, mapLink, needsReason, notificationLook, overrideTargets, reasonMax, reasonMin, reasonValid, telLink } from '../../../core/domain/adminOrders'
 import { formatOrderDate, orderStatusLook } from '../../../core/domain/orders'
@@ -21,7 +22,9 @@ import OrderRefund from './OrderRefund.vue'
 type Panel = { kind: 'event'; event: OrderEventKind } | { kind: 'override' } | null
 
 const { t, te, locale } = useI18n()
+const props = defineProps<{ orderId?: string | undefined }>()
 const route = useRoute()
+const currentId = computed(() => props.orderId ?? (typeof route.params.id === 'string' ? route.params.id : null))
 const store = useAdminOrderStore()
 const panel = ref<Panel>(null)
 const reason = ref('')
@@ -95,18 +98,18 @@ async function confirmPanel() {
 }
 
 watch(
-  () => route.params.id,
+  () => currentId.value,
   (id) => {
     closePanel()
-    if (typeof id === 'string') void store.load(id)
+    if (id) void store.load(id)
   },
   { immediate: true }
 )
 </script>
 
 <template>
-  <q-page class="order-page">
-    <router-link :to="{ name: 'admin-orders' }" class="order-page__back" data-test="order-back">{{ t('adminOrders.back') }}</router-link>
+  <component :is="props.orderId ? 'div' : QPage" class="order-page" :class="{ 'order-page--embedded': props.orderId }">
+    <router-link v-if="!props.orderId" :to="{ name: 'admin-orders' }" class="order-page__back" data-test="order-back">{{ t('adminOrders.back') }}</router-link>
 
     <p v-if="store.state === 'loading' || store.state === 'idle'" class="order-page__muted" data-test="order-loading">
       <q-spinner size="20px" />
@@ -115,7 +118,7 @@ watch(
     <div v-else-if="store.state === 'error' || !order" class="order-page__error" role="alert" data-test="order-error">
       <q-icon name="o_error" size="20px" />
       <span>{{ t(store.errorCode === 'order.not_found' ? 'errors.order.not_found' : 'adminOrders.loadOrderError') }}</span>
-      <AppButton v-if="typeof route.params.id === 'string'" variant="secondary" :label="t('adminOrders.retry')" @click="store.load(route.params.id as string)" />
+      <AppButton v-if="currentId" variant="secondary" :label="t('adminOrders.retry')" @click="store.load(currentId)" />
     </div>
     <template v-else>
       <AdminPageHeader :title="t('adminOrders.orderTitle', { number: order.number })" :intro="t('adminOrders.placedAt', { time: formatOrderDate(order.placed_at, locale) })">
@@ -158,7 +161,7 @@ watch(
           </label>
           <div class="order-page__buttons">
             <AppButton type="submit" :variant="panel.kind === 'override' ? 'primary' : 'danger'" :label="t('adminOrders.confirm')" :disabled="!canConfirm" :loading="store.pending" data-test="panel-confirm" />
-            <AppButton variant="quiet" :label="t('adminOrders.close')" :disabled="store.pending" data-test="panel-close" @click="closePanel()" />
+            <AppButton variant="quiet" :label="t('adminOrders.close')" :disabled="store.pending" data-test="panel-close" data-panel-dismiss @click="closePanel()" />
           </div>
         </form>
 
@@ -215,7 +218,7 @@ watch(
           <p v-if="order.packing.bag_count" class="order-page__line" data-test="order-packing-bags">{{ t('adminOrders.packing.bags', { n: order.packing.bag_count }) }}</p>
           <p v-if="order.packing.packer_name" class="order-page__line" data-test="order-packing-by">{{ t('adminOrders.packing.packedBy', { name: order.packing.packer_name }) }}</p>
           <p v-if="order.packing.packed_at" class="order-page__muted" data-test="order-packing-at">{{ t('adminOrders.packing.packedAt', { time: formatOrderDate(order.packing.packed_at, locale) }) }}</p>
-          <router-link class="order-page__link" :to="{ name: 'staff-pick-slip', params: { id: order.id }, query: { from: 'admin' } }" data-test="order-packing-slip">{{ t('adminOrders.packing.slip') }}</router-link>
+          <router-link class="order-page__link" :to="{ name: 'staff-pick-slip', params: { id: order.id }, query: { from: props.orderId ? 'operations' : 'admin' } }" data-test="order-packing-slip">{{ t('adminOrders.packing.slip') }}</router-link>
         </AppCard>
 
         <OrderDelivery :key="order.id" />
@@ -288,11 +291,12 @@ watch(
         </ol>
       </AppCard>
     </template>
-  </q-page>
+  </component>
 </template>
 
 <style scoped>
 .order-page { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+.order-page--embedded { padding: var(--space-2) 0; }
 .order-page__back { color: var(--primary); font-weight: 600; text-decoration: none; min-height: var(--touch); display: inline-flex; align-items: center; }
 .order-page__h2 { font-size: var(--text-lg); margin: 0; }
 .order-page__h3 { font-size: var(--text-md); margin: 0; }
@@ -324,5 +328,6 @@ watch(
 .order-page__returned { display: flex; align-items: center; gap: var(--space-1); font-weight: 700; color: var(--ink-2); }
 @media (max-width: 599px) {
   .order-page { padding: var(--space-4); }
+  .order-page--embedded { padding: 0; }
 }
 </style>

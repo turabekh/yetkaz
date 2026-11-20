@@ -5,7 +5,7 @@ import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
 import SignOutButton from '../base/SignOutButton.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
-import { courierRoles, hasAnyRole, pickRoles, sellRoles } from '../../core/auth/access'
+import { courierRoles, hasAnyRole, operationsRoles, pickRoles, sellRoles } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
 
 useSurfaceLocale('staff')
@@ -15,11 +15,13 @@ const title = computed(() => t('layout.title', { app: t('app.name'), section: t(
 const canSell = computed(() => hasAnyRole(session.roles ?? null, sellRoles))
 const canPick = computed(() => hasAnyRole(session.roles ?? null, pickRoles))
 const canDeliver = computed(() => hasAnyRole(session.roles ?? null, courierRoles))
+const canOperate = computed(() => hasAnyRole(session.roles ?? null, operationsRoles))
 const navItems = computed(() =>
   [
     { to: '/staff', icon: 'home', label: t('staffNav.home'), test: 'nav-home', show: true },
     { to: '/staff/picking', icon: 'checklist', label: t('staffNav.picking'), test: 'nav-picking', show: canPick.value },
     { to: '/staff/courier', icon: 'local_shipping', label: t('staffNav.courier'), test: 'nav-courier', show: canDeliver.value },
+    { to: '/staff/operations', icon: 'view_kanban', label: t('staffNav.operations'), test: 'nav-operations', show: canOperate.value },
     { to: '/staff/quick-sell', icon: 'point_of_sale', label: t('staffNav.quickSell'), test: 'nav-quick-sell', show: canSell.value },
     { to: '/staff/sales', icon: 'receipt_long', label: t('staffNav.sales'), test: 'nav-sales', show: canSell.value }
   ].filter((item) => item.show)

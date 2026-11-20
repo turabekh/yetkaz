@@ -54,7 +54,7 @@ async function confirmVoid() {
             <textarea v-model="reason" rows="2" :maxlength="reasonMax" data-test="void-reason" />
           </label>
           <div class="order-payments__buttons">
-            <AppButton variant="quiet" type="button" :label="t('payments.cancel')" :disabled="store.pending" @click="voiding = null" />
+            <AppButton variant="quiet" type="button" :label="t('payments.cancel')" :disabled="store.pending" data-panel-dismiss @click="voiding = null" />
             <AppButton variant="danger" type="button" :label="t('payments.order.voidConfirm')" :disabled="store.pending || !reasonValid(reason)" :loading="store.pendingAction === 'void_payment'" data-test="void-confirm" @click="confirmVoid()" />
           </div>
         </div>
