@@ -313,6 +313,7 @@ class ProductService:
         current = await self.products.get(store_id, product_id)
         if current is None:
             raise ProductNotFound()
+        await self.aliases.lock(store_id)
         existing = await self.aliases.list_for_product(store_id, product_id)
         edited = await self.apply(current, {k: v for k, v in changes.items() if k in EDITABLE})
         manual = [a for a in existing if a.source == AliasSource.MANUAL]

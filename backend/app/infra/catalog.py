@@ -3,6 +3,7 @@ from typing import Any
 
 from app.core.accounts.ports import LoginThrottle
 from app.core.audit.entities import AuditContext
+from app.core.catalog.aliases import AliasAdmin, AliasLearning
 from app.core.catalog.categories import CategoryService
 from app.core.catalog.customer_search import CustomerSearch
 from app.core.catalog.photos import PhotoService
@@ -15,6 +16,7 @@ from app.core.storage.memory import MemoryFileStorage
 from app.core.storage.ports import FileStorage
 from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.db.repos.accounts import SqlStoreRepo
+from app.infra.db.repos.aliases import SqlAliasRepo
 from app.infra.db.repos.catalog import (
     SqlCategoryRepo,
     SqlProductAliasRepo,
@@ -123,6 +125,32 @@ def customer_search_factory(clock: Clock, throttle: LoginThrottle) -> Callable[.
             settings=settings(session, context),
             throttle=throttle,
             clock=clock,
+        )
+
+    return build
+
+
+def alias_learning_factory(clock: Clock) -> Callable[..., AliasLearning]:
+    audit = audit_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> AliasLearning:
+        return AliasLearning(
+            SqlAliasRepo(session), SqlProductRepo(session), audit(session, context), clock
+        )
+
+    return build
+
+
+def alias_admin_factory(clock: Clock) -> Callable[..., AliasAdmin]:
+    audit = audit_service_factory(clock)
+    learning = alias_learning_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> AliasAdmin:
+        return AliasAdmin(
+            SqlAliasRepo(session),
+            SqlProductRepo(session),
+            learning(session, context),
+            audit(session, context),
         )
 
     return build

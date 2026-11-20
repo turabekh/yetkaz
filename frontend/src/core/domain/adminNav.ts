@@ -27,6 +27,7 @@ export const adminNav: readonly AdminNavItem[] = [
   { name: 'admin-categories', to: '/admin/categories', labelKey: 'adminNav.categories', icon: 'o_category', roles: adminRoles },
   { name: 'admin-delivery-zones', to: '/admin/delivery-zones', labelKey: 'adminNav.deliveryZones', icon: 'o_map', roles: adminRoles },
   { name: 'admin-staff', to: '/admin/staff', labelKey: 'adminNav.staff', icon: 'o_group', roles: adminRoles },
+  { name: 'admin-aliases', to: '/admin/aliases', labelKey: 'adminNav.aliases', icon: 'o_spellcheck', roles: adminRoles },
   { name: 'admin-audit', to: '/admin/audit', labelKey: 'adminNav.audit', icon: 'o_history', roles: adminRoles },
   { name: 'admin-settings', to: '/admin/settings', labelKey: 'adminNav.settings', icon: 'o_settings', roles: adminRoles },
   { name: 'admin-flags', to: '/admin/flags', labelKey: 'adminNav.flags', icon: 'o_toggle_on', roles: adminRoles },

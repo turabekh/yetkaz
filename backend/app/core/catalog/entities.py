@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -58,6 +59,8 @@ class ProductAlias:
     text: str
     source: AliasSource = AliasSource.MANUAL
     hits: int = 0
+    last_used_at: datetime | None = None
+    created_at: datetime | None = None
 
 
 @dataclass(frozen=True)

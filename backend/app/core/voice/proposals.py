@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Any, Literal, Protocol
 
 from app.core.audit.service import AuditService
+from app.core.catalog.aliases import AliasLearning
 from app.core.catalog.ports import ProductRepo
 from app.core.catalog.search import normalise_search_text
 from app.core.clock import Clock
@@ -29,6 +30,9 @@ from app.core.voice.ports import VoiceRequestRepo
 ProposalStatus = Literal["open", "confirmed", "edited", "cancelled", "expired"]
 OPEN: ProposalStatus = "open"
 TTL_KEY = "voice.proposal_ttl_minutes"
+LEARN_CHOICE_KEY = "voice.learn_from_customer_choice"
+CHOICE_FIXES = "choice_fixes"
+MAX_CHOICE_FIXES = 50
 CUSTOMER_ASKED = "customer_asked"
 WEBAPP_KEY = "telegram.webapp_url"
 QTY = Decimal("0.001")
@@ -278,6 +282,7 @@ class ProposalService:
     jobs: JobsService
     audit: AuditService
     clock: Clock
+    learning: AliasLearning | None = None
 
     async def open_for(self, store_id: str, customer_id: str) -> Proposal | None:
         return await self.current(store_id, customer_id, lock=False)
@@ -587,7 +592,40 @@ class ProposalService:
             store_id=store_id,
             actor_id=customer_id,
         )
+        await self.remember_choice(store_id, proposal.voice_request_id, line.phrase, product_id)
         return await self.update_lines(proposal, lines)
+
+    async def remember_choice(
+        self, store_id: str, request_id: str, phrase: str, product_id: str
+    ) -> None:
+        request = await self.requests.get(store_id, request_id)
+        if request is None:
+            return
+        parsed = dict(request.parsed or {})
+        choices = [
+            c
+            for c in parsed.get(CHOICE_FIXES) or []
+            if isinstance(c, dict) and c.get("phrase") != phrase
+        ]
+        choices.append({"phrase": phrase, "product_id": product_id})
+        parsed[CHOICE_FIXES] = choices[-MAX_CHOICE_FIXES:]
+        await self.requests.set_parsed(store_id, request_id, parsed, self.clock.now())
+
+    async def learn_choices(self, proposal: Proposal, product_ids: set[str]) -> None:
+        store_id = proposal.store_id
+        if self.learning is None or not await self.settings.get(LEARN_CHOICE_KEY, store_id):
+            return
+        for request_id in self.request_ids(proposal):
+            request = await self.requests.get(store_id, request_id)
+            choices = (request.parsed or {}).get(CHOICE_FIXES) if request else None
+            fixes = [
+                c
+                for c in choices or []
+                if isinstance(c, dict) and c.get("product_id") in product_ids
+            ]
+            await self.learning.learn_safely(
+                store_id, fixes, proposal.customer_id, request_id, decrement=False
+            )
 
     async def remove_line(
         self, store_id: str, customer_id: str, proposal_id: str, line_id: str
@@ -663,6 +701,7 @@ class ProposalService:
         confirmed = replace(proposal, status="confirmed", order_id=order.id, updated_at=now)
         await self.proposals.save(confirmed)
         await self.move_requests(proposal, VoiceStatus.CONFIRMED)
+        await self.learn_choices(confirmed, {x.product_id for x in resolved if x.product_id})
         await self.audit.record(
             "voice.proposal_confirmed",
             "voice_proposal",

@@ -915,6 +915,15 @@ ENTRIES = (
         max=240,
     ),
     SettingDef(
+        "voice.learn_from_customer_choice",
+        T.BOOL,
+        "voice",
+        "Learn aliases from customer choices",
+        "When a customer taps one of the offered products in a voice proposal, the spoken "
+        "phrase is learned as an alias for that product.",
+        default=True,
+    ),
+    SettingDef(
         "voice.operator_sound",
         T.BOOL,
         "voice",

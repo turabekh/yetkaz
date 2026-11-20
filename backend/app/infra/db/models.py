@@ -233,6 +233,7 @@ class ProductAliasRow(IdMixin, StoreScopedMixin, Base):
     __table_args__ = (
         CheckConstraint("source IN ('manual', 'learned')", name="source"),
         CheckConstraint("hits >= 0", name="hits_not_negative"),
+        Index("ix_product_aliases_store_id_last_used_at", "store_id", "last_used_at"),
         Index(
             "uq_product_aliases_store_id_product_id_lower_text",
             "store_id",
@@ -251,6 +252,7 @@ class ProductAliasRow(IdMixin, StoreScopedMixin, Base):
     text: Mapped[str] = mapped_column(String(200), nullable=False)
     source: Mapped[str] = mapped_column(String(8), nullable=False, default="manual")
     hits: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class ProductBarcodeRow(IdMixin, StoreScopedMixin, Base):

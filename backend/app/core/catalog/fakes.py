@@ -93,6 +93,9 @@ class InMemoryProductAliasRepo:
     def __init__(self) -> None:
         self.rows: dict[str, ProductAlias] = {}
 
+    async def lock(self, store_id: str) -> None:
+        return None
+
     async def list_for_product(self, store_id: str, product_id: str) -> list[ProductAlias]:
         return [
             a for a in self.rows.values() if a.store_id == store_id and a.product_id == product_id

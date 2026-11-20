@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from app.api.addresses.router import public_router as public_maps_router
 from app.api.addresses.router import router as addresses_router
+from app.api.admin.aliases import router as aliases_router
 from app.api.admin.audit import router as audit_router
 from app.api.admin.categories import router as categories_router
 from app.api.admin.couriers import router as admin_couriers_router
@@ -63,6 +64,7 @@ from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.auth.tokens import JwtAccessTokens, JwtImpersonationTokens
 from app.infra.catalog import (
+    alias_admin_factory,
     build_file_storage,
     category_service_factory,
     customer_search_factory,
@@ -162,6 +164,7 @@ def create_app(
     application.state.staff_service = staff_service_factory(hasher, clock)
     application.state.telegram_link_service = telegram_link_service_factory(clock, throttle)
     application.state.category_service = category_service_factory(clock)
+    application.state.alias_admin = alias_admin_factory(clock)
     application.state.product_service = product_service_factory(clock)
     application.state.storefront_service = storefront_service_factory(clock)
     application.state.customer_search = customer_search_factory(clock, InMemoryLoginThrottle())
@@ -233,6 +236,7 @@ def create_app(
     application.include_router(admin_flags_router)
     application.include_router(staff_router)
     application.include_router(categories_router)
+    application.include_router(aliases_router)
     application.include_router(product_import_router)
     application.include_router(products_router)
     application.include_router(suppliers_router)

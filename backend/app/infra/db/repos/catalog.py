@@ -1,7 +1,7 @@
 from collections.abc import Collection, Iterator, Sequence
 from contextlib import contextmanager
 
-from sqlalchemy import and_, delete, exists, func, or_, select, update
+from sqlalchemy import and_, delete, exists, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -307,12 +307,20 @@ def alias_from_row(row: ProductAliasRow) -> ProductAlias:
         text=row.text,
         source=AliasSource(row.source),
         hits=row.hits,
+        last_used_at=row.last_used_at,
+        created_at=row.created_at,
     )
 
 
 class SqlProductAliasRepo:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def lock(self, store_id: str) -> None:
+        await self.session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"product_aliases:{store_id}"},
+        )
 
     async def list_for_product(self, store_id: str, product_id: str) -> list[ProductAlias]:
         rows = await self.session.scalars(

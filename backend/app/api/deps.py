@@ -18,6 +18,7 @@ from app.core.accounts.staff import StaffService
 from app.core.accounts.telegram_link import TelegramLinkService
 from app.core.audit.entities import AuditContext
 from app.core.audit.service import AuditService
+from app.core.catalog.aliases import AliasAdmin
 from app.core.catalog.categories import CategoryService
 from app.core.catalog.customer_search import CustomerSearch
 from app.core.catalog.photos import PhotoService
@@ -227,6 +228,13 @@ def get_category_service(
 
 
 Categories = Annotated[CategoryService, Depends(get_category_service)]
+
+
+def get_alias_admin(request: Request, session: DbSession, context: AuditCtx) -> AliasAdmin:
+    return request.app.state.alias_admin(session, context)
+
+
+Aliases = Annotated[AliasAdmin, Depends(get_alias_admin)]
 
 
 def get_product_service(request: Request, session: DbSession, context: AuditCtx) -> ProductService:

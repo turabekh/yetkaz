@@ -1179,7 +1179,9 @@
         "An operator fix writes or strengthens a learned alias used by the matcher",
         "Admin page to review, edit and delete aliases"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-20T06:59:04Z",
+      "finished_at": "2026-11-20T07:53:20Z"
     },
     {
       "id": "F-308",

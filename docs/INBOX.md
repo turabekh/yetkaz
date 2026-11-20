@@ -17,3 +17,5 @@ Work in progress is in `git stash` as `parked:F-105`; notes in `docs/kit/parked/
 ## Note (no answer needed) trusted-proxy IP handling (retro after F-206, 2026-11-19)
 
 Trusted-proxy IP handling (A-32) should be implemented before go-live, in the production deploy feature F-409 or earlier. Until then all per-IP limits share one bucket behind the reverse proxy. Four features each added a LIVE_CHECKS row for it: F-201 (customer register and login limits), F-203 (Mini App sign-in), F-205 (search limit), F-206 (guest cart write limit).
+
+- Note (2026-11-20): a retro is due after F-306 (F-302..F-306 finished since the last one). The retro skill can only be started by you: run `/retro` when convenient.

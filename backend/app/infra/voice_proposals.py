@@ -14,6 +14,7 @@ from app.core.voice.operator import OperatorAlerts, OperatorConsole
 from app.core.voice.proposal_message import ProposalMessageService, ProposalTapService
 from app.core.voice.proposals import ProposalService
 from app.infra.accounts import audit_service_factory, settings_service_factory
+from app.infra.catalog import alias_learning_factory
 from app.infra.db.repos.catalog import SqlProductRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.telegram import SqlCallbackRepo, SqlTelegramUsers
@@ -28,6 +29,7 @@ def proposal_service_factory(clock: Clock) -> Callable[[Any], ProposalService]:
     placement = order_placement_service_factory(clock)
     settings = settings_service_factory(clock)
     audit = audit_service_factory(clock)
+    learning = alias_learning_factory(clock)
 
     def build(session: Any) -> ProposalService:
         return ProposalService(
@@ -39,6 +41,7 @@ def proposal_service_factory(clock: Clock) -> Callable[[Any], ProposalService]:
             JobsService(SqlJobRepo(session), clock),
             audit(session),
             clock,
+            learning(session),
         )
 
     return build
@@ -114,6 +117,7 @@ def operator_console_factory(
     proposals = proposal_service_factory(clock)
     settings = settings_service_factory(clock)
     audit = audit_service_factory(clock)
+    learning = alias_learning_factory(clock)
 
     def build(session: Any, context: AuditContext | None = None) -> OperatorConsole:
         return OperatorConsole(
@@ -126,6 +130,7 @@ def operator_console_factory(
             audit(session, context),
             clock,
             storage,
+            learning(session, context),
         )
 
     return build

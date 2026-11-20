@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Any, Literal, Protocol
 
 from app.core.audit.service import AuditService
+from app.core.catalog.aliases import AliasLearning, fix_key
 from app.core.catalog.ports import ProductRepo
 from app.core.clock import Clock
 from app.core.errors import Conflict, NotFound, ValidationFailed
@@ -22,6 +23,7 @@ DismissReason = Literal["spam", "duplicate", "unclear", "called_customer"]
 NOTIFIED_DISMISS_REASONS = frozenset({"duplicate", "unclear"})
 DISMISS_PREFIX = "dismissed:"
 CLAIM_KEY = "voice.operator_claim_minutes"
+LEARNED_KEYS = "learned_fix_keys"
 SOUND_KEY = "voice.operator_sound"
 ATTENTION_KEY = "voice.operator_attention_minutes"
 ALERT_KEY = "voice.operator_alert_enabled"
@@ -156,6 +158,7 @@ class OperatorConsole:
     audit: AuditService
     clock: Clock
     storage: FileStorage | None = None
+    learning: AliasLearning | None = None
 
     async def config(self, store_id: str) -> ConsoleConfig:
         return ConsoleConfig(
@@ -316,9 +319,16 @@ class OperatorConsole:
         }
         proposal = await self.proposals.create_from_match(replace(row.request, parsed=sure))
         now = self.clock.now()
-        await self.repo.set_parsed(
-            store_id, request_id, {**parsed, "operator_sent_at": now.isoformat()}, now
-        )
+        stamped = {**parsed, "operator_sent_at": now.isoformat()}
+        fixes = parsed.get("fixes")
+        if self.learning is not None and isinstance(fixes, list):
+            done = set(parsed.get(LEARNED_KEYS) or [])
+            fresh = [f for f in fixes if (key := fix_key(f)) is not None and key not in done]
+            if fresh:
+                await self.learning.learn_safely(store_id, fresh, actor_id, request_id)
+                done.update(key for f in fresh if (key := fix_key(f)) is not None)
+                stamped[LEARNED_KEYS] = sorted(done)
+        await self.repo.set_parsed(store_id, request_id, stamped, now)
         await self.audit.record(
             "voice.operator_sent",
             "voice_request",
