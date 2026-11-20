@@ -14,6 +14,8 @@ from app.core.settings.entities import (
     OUTCOME_FIELDS,
     OUTCOME_TEMPLATE,
     PLAIN_TEXT,
+    PROPOSAL_FIELDS,
+    PROPOSAL_TEMPLATE,
     SUBSTITUTE_FIELDS,
     SUBSTITUTE_TEMPLATE,
     TEMPLATE_MAX_LENGTH,
@@ -109,6 +111,10 @@ def coerce_text(definition: SettingDef, raw: Any) -> str:
     if definition.format == COURIER_TEMPLATE and len(value) > TEMPLATE_MAX_LENGTH:
         raise OutOfRange(definition.key)
     if definition.format == COURIER_TEMPLATE and not is_order_template(value, COURIER_FIELDS):
+        raise InvalidType(definition.key)
+    if definition.format == PROPOSAL_TEMPLATE and not is_order_template(
+        value, definition.fields if definition.fields is not None else PROPOSAL_FIELDS
+    ):
         raise InvalidType(definition.key)
     return value
 

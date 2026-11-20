@@ -50,6 +50,7 @@ class FakeIntake:
     max_bytes: int = 5 * 1024 * 1024
     inactive: bool = False
     too_many: bool = False
+    follow_up: bool = False
     requests: dict[tuple[int, int], VoiceRequest] = field(default_factory=dict)
     calls: list[tuple[TelegramSender, VoiceMessage, str | None]] = field(default_factory=list)
 
@@ -82,7 +83,7 @@ class FakeIntake:
             NOW,
         )
         self.requests[key] = request
-        return IntakeResult(request, True, self.locale)
+        return IntakeResult(request, True, self.locale, self.follow_up)
 
 
 class Harness:
@@ -284,3 +285,14 @@ async def test_the_chat_locale_is_passed_to_the_intake(harness: Harness) -> None
 async def test_refusal_maps_regional_russian_codes_to_russian(harness: Harness) -> None:
     await harness.feed(voice_update(duration=500, language_code="ru-RU"))
     assert harness.texts() == [CATALOGUES["ru"]["voice_too_long"].format(max="120")]
+
+
+@pytest.mark.parametrize("locale", ["uz", "ru"])
+async def test_voice_while_a_proposal_is_open_gets_the_follow_up_ack(
+    harness: Harness, locale: str
+) -> None:
+    harness.intake.follow_up = True
+    harness.intake.locale = locale
+    await harness.feed(voice_update(duration=4, size=1_000))
+    assert harness.texts() == [CATALOGUES[locale]["voice_ack_follow_up"]]
+    assert CATALOGUES["uz"]["voice_ack_follow_up"] == "Qo\u2018shib qo\u2018yaman…"

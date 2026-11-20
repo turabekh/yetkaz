@@ -59,5 +59,19 @@
   "voice_too_large": "Ovozli xabar fayli juda katta. Iltimos, qisqaroq xabar yuboring ({max} MB gacha).",
   "voice_only": "Iltimos, ovozli xabar yuboring.",
   "voice_account_inactive": "Hisobingiz o‘chirilgan. Iltimos, do‘konga murojaat qiling.",
-  "voice_too_many": "Siz juda ko‘p ovozli xabar yubordingiz. Iltimos, birozdan keyin qayta urinib ko‘ring yoki menyudan foydalaning."
+  "voice_too_many": "Siz juda ko‘p ovozli xabar yubordingiz. Iltimos, birozdan keyin qayta urinib ko‘ring yoki menyudan foydalaning.",
+  "proposal_address_needed": "Buyurtmani rasmiylashtirish uchun manzilingiz kerak. Pastdagi «Manzil yuborish» tugmasini bosing, mo‘ljal va telefon raqamingizni yozing. Shundan keyin buyurtma davom etadi.",
+  "proposal_confirm_again": "Manzil saqlandi. Iltimos, buyurtmani yana bir bor tasdiqlang.",
+  "proposal_refused": "Buyurtmani hozir qabul qila olmadik. Iltimos, ro‘yxatni tekshirib, qayta urinib ko‘ring.",
+  "proposal_already_done": "Bu allaqachon bajarilgan.",
+  "proposal_stale": "Bu xabar eskirgan. Iltimos, oxirgi xabardagi tugmalardan foydalaning.",
+  "proposal_operator": "So‘rovingiz operatorga yuborildi. Tez orada siz bilan bog‘lanamiz.",
+  "proposal_total_changed": "Narxlar o‘zgardi. Iltimos, yangi jamini tasdiqlang.",
+  "proposal_open_shop": "Mahsulotlar savatga qo‘shildi. Do‘konni oching va savatni tahrirlang.",
+  "proposal_open_shop_partly": "Savatga {added} ta mahsulot qo‘shildi, {skipped} tasini qo‘shib bo‘lmadi. Do‘konni oching va savatni tahrirlang.",
+  "proposal_open_shop_nothing_added": "Mahsulotlarni savatga qo‘shib bo‘lmadi: ular hozir mavjud emas. Do‘konni oching va boshqa mahsulot tanlang.",
+  "proposal_refused_choice_pending": "Iltimos, avval har bir qator uchun mahsulotni tanlang.",
+  "proposal_refused_empty": "Ro‘yxatda mahsulot qolmadi. Iltimos, buyurtmani qaytadan yuboring.",
+  "proposal_refused_outside_zones": "Kechirasiz, manzilingiz yetkazib berish hududidan tashqarida.",
+  "voice_ack_follow_up": "Qo‘shib qo‘yaman…"
 }

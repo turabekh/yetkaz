@@ -13,6 +13,8 @@ SUBSTITUTION_EXPIRE = "substitution.expire"
 SUBSTITUTION_NOTIFY = "substitution.notify"
 COURIER_CARD = "courier.card"
 VOICE_PROCESS = "voice.process"
+VOICE_PROPOSAL_SEND = "voice.proposal_send"
+VOICE_PROPOSAL_EXPIRE = "voice.proposal_expire"
 
 
 async def noop(payload: dict[str, Any], context: JobContext) -> None:
@@ -32,4 +34,6 @@ HANDLERS: dict[str, Handler] = {
     SUBSTITUTION_NOTIFY: unwired,
     COURIER_CARD: noop,
     VOICE_PROCESS: unwired,
+    VOICE_PROPOSAL_SEND: noop,
+    VOICE_PROPOSAL_EXPIRE: unwired,
 }

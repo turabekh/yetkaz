@@ -23,7 +23,7 @@ from app.infra.worker import worker_handlers
 
 clock = FixedClock()
 ALI = TelegramSender(9301001, "Ali Valiyev", "uz")
-TABLES = ("voice_requests", "jobs", "audit_log", "config_values", "users")
+TABLES = ("voice_proposals", "voice_requests", "jobs", "audit_log", "config_values", "users")
 
 
 @pytest.fixture

@@ -10,6 +10,7 @@ from app.core.messaging.ports import Messenger
 from app.core.orders.cancel_tap import OrderCancelTapService
 from app.core.telegram.service import TelegramChatService
 from app.core.voice.intake import VoiceIntakeService
+from app.core.voice.proposal_message import ProposalTapService
 
 ChatServiceScope = Callable[[], AbstractAsyncContextManager[TelegramChatService]]
 LinkServiceScope = Callable[[], AbstractAsyncContextManager[TelegramLinkService]]
@@ -18,6 +19,7 @@ SubstitutionTapScope = Callable[[], AbstractAsyncContextManager[SubstitutionTapS
 CourierTapScope = Callable[[], AbstractAsyncContextManager[CourierTapService]]
 OrderCancelScope = Callable[[], AbstractAsyncContextManager[OrderCancelTapService]]
 VoiceIntakeScope = Callable[[], AbstractAsyncContextManager[VoiceIntakeService]]
+ProposalTapScope = Callable[[], AbstractAsyncContextManager[ProposalTapService]]
 
 
 @dataclass(frozen=True)
@@ -30,3 +32,4 @@ class BotServices:
     couriers: CourierTapScope | None = None
     cancels: OrderCancelScope | None = None
     voice: VoiceIntakeScope | None = None
+    proposals: ProposalTapScope | None = None

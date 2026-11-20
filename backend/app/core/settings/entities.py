@@ -45,6 +45,7 @@ class SettingDef:
     secret: bool = False
     env_var: str | None = None
     format: str | None = None
+    fields: frozenset[str] | None = None
 
     @property
     def env_only(self) -> bool:
@@ -129,6 +130,8 @@ OUTCOME_TEMPLATE = "outcome_template"
 OUTCOME_FIELDS = frozenset({"product"})
 COURIER_TEMPLATE = "courier_template"
 COURIER_FIELDS = frozenset({"number", "name", "phone", "address", "bags", "amount"})
+PROPOSAL_TEMPLATE = "proposal_template"
+PROPOSAL_FIELDS = frozenset({"qty", "name", "total", "phrase", "fee", "count", "number"})
 
 
 def is_order_template(value: str, fields: frozenset[str] = TEMPLATE_FIELDS) -> bool:

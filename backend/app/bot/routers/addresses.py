@@ -199,6 +199,11 @@ async def finish(
         return
     text = t(view.locale, "address_saved").format(landmark=address.landmark)
     await reply_menu(services, message.chat.id, view, text)
+    if services.proposals is not None:
+        async with services.proposals() as taps:
+            reopened = await taps.reopen(sender_id(message))
+        if reopened:
+            await reply(services, message.chat.id, t(view.locale, "proposal_confirm_again"))
 
 
 async def draft_text(message: Message, services: BotServices, draft: AddressDraft | None) -> None:

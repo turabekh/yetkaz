@@ -30,7 +30,7 @@ from app.infra.worker import worker_handlers
 
 clock = FixedClock()
 ALI = TelegramSender(9303001, "Ali", "uz")
-TABLES = ("voice_requests", "jobs", "audit_log", "config_values", "users")
+TABLES = ("voice_proposals", "voice_requests", "jobs", "audit_log", "config_values", "users")
 LLM_ORDER = ParseResult("order", (RequestedItem("olma", Decimal("2.000"), "kg"),), "uz", "llm")
 
 

@@ -1204,3 +1204,45 @@ class VoiceRequestRow(IdMixin, StoreScopedMixin, Base):
     cart_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("carts.id", ondelete="SET NULL"), nullable=True, index=True
     )
+
+
+PROPOSAL_STATUSES = ("open", "confirmed", "edited", "cancelled", "expired")
+
+
+class VoiceProposalRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "voice_proposals"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN (" + ", ".join(f"'{s}'" for s in PROPOSAL_STATUSES) + ")", name="status"
+        ),
+        Index(
+            "uq_voice_proposals_open_customer",
+            "store_id",
+            "customer_id",
+            unique=True,
+            postgresql_where=literal_column("status = 'open'"),
+        ),
+        Index("ix_voice_proposals_store_id_status_expires_at", "store_id", "status", "expires_at"),
+    )
+
+    voice_request_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("voice_requests.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    customer_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    lines: Mapped[list[Any]] = mapped_column(JSONB, nullable=False)
+    merged_request_ids: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    chat_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    order_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    client_id: Mapped[str] = mapped_column(UUID(as_uuid=False), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

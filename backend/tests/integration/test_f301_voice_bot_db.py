@@ -25,7 +25,15 @@ from app.infra.voice import voice_intake_factory
 from tests.bot.test_f301_bot_voice import ALI, voice_update
 
 clock = FixedClock()
-TABLES = ("voice_requests", "jobs", "audit_log", "config_values", "telegram_chats", "users")
+TABLES = (
+    "voice_proposals",
+    "voice_requests",
+    "jobs",
+    "audit_log",
+    "config_values",
+    "telegram_chats",
+    "users",
+)
 
 
 @pytest.fixture

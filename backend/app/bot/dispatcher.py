@@ -7,6 +7,7 @@ from app.bot.routers import (
     customer,
     errors,
     link,
+    proposals,
     substitutions,
     voice,
 )
@@ -19,6 +20,7 @@ def build_dispatcher(services: BotServices) -> Dispatcher:
     dispatcher.include_router(link.build_router())
     dispatcher.include_router(substitutions.build_router())
     dispatcher.include_router(cancels.build_router())
+    dispatcher.include_router(proposals.build_router())
     dispatcher.include_router(couriers.build_router())
     dispatcher.include_router(addresses.build_router())
     dispatcher.include_router(voice.build_router())

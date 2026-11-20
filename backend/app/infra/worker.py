@@ -14,6 +14,8 @@ from app.core.jobs.registry import (
     SUBSTITUTION_EXPIRE,
     SUBSTITUTION_NOTIFY,
     VOICE_PROCESS,
+    VOICE_PROPOSAL_EXPIRE,
+    VOICE_PROPOSAL_SEND,
     Handler,
 )
 from app.core.jobs.service import Worker, secret_values
@@ -61,6 +63,7 @@ def worker_handlers(
     # AI-CONTEXT: imported here because app.infra.addresses imports this module (cycle).
     from app.infra.couriers import courier_card_job
     from app.infra.picking import substitution_expire_job, substitution_notify_job
+    from app.infra.voice_proposals import proposal_expire_job, proposal_send_job
 
     return {
         **HANDLERS,
@@ -73,6 +76,8 @@ def worker_handlers(
         VOICE_PROCESS: voice_process_job(
             clock, messenger, storage or default_file_storage(), stt, llm, picker
         ),
+        VOICE_PROPOSAL_SEND: proposal_send_job(clock, messenger),
+        VOICE_PROPOSAL_EXPIRE: proposal_expire_job(clock),
     }
 
 

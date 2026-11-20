@@ -24,6 +24,7 @@ from app.infra.db.repos.accounts import SqlUserRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.voice import SqlVoiceHintRepo, SqlVoiceRequestRepo
 from app.infra.db.repos.voice_matching import SqlCandidateRepo
+from app.infra.db.repos.voice_proposals import SqlProposalRepo
 from app.infra.inventory import inventory_service_factory
 from app.infra.llm.anthropic import (
     DEFAULT_LLM_MODEL,
@@ -52,6 +53,7 @@ def voice_intake_factory(clock: Clock) -> Callable[..., VoiceIntakeService]:
             audit(session),
             clock,
             store_id,
+            SqlProposalRepo(session),
         )
 
     return build
@@ -177,6 +179,10 @@ def voice_audio_factory(
     select_llm = llm_selector(llm)
     select_picker = picker_selector(picker)
     matcher = catalog_matcher_factory(clock)
+    # AI-CONTEXT: local import breaks the cycle with app.infra.voice_proposals; keep it here.
+    from app.infra.voice_proposals import proposal_service_factory
+
+    proposals = proposal_service_factory(clock)
 
     def build(session: Any) -> VoiceAudioService:
         return VoiceAudioService(
@@ -192,6 +198,7 @@ def voice_audio_factory(
             select_llm=select_llm,
             matcher=matcher(session),
             select_picker=select_picker,
+            proposals=proposals(session),
         )
 
     return build

@@ -1137,7 +1137,9 @@
         "Follow-up voice or text adds to or removes from the open proposal",
         "First-time customers are asked for location, landmark and phone before confirming; nothing is ordered without the confirm tap"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-20T04:10:34Z",
+      "finished_at": "2026-11-20T05:42:37Z"
     },
     {
       "id": "F-306",

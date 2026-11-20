@@ -42,6 +42,7 @@ TABLES = (
     "order_items",
     "orders",
     "product_aliases",
+    "voice_proposals",
     "voice_requests",
     "jobs",
     "audit_log",

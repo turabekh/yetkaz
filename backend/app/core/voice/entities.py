@@ -63,3 +63,4 @@ class IntakeResult:
     request: VoiceRequest
     created: bool
     locale: str
+    follow_up: bool = False

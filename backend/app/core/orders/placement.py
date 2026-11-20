@@ -180,6 +180,7 @@ class PlaceRequest:
     payment_method: OrderPayment
     note: str | None = None
     expected_total: int | None = None
+    source: str = "catalog"
 
 
 @dataclass(frozen=True)
@@ -352,7 +353,7 @@ class OrderPlacementService:
             number=await self.orders.next_number(store_id),
             customer_id=user.id,
             status=OrderStatus.CONFIRMED.value,
-            source="catalog",
+            source=request.source,
             substitution_policy=request.substitution_policy.value,
             payment_method=request.payment_method.value,
             payment_status="unpaid",

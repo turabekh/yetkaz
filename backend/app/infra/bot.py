@@ -31,6 +31,7 @@ from app.infra.messaging import (
 from app.infra.picking import order_cancel_tap_scope, substitution_tap_scope
 from app.infra.telegram.messenger import TelegramMessenger
 from app.infra.voice import voice_intake_factory
+from app.infra.voice_proposals import proposal_tap_scope
 from app.infra.worker import main_store
 
 log = logging.getLogger("app.bot")
@@ -107,6 +108,7 @@ def bot_services(
         courier_tap_scope(unit_of_work, clock),
         order_cancel_tap_scope(unit_of_work, clock),
         voice_intake_scope(unit_of_work, clock),
+        proposal_tap_scope(unit_of_work, clock),
     )
 
 

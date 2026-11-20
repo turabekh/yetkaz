@@ -37,6 +37,7 @@ from app.infra.worker import worker_handlers
 clock = FixedClock()
 D = Decimal
 TABLES = (
+    "voice_proposals",
     "voice_requests",
     "order_items",
     "orders",
@@ -461,7 +462,7 @@ async def voice_job(unit_of_work, store_id, transcript, stt_confidence, picker=N
 @pytest.mark.parametrize(
     ("transcript", "stt_confidence", "error", "route", "confidence"),
     [
-        ("ikki lepyoshka", 0.9, "proposal_pending", "propose", "0.900"),
+        ("ikki lepyoshka", 0.9, None, "propose", "0.900"),
         ("ikki lepyoshka", 0.5, "low_confidence", "operator", "0.500"),
         ("bir kilo zzzz", 0.9, "unknown_items", "operator", "0.000"),
     ],
@@ -472,7 +473,8 @@ async def test_pipeline_stores_matches_and_routes_through_the_real_worker(
 ):
     unit_of_work, store_id, ids, _ = shop
     row, messenger, actions = await voice_job(unit_of_work, store_id, transcript, stt_confidence)
-    assert (row.status, row.error) == ("needs_operator", error)
+    status = "proposed" if error is None else "needs_operator"
+    assert (row.status, row.error) == (status, error)
     assert row.parsed["route"] == route
     assert row.parsed["confidence"] == confidence
     assert row.confidence == D(confidence)
@@ -489,8 +491,8 @@ async def test_pipeline_stores_matches_and_routes_through_the_real_worker(
         assert top["sources"][0] == "alias"
         assert {"score", "unit", "step", "is_weighed", "price", "availability"} <= set(top)
     assert "voice.matched" in actions
-    assert "voice.needs_operator" in actions
-    assert len(messenger.sent()) == 1
+    assert ("voice.needs_operator" in actions) is (error is not None)
+    assert len(messenger.sent()) == (0 if error is None else 1)
 
 
 async def test_pipeline_question_goes_to_chat_without_matching(shop):

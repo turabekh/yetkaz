@@ -6,10 +6,12 @@ from app.core.settings.entities import (
     ORDER_TEMPLATE,
     OUTCOME_TEMPLATE,
     PLAIN_TEXT,
+    PROPOSAL_TEMPLATE,
     SUBSTITUTE_TEMPLATE,
     TILE_URL,
     SettingDef,
     SettingType,
+    template_fields,
 )
 
 T = SettingType
@@ -250,6 +252,99 @@ NOTIFY_ENTRIES = (
         for unit, words in SUBSTITUTION_UNITS.items()
         for locale in ("uz", "ru")
     ),
+)
+
+PROPOSAL_TEXTS: dict[str, tuple[str, str, str]] = {
+    "title": ("Buyurtmangiz", "Ваш заказ", "first line"),
+    "subtitle": (
+        "Men shunday tushundim. To\u2018g\u2018rimi?",
+        "Я понял так. Верно?",
+        "second line",
+    ),
+    "line": ("{qty} · {name} — {total}", "{qty} · {name} — {total}", "item line"),
+    "choice": ("{phrase} — qaysi biri?", "{phrase} — какой именно?", "choice question"),
+    "unknown": (
+        "{phrase} — aniqlanmadi — buyurtma izohiga qo\u2018shiladi",
+        "{phrase} — не распознано — добавим в комментарий к заказу",
+        "not found line",
+    ),
+    "delivery": ("Yetkazib berish {fee}", "Доставка {fee}", "delivery fee line"),
+    "total": ("Jami {total} so\u2018m", "Итого {total} сум", "total line"),
+    "subtotal": ("Mahsulotlar {total} so\u2018m", "Товары {total} сум", "items total line"),
+    "address_needed": (
+        "Yetkazib berish narxi manzildan keyin hisoblanadi.",
+        "Стоимость доставки посчитаем после адреса.",
+        "address needed line",
+    ),
+    "outside": (
+        "Afsuski, bu manzilga yetkazib bera olmaymiz.",
+        "\u041a сожалению, на этот адрес мы не доставляем.",
+        "outside delivery zones line",
+    ),
+    "more": ("… va yana {count} ta", "… и ещё {count}", "hidden lines count"),
+    "total_changed": (
+        "Narxlar o\u2018zgardi. Yangi jamini tekshirib, yana bir bor tasdiqlang.",
+        "Цены изменились. Проверьте новую сумму и подтвердите ещё раз.",
+        "prices changed line",
+    ),
+    "unavailable": (
+        "{name} — hozir sotuvda yo\u2018q",
+        "{name} — сейчас нет в продаже",
+        "unavailable product line",
+    ),
+    "below_minimum": (
+        "Eng kam buyurtma {total} so\u2018m. Yana mahsulot qo\u2018shing.",
+        "Минимальный заказ {total} сум. Добавьте ещё товары.",
+        "below minimum line",
+    ),
+    "out_of_stock": (
+        "Ba\u2019zi mahsulotlar yetarli emas. Miqdorni kamaytiring yoki olib tashlang.",
+        "Некоторых товаров не хватает. Уменьшите количество или уберите их.",
+        "out of stock line",
+    ),
+    "confirm": ("Tasdiqlash", "Подтвердить", "confirm button"),
+    "address": ("Manzil yuborish", "Отправить адрес", "address button"),
+    "remove": ("✕ {name}", "✕ {name}", "remove line button"),
+    "operator": ("Operator", "Оператор", "operator button"),
+    "edit": ("O\u2018zgartirish", "Изменить", "edit button"),
+    "cancel": ("Bekor qilish", "Отменить", "cancel button"),
+    "open_cart": ("Savatni ochish", "Открыть корзину", "open cart button"),
+    "confirmed": (
+        "Buyurtma №{number} qabul qilindi. Jami {total} so\u2018m",
+        "Заказ №{number} принят. Итого {total} сум",
+        "message after confirm",
+    ),
+    "cancelled": ("Buyurtma bekor qilindi.", "Заказ отменён.", "message after cancel"),
+    "expired": (
+        "Bu taklifning vaqti tugadi. Yangi ovozli xabar yuboring.",
+        "Время этого предложения истекло. Отправьте новое голосовое сообщение.",
+        "message after expiry",
+    ),
+    "edited": (
+        "Mahsulotlar savatga qo\u2018shildi. O\u2018zgartirish uchun do\u2018konni oching.",
+        "Товары добавлены в корзину. Откройте магазин, чтобы изменить.",
+        "message after edit",
+    ),
+}
+PROPOSAL_HINT = (
+    " Fields: {qty}, {name}, {total}, {phrase}, {fee}, {count}, {number}."
+    " Write {{ or }} for a literal brace."
+)
+
+PROPOSAL_ENTRIES = tuple(
+    SettingDef(
+        f"notify.proposal_{key}_{locale}",
+        T.TEXT,
+        "notifications",
+        f"Voice cart proposal: {title} ({language(locale)})",
+        f"Text of the voice cart proposal message ({title}) for customers using "
+        f"{language(locale)}." + PROPOSAL_HINT,
+        default=uz if locale == "uz" else ru,
+        format=PROPOSAL_TEMPLATE,
+        fields=frozenset(template_fields(uz) or ()),
+    )
+    for key, (uz, ru, title) in PROPOSAL_TEXTS.items()
+    for locale in ("uz", "ru")
 )
 
 
@@ -809,6 +904,16 @@ ENTRIES = (
         max=1440,
     ),
     SettingDef(
+        "voice.proposal_ttl_minutes",
+        T.INT,
+        "voice",
+        "Voice cart proposal lifetime (minutes)",
+        "An unconfirmed voice cart proposal closes after this many minutes; nothing is ordered.",
+        default=120,
+        min=5,
+        max=1440,
+    ),
+    SettingDef(
         "voice.max_seconds",
         T.INT,
         "voice",
@@ -1146,6 +1251,7 @@ ENTRIES = (
     ),
     *NOTIFY_ENTRIES,
     *COURIER_ENTRIES,
+    *PROPOSAL_ENTRIES,
 )
 
 REGISTRY: dict[str, SettingDef] = {entry.key: entry for entry in ENTRIES}

@@ -1,10 +1,10 @@
 import logging
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Protocol
 
 from app.core.accounts.entities import User
 from app.core.accounts.ports import UserRepo
@@ -49,6 +49,7 @@ from app.core.voice.parsing import (
     grounded,
 )
 from app.core.voice.ports import VoiceHintRepo, VoiceRequestRepo
+from app.core.voice.proposals import ProposalService
 from app.core.voice.stt import SpeechToText, SttRejected, Transcript
 
 AUDIO_CONTENT_TYPE = "audio/ogg"
@@ -106,6 +107,10 @@ def sender_locale(user: User | None, sender: TelegramSender, chat_locale: str | 
     return language_locale(sender.language_code)
 
 
+class OpenProposals(Protocol):
+    async def open_for(self, store_id: str, customer_id: str) -> Any: ...
+
+
 @dataclass
 class VoiceIntakeService:
     repo: VoiceRequestRepo
@@ -115,6 +120,7 @@ class VoiceIntakeService:
     audit: AuditService
     clock: Clock
     store_id: str
+    open_proposals: OpenProposals | None = None
 
     async def receive(
         self, sender: TelegramSender, message: VoiceMessage, chat_locale: str | None = None
@@ -168,13 +174,20 @@ class VoiceIntakeService:
             store_id=self.store_id,
             actor_id=user.id,
         )
-        return IntakeResult(request, True, sender_locale(user, sender, chat_locale))
+        follow_up = await self.has_open_proposal(user.id)
+        return IntakeResult(request, True, sender_locale(user, sender, chat_locale), follow_up)
+
+    async def has_open_proposal(self, customer_id: str) -> bool:
+        if self.open_proposals is None:
+            return False
+        return await self.open_proposals.open_for(self.store_id, customer_id) is not None
 
     async def known(
         self, request: VoiceRequest, sender: TelegramSender, chat_locale: str | None
     ) -> IntakeResult:
         user = await self.users.get(request.user_id)
-        return IntakeResult(request, False, sender_locale(user, sender, chat_locale))
+        follow_up = await self.has_open_proposal(request.user_id)
+        return IntakeResult(request, False, sender_locale(user, sender, chat_locale), follow_up)
 
     async def customer_for(self, sender: TelegramSender, chat_locale: str | None) -> User:
         user = await self.users.get_customer_by_telegram_id(self.store_id, sender.telegram_id)
@@ -266,6 +279,7 @@ class VoiceAudioService:
     select_llm: LlmSelector | None = None
     matcher: CatalogMatcher | None = None
     select_picker: PickerSelector | None = None
+    proposals: ProposalService | None = None
 
     async def pending(self, store_id: str, request_id: str) -> PendingAudio | None:
         request = await self.repo.get(store_id, request_id)
@@ -387,7 +401,11 @@ class VoiceAudioService:
         if language not in ("uz", "ru"):
             user = await self.users.get(request.user_id)
             language = user.locale if user is not None and user.locale in ("uz", "ru") else None
-        context = ParseContext(open_proposal=False, language=language)
+        open_proposal = (
+            self.proposals is not None
+            and await self.proposals.open_for(store_id, request.user_id) is not None
+        )
+        context = ParseContext(open_proposal=open_proposal, language=language)
         rule = RuleOrderParser().parse_text(request.transcript or "", context)
         llm = await self.select_llm(self.settings, store_id) if self.select_llm else None
         if llm is not None:
@@ -466,6 +484,17 @@ class VoiceAudioService:
             int(await self.settings.get("voice.llm_max_picks", store_id)),
         )
 
+    async def proposes(
+        self, store_id: str, request: VoiceRequest, result: MatchResult, intent: str
+    ) -> bool:
+        if self.proposals is None:
+            return False
+        if result.route == "propose" and intent != "remove":
+            return True
+        if await self.proposals.open_for(store_id, request.user_id) is None:
+            return False
+        return any(line.status != "unknown" for line in result.lines)
+
     async def max_attempts(self, store_id: str) -> int:
         return int(await self.settings.get("system.job_max_attempts", store_id))
 
@@ -505,6 +534,11 @@ class VoiceAudioService:
             store_id=store_id,
             actor_id=None,
         )
+        if self.proposals is not None and await self.proposes(
+            store_id, request, result, pending.parse.intent
+        ):
+            await self.proposals.create_from_match(replace(request, parsed=parsed))
+            return None
         return await self.hand_to_operator(
             store_id, request_id, route_reason(result, pending.parse.intent)
         )

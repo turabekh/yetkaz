@@ -93,7 +93,8 @@ async def received(message: Message, services: BotServices) -> None:
         text = t(await chat_locale(services, message), "voice_too_many")
         await services.messenger.send(chat_id, text)
         return
-    await services.messenger.send(chat_id, t(result.locale, "voice_ack"))
+    ack = "voice_ack_follow_up" if result.follow_up else "voice_ack"
+    await services.messenger.send(chat_id, t(result.locale, ack))
 
 
 async def not_voice(message: Message, services: BotServices) -> None:
