@@ -1056,7 +1056,9 @@
         "A voice message is stored through the storage port, creates a voice request, gets an acknowledgement and queues processing",
         "Messages over the length limit get a polite refusal"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-20T01:25:45Z",
+      "finished_at": "2026-11-20T02:16:24Z"
     },
     {
       "id": "F-302",

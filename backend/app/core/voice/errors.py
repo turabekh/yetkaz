@@ -1,0 +1,26 @@
+from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
+
+
+class VoiceTooLong(ValidationFailed):
+    code = "voice.too_long"
+    default_message = "The voice message is too long."
+
+
+class VoiceTooLarge(ValidationFailed):
+    code = "voice.too_large"
+    default_message = "The voice message file is too large."
+
+
+class VoiceRequestNotFound(NotFound):
+    code = "voice.not_found"
+    default_message = "Voice request not found."
+
+
+class VoiceAccountInactive(Forbidden):
+    code = "voice.account_inactive"
+    default_message = "This account is not active."
+
+
+class VoiceTooMany(Conflict):
+    code = "voice.too_many"
+    default_message = "Too many voice messages in the last hour."

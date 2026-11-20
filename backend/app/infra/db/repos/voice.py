@@ -1,0 +1,122 @@
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
+
+from app.core.voice.entities import VoiceRequest, VoiceStatus
+from app.infra.db.models import VoiceRequestRow
+
+
+def to_request(row: VoiceRequestRow) -> VoiceRequest:
+    return VoiceRequest(
+        id=row.id,
+        store_id=row.store_id,
+        user_id=row.user_id,
+        telegram_chat_id=row.telegram_chat_id,
+        telegram_message_id=row.telegram_message_id,
+        telegram_file_id=row.telegram_file_id,
+        telegram_file_unique_id=row.telegram_file_unique_id,
+        duration_seconds=row.duration_seconds,
+        status=VoiceStatus(row.status),
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+        mime_type=row.mime_type,
+        size_bytes=row.size_bytes,
+        audio_key=row.audio_key,
+        provider=row.provider,
+        transcript=row.transcript,
+        transcript_language=row.transcript_language,
+        parsed=row.parsed,
+        confidence=row.confidence,
+        error=row.error,
+        operator_id=row.operator_id,
+        cart_id=row.cart_id,
+    )
+
+
+class SqlVoiceRequestRepo:
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    async def add_once(self, request: VoiceRequest) -> bool:
+        statement = (
+            insert(VoiceRequestRow)
+            .values(
+                id=request.id,
+                store_id=request.store_id,
+                user_id=request.user_id,
+                telegram_chat_id=request.telegram_chat_id,
+                telegram_message_id=request.telegram_message_id,
+                telegram_file_id=request.telegram_file_id,
+                telegram_file_unique_id=request.telegram_file_unique_id,
+                duration_seconds=request.duration_seconds,
+                mime_type=request.mime_type,
+                size_bytes=request.size_bytes,
+                status=request.status.value,
+                created_at=request.created_at,
+                updated_at=request.updated_at,
+            )
+            .on_conflict_do_nothing(
+                index_elements=["store_id", "telegram_chat_id", "telegram_message_id"]
+            )
+            .returning(VoiceRequestRow.id)
+        )
+        return (await self.session.scalar(statement)) is not None
+
+    async def get(self, store_id: str, request_id: str) -> VoiceRequest | None:
+        row = await self.session.scalar(
+            select(VoiceRequestRow)
+            .where(VoiceRequestRow.store_id == store_id, VoiceRequestRow.id == request_id)
+            .execution_options(populate_existing=True)
+        )
+        return to_request(row) if row else None
+
+    async def by_message(self, store_id: str, chat_id: int, message_id: int) -> VoiceRequest | None:
+        row = await self.session.scalar(
+            select(VoiceRequestRow)
+            .where(
+                VoiceRequestRow.store_id == store_id,
+                VoiceRequestRow.telegram_chat_id == chat_id,
+                VoiceRequestRow.telegram_message_id == message_id,
+            )
+            .execution_options(populate_existing=True)
+        )
+        return to_request(row) if row else None
+
+    async def set_audio(
+        self, store_id: str, request_id: str, audio_key: str, size_bytes: int, now: datetime
+    ) -> None:
+        await self.session.execute(
+            update(VoiceRequestRow)
+            .where(VoiceRequestRow.store_id == store_id, VoiceRequestRow.id == request_id)
+            .values(audio_key=audio_key, size_bytes=size_bytes, updated_at=now)
+        )
+
+    async def set_status(
+        self,
+        store_id: str,
+        request_id: str,
+        status: VoiceStatus,
+        error: str | None,
+        now: datetime,
+    ) -> None:
+        await self.session.execute(
+            update(VoiceRequestRow)
+            .where(VoiceRequestRow.store_id == store_id, VoiceRequestRow.id == request_id)
+            .values(status=status.value, error=error, updated_at=now)
+        )
+
+    async def count_since(self, store_id: str, user_id: str, since: datetime) -> int:
+        return int(
+            await self.session.scalar(
+                select(func.count())
+                .select_from(VoiceRequestRow)
+                .where(
+                    VoiceRequestRow.store_id == store_id,
+                    VoiceRequestRow.user_id == user_id,
+                    VoiceRequestRow.created_at >= since,
+                )
+            )
+            or 0
+        )

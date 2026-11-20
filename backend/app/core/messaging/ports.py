@@ -30,10 +30,20 @@ class Messenger(Protocol):
 
     async def send_location(self, chat_id: int, lat: float, lng: float) -> int | None: ...
 
+    async def download(self, file_id: str, max_bytes: int | None = None) -> bytes: ...
+
 
 class RecipientUnreachable(Exception):
     pass
 
 
 class MessageRejected(Exception):
+    pass
+
+
+class FileUnavailable(Exception):
+    pass
+
+
+class FileTooLarge(Exception):
     pass

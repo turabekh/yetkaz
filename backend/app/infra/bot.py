@@ -14,6 +14,7 @@ from app.core.accounts.telegram_link import TelegramLinkService
 from app.core.clock import Clock, SystemClock
 from app.core.messaging.ports import Messenger
 from app.core.telegram.service import CallbackService, TelegramChatService
+from app.core.voice.intake import VoiceIntakeService
 from app.infra.accounts import settings_service_factory, telegram_link_service_factory
 from app.infra.addresses import address_draft_scope
 from app.infra.auth.throttle import InMemoryLoginThrottle
@@ -29,6 +30,7 @@ from app.infra.messaging import (
 )
 from app.infra.picking import order_cancel_tap_scope, substitution_tap_scope
 from app.infra.telegram.messenger import TelegramMessenger
+from app.infra.voice import voice_intake_factory
 from app.infra.worker import main_store
 
 log = logging.getLogger("app.bot")
@@ -75,6 +77,20 @@ def link_scope(unit_of_work: Any, clock: Clock, throttle: LoginThrottle) -> Any:
     return scope
 
 
+def voice_intake_scope(unit_of_work: Any, clock: Clock) -> Any:
+    build = voice_intake_factory(clock)
+
+    @asynccontextmanager
+    async def scope() -> AsyncIterator[VoiceIntakeService]:
+        async with unit_of_work() as session:
+            store_id = await main_store(session)
+            if store_id is None:
+                raise RuntimeError("store not seeded")
+            yield build(session, store_id)
+
+    return scope
+
+
 def bot_services(
     unit_of_work: Any,
     messenger: Messenger,
@@ -90,6 +106,7 @@ def bot_services(
         substitution_tap_scope(unit_of_work, clock),
         courier_tap_scope(unit_of_work, clock),
         order_cancel_tap_scope(unit_of_work, clock),
+        voice_intake_scope(unit_of_work, clock),
     )
 
 

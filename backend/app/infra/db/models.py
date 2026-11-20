@@ -1156,3 +1156,51 @@ class CashHandoverRow(IdMixin, StoreScopedMixin, Base):
     )
     confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+
+VOICE_STATUSES = (
+    "received",
+    "transcribed",
+    "proposed",
+    "needs_operator",
+    "confirmed",
+    "discarded",
+)
+
+
+class VoiceRequestRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "voice_requests"
+    __table_args__ = (
+        UniqueConstraint("store_id", "telegram_chat_id", "telegram_message_id"),
+        CheckConstraint(
+            "status IN (" + ", ".join(f"'{s}'" for s in VOICE_STATUSES) + ")", name="status"
+        ),
+        CheckConstraint("duration_seconds >= 0", name="duration_positive"),
+        CheckConstraint("size_bytes IS NULL OR size_bytes >= 0", name="size_positive"),
+        Index("ix_voice_requests_store_id_status_created_at", "store_id", "status", "created_at"),
+    )
+
+    user_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    telegram_chat_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    telegram_message_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    telegram_file_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    telegram_file_unique_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    audio_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    duration_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    mime_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    provider: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    transcript: Mapped[str | None] = mapped_column(Text, nullable=True)
+    transcript_language: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    parsed: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    confidence: Mapped[Decimal | None] = mapped_column(Numeric(4, 3), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    operator_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    cart_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("carts.id", ondelete="SET NULL"), nullable=True, index=True
+    )

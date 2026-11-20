@@ -64,3 +64,4 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Never pick a store/product with an unscoped SELECT ... LIMIT 1 in tests: committed tests elsewhere in the suite leave rows from other stores, so it passes alone and fails in the full run; use the fixture's store_id. (2026-11-18)
 - Worker tests: jobs are claimed oldest-first across all stores, and other committed tests leave queued jobs; make the job under test the oldest (set run_at far in the past) or the worker runs someone else's job. (2026-11-18)
 - Timing tests in the full suite run against a bloated test DB under load: ANALYZE the table inside the test after bulk inserts, otherwise p95 can jump 10x (F-205 search 30 ms → 330 ms). (2026-11-19)
+- Rows created in one transaction with the app clock share created_at and UUIDv7 ids are random within a millisecond: never assert on the DB order of such rows without an explicit sequence; compare sorted values. (2026-11-20)

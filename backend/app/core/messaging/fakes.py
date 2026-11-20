@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from app.core.messaging.ports import Keyboard
+from app.core.messaging.ports import FileTooLarge, FileUnavailable, Keyboard
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,9 @@ class FakeMessenger:
         self.outbox: list[SentMessage | EditedMessage | CallbackAnswer | SentLocation] = []
         self.fail_with: Exception | None = None
         self.location_fail_with: Exception | None = None
+        self.files: dict[str, bytes] = {}
+        self.download_errors: list[Exception] = []
+        self.downloads: list[str] = []
 
     async def send(self, chat_id: int, text: str, keyboard: Keyboard | None = None) -> int:
         if self.fail_with is not None:
@@ -58,6 +61,17 @@ class FakeMessenger:
             raise self.fail_with
         self.outbox.append(SentLocation(chat_id, lat, lng))
         return 1000 + len(self.outbox)
+
+    async def download(self, file_id: str, max_bytes: int | None = None) -> bytes:
+        self.downloads.append(file_id)
+        if self.download_errors:
+            raise self.download_errors.pop(0)
+        if file_id not in self.files:
+            raise FileUnavailable(file_id)
+        data = self.files[file_id]
+        if max_bytes is not None and len(data) > max_bytes:
+            raise FileTooLarge(file_id)
+        return data
 
     def sent(self) -> list[SentMessage]:
         return [item for item in self.outbox if isinstance(item, SentMessage)]

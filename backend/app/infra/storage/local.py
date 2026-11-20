@@ -5,7 +5,12 @@ from pathlib import Path
 
 from app.core.storage.keys import InvalidStorageKey, check_key
 
-TYPES = {".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png"}
+TYPES = {
+    ".webp": "image/webp",
+    ".jpg": "image/jpeg",
+    ".png": "image/png",
+    ".ogg": "audio/ogg",
+}
 
 
 class LocalFileStorage:

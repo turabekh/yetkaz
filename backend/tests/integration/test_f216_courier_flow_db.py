@@ -118,10 +118,10 @@ async def test_assign_picked_up_delivered_drives_order_and_records_cash(committe
     assert done.delivery.cash_collected == done.delivery.cash_expected == view.order.total
     assert (await events(unit_of_work, order_id))[-2:] == ["dispatch", "deliver"]
     cards = await jobs(unit_of_work, store_id, COURIER_CARD)
-    assert [c["status"] for c in cards if c["delivery_id"] == view.delivery.id] == [
+    assert sorted(c["status"] for c in cards if c["delivery_id"] == view.delivery.id) == [
         "assigned",
-        "picked_up",
         "delivered",
+        "picked_up",
     ]
     notify = await jobs(unit_of_work, store_id, ORDER_NOTIFY)
     assert len([n for n in notify if n["order_id"] == order_id]) >= 3

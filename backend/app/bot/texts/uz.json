@@ -53,5 +53,11 @@
   "address_default_mark": "(asosiy)",
   "address_unavailable": "Manzillar hozircha ishlamayapti. Iltimos, keyinroq urinib ko‘ring.",
   "address_account_inactive": "Hisobingiz o‘chirilgan. Iltimos, do‘konga murojaat qiling.",
-  "error_generic": "Nimadir xato ketdi. Iltimos, birozdan keyin qayta urinib ko‘ring."
+  "error_generic": "Nimadir xato ketdi. Iltimos, birozdan keyin qayta urinib ko‘ring.",
+  "voice_ack": "Eshitdim, bir daqiqa…",
+  "voice_too_long": "Iltimos, qisqaroq ovozli xabar yuboring ({max} soniyagacha).",
+  "voice_too_large": "Ovozli xabar fayli juda katta. Iltimos, qisqaroq xabar yuboring ({max} MB gacha).",
+  "voice_only": "Iltimos, ovozli xabar yuboring.",
+  "voice_account_inactive": "Hisobingiz o‘chirilgan. Iltimos, do‘konga murojaat qiling.",
+  "voice_too_many": "Siz juda ko‘p ovozli xabar yubordingiz. Iltimos, birozdan keyin qayta urinib ko‘ring yoki menyudan foydalaning."
 }

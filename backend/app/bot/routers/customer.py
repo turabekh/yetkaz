@@ -84,12 +84,6 @@ async def orders(message: Message, services: BotServices) -> None:
     await show_menu(services, message.chat.id, view, "orders_soon")
 
 
-async def voice(message: Message, services: BotServices) -> None:
-    async with services.chats() as chats:
-        view = await chats.current(message.chat.id)
-    await show_menu(services, message.chat.id, view, "voice_soon")
-
-
 async def unknown(message: Message, services: BotServices) -> None:
     async with services.chats() as chats:
         view = await chats.current(message.chat.id)
@@ -107,6 +101,5 @@ def build_router() -> Router:
     router.message.register(help_, Command("help"))
     router.message.register(help_, F.text.in_(menu_labels("menu_help")))
     router.message.register(orders, F.text.in_(menu_labels("menu_orders")))
-    router.message.register(voice, F.voice)
     router.message.register(unknown)
     return router
