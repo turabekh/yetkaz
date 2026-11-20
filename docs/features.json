@@ -1159,7 +1159,9 @@
         "Send to customer creates a normal cart proposal; matches the operator artboard in DESIGN",
         "A new request appears without reload and plays a sound when the setting is on"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-20T05:42:41Z",
+      "finished_at": "2026-11-20T06:58:55Z"
     },
     {
       "id": "F-307",

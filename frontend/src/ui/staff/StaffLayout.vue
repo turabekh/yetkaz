@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
 import SignOutButton from '../base/SignOutButton.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
 import { courierRoles, hasAnyRole, operationsRoles, pickRoles, sellRoles } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
+import { useVoiceStore } from '../../core/stores/voice'
+import { startPolling } from '../../core/domain/operations'
+import { voicePollMs } from '../../core/domain/voice'
 
 useSurfaceLocale('staff')
 const { t } = useI18n()
@@ -16,12 +20,29 @@ const canSell = computed(() => hasAnyRole(session.roles ?? null, sellRoles))
 const canPick = computed(() => hasAnyRole(session.roles ?? null, pickRoles))
 const canDeliver = computed(() => hasAnyRole(session.roles ?? null, courierRoles))
 const canOperate = computed(() => hasAnyRole(session.roles ?? null, operationsRoles))
+const voice = useVoiceStore()
+const route = useRoute()
+const badgePolls = computed(() => canOperate.value && route.path !== '/staff/voice')
+let stopBadge: (() => void) | null = null
+
+function watchBadge(on: boolean) {
+  stopBadge?.()
+  stopBadge = null
+  if (!on) return
+  void voice.refreshCount()
+  stopBadge = startPolling(() => voice.refreshCount(), voicePollMs)
+}
+
+onMounted(() => watchBadge(badgePolls.value))
+watch(badgePolls, (on) => watchBadge(on))
+onBeforeUnmount(() => watchBadge(false))
 const navItems = computed(() =>
   [
     { to: '/staff', icon: 'home', label: t('staffNav.home'), test: 'nav-home', show: true },
     { to: '/staff/picking', icon: 'checklist', label: t('staffNav.picking'), test: 'nav-picking', show: canPick.value },
     { to: '/staff/courier', icon: 'local_shipping', label: t('staffNav.courier'), test: 'nav-courier', show: canDeliver.value },
     { to: '/staff/operations', icon: 'view_kanban', label: t('staffNav.operations'), test: 'nav-operations', show: canOperate.value },
+    { to: '/staff/voice', icon: 'record_voice_over', label: t('staffNav.voice'), test: 'nav-voice', show: canOperate.value, badge: voice.count },
     { to: '/staff/quick-sell', icon: 'point_of_sale', label: t('staffNav.quickSell'), test: 'nav-quick-sell', show: canSell.value },
     { to: '/staff/sales', icon: 'receipt_long', label: t('staffNav.sales'), test: 'nav-sales', show: canSell.value }
   ].filter((item) => item.show)
@@ -43,7 +64,8 @@ const navItems = computed(() =>
       <nav class="staff-nav" :aria-label="t('staffHome.label')">
         <router-link v-for="item in navItems" :key="item.to" :to="item.to" class="staff-nav__link" :data-test="item.test">
           <q-icon :name="item.icon" size="20px" />
-          <span>{{ item.label }}</span>
+          <span class="staff-nav__label">{{ item.label }}</span>
+          <span v-if="item.badge" class="staff-nav__badge" :aria-label="t('staffNav.voiceBadge', { n: item.badge })" data-test="nav-voice-badge">{{ item.badge }}</span>
         </router-link>
       </nav>
     </q-header>
@@ -56,10 +78,14 @@ const navItems = computed(() =>
 <style scoped>
 .layout-profile-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch); min-height: var(--touch); margin-left: var(--space-2); color: var(--ink-inverse); border-radius: var(--radius-pill); }
 .layout-profile-link:focus-visible { outline: 2px solid var(--ink-inverse); }
-.staff-nav { display: flex; gap: var(--space-1); padding: 0 var(--space-2) var(--space-1); }
+.staff-nav { display: flex; gap: var(--space-1); padding: 0 var(--space-2) var(--space-1); overflow-x: auto; max-width: 100vw; }
 .staff-nav__link {
-  flex: 1; min-height: var(--touch); display: flex; align-items: center; justify-content: center; gap: var(--space-1);
+  flex: 1 0 auto; min-width: var(--touch); min-height: var(--touch); padding: 0 var(--space-2); display: flex; align-items: center; justify-content: center; gap: var(--space-1);
   color: inherit; text-decoration: none; font-size: var(--text-sm); border-radius: var(--radius-sm);
 }
+.staff-nav__badge { min-width: 22px; height: 22px; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--ink-inverse); color: var(--primary); font-size: var(--text-xs); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .staff-nav__link.router-link-exact-active { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
+@media (max-width: 479px) {
+  .staff-nav__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 </style>

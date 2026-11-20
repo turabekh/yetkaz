@@ -43,6 +43,7 @@ from app.core.payments.service import PaymentService
 from app.core.reports.service import ReportService
 from app.core.sales.quick_sell import SaleService
 from app.core.settings.service import SettingsService
+from app.core.voice.operator import OperatorConsole
 
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
@@ -411,3 +412,12 @@ def get_board_service(request: Request, session: DbSession, context: AuditCtx) -
 
 
 Boards = Annotated[BoardService, Depends(get_board_service)]
+
+
+def get_operator_console(
+    request: Request, session: DbSession, context: AuditCtx
+) -> OperatorConsole:
+    return request.app.state.operator_console(session, context)
+
+
+Consoles = Annotated[OperatorConsole, Depends(get_operator_console)]

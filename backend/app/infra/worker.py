@@ -13,6 +13,8 @@ from app.core.jobs.registry import (
     PRUNE_GUEST_CARTS,
     SUBSTITUTION_EXPIRE,
     SUBSTITUTION_NOTIFY,
+    VOICE_OPERATOR_ALERT,
+    VOICE_OPERATOR_DISMISSED,
     VOICE_PROCESS,
     VOICE_PROPOSAL_EXPIRE,
     VOICE_PROPOSAL_SEND,
@@ -63,7 +65,12 @@ def worker_handlers(
     # AI-CONTEXT: imported here because app.infra.addresses imports this module (cycle).
     from app.infra.couriers import courier_card_job
     from app.infra.picking import substitution_expire_job, substitution_notify_job
-    from app.infra.voice_proposals import proposal_expire_job, proposal_send_job
+    from app.infra.voice_proposals import (
+        operator_alert_job,
+        operator_dismissed_job,
+        proposal_expire_job,
+        proposal_send_job,
+    )
 
     return {
         **HANDLERS,
@@ -78,6 +85,8 @@ def worker_handlers(
         ),
         VOICE_PROPOSAL_SEND: proposal_send_job(clock, messenger),
         VOICE_PROPOSAL_EXPIRE: proposal_expire_job(clock),
+        VOICE_OPERATOR_ALERT: operator_alert_job(clock, messenger),
+        VOICE_OPERATOR_DISMISSED: operator_dismissed_job(clock, messenger),
     }
 
 

@@ -38,6 +38,7 @@ from app.core.voice.matching import (
     MatchResult,
     apply_pick,
 )
+from app.core.voice.operator import enqueue_operator_alert
 from app.core.voice.parsing import (
     LlmOrderParser,
     LlmRejected,
@@ -280,6 +281,7 @@ class VoiceAudioService:
     matcher: CatalogMatcher | None = None
     select_picker: PickerSelector | None = None
     proposals: ProposalService | None = None
+    jobs: JobsService | None = None
 
     async def pending(self, store_id: str, request_id: str) -> PendingAudio | None:
         request = await self.repo.get(store_id, request_id)
@@ -324,6 +326,8 @@ class VoiceAudioService:
             store_id=store_id,
             actor_id=None,
         )
+        if self.jobs is not None:
+            await enqueue_operator_alert(self.jobs, store_id, request_id)
         user = await self.users.get(request.user_id)
         locale = user.locale if user is not None and user.locale in ("uz", "ru") else "uz"
         key = CUSTOMER_MESSAGES.get(error, "voice.operator_help")

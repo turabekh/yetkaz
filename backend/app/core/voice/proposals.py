@@ -9,7 +9,11 @@ from app.core.catalog.search import normalise_search_text
 from app.core.clock import Clock
 from app.core.errors import Conflict, DomainError, NotFound, ValidationFailed
 from app.core.ids import new_id
-from app.core.jobs.registry import VOICE_PROPOSAL_EXPIRE, VOICE_PROPOSAL_SEND
+from app.core.jobs.registry import (
+    VOICE_OPERATOR_ALERT,
+    VOICE_PROPOSAL_EXPIRE,
+    VOICE_PROPOSAL_SEND,
+)
 from app.core.jobs.service import JobsService
 from app.core.orders.cart import CartOwner, line_cap, line_total, step_floor
 from app.core.orders.placement import (
@@ -764,6 +768,13 @@ class ProposalService:
         proposal = await self.owned_open(store_id, customer_id, proposal_id)
         closed = await self.close(proposal, "cancelled", VoiceStatus.NEEDS_OPERATOR, customer_id)
         await self.move_requests(proposal, VoiceStatus.NEEDS_OPERATOR, CUSTOMER_ASKED)
+        for request_id in self.request_ids(proposal):
+            await self.jobs.enqueue(
+                VOICE_OPERATOR_ALERT,
+                {"request_id": request_id},
+                store_id,
+                dedupe_key=f"{VOICE_OPERATOR_ALERT}:{request_id}",
+            )
         return closed
 
     async def set_message(self, store_id: str, proposal_id: str, message_id: int) -> None:

@@ -16,6 +16,7 @@ import { usePaymentsStore } from './payments'
 import { useBuyAgainStore } from './buyAgain'
 import { useAdminOrderStore } from './adminOrders'
 import { useOperationsStore } from './operations'
+import { useVoiceStore } from './voice'
 
 export type SessionStatus = 'unknown' | 'signed_in' | 'signed_out'
 
@@ -47,6 +48,7 @@ function resetSessionScopedStores() {
   useBuyAgainStore().resetForSession()
   useAdminOrderStore().$reset()
   useOperationsStore().resetForSession()
+  useVoiceStore().resetForSession()
 }
 
 const sessionScopedMessages = {

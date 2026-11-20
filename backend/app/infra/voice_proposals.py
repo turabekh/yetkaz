@@ -2,12 +2,15 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
+from app.core.audit.entities import AuditContext
 from app.core.clock import Clock
 from app.core.jobs.entities import JobContext
 from app.core.jobs.registry import Handler
 from app.core.jobs.service import JobsService
 from app.core.messaging.ports import Messenger
+from app.core.storage.ports import FileStorage
 from app.core.telegram.service import CallbackService
+from app.core.voice.operator import OperatorAlerts, OperatorConsole
 from app.core.voice.proposal_message import ProposalMessageService, ProposalTapService
 from app.core.voice.proposals import ProposalService
 from app.infra.accounts import audit_service_factory, settings_service_factory
@@ -15,6 +18,7 @@ from app.infra.db.repos.catalog import SqlProductRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.telegram import SqlCallbackRepo, SqlTelegramUsers
 from app.infra.db.repos.voice import SqlVoiceRequestRepo
+from app.infra.db.repos.voice_operator import SqlOperatorRepo
 from app.infra.db.repos.voice_proposals import SqlProposalRepo
 
 
@@ -102,3 +106,62 @@ def proposal_tap_scope(unit_of_work: Any, clock: Clock, store_id: str | None = N
             )
 
     return scope
+
+
+def operator_console_factory(
+    clock: Clock, storage: FileStorage | None = None
+) -> Callable[..., OperatorConsole]:
+    proposals = proposal_service_factory(clock)
+    settings = settings_service_factory(clock)
+    audit = audit_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> OperatorConsole:
+        return OperatorConsole(
+            SqlOperatorRepo(session),
+            SqlVoiceRequestRepo(session),
+            SqlProductRepo(session),
+            proposals(session),
+            settings(session, context),
+            JobsService(SqlJobRepo(session), clock),
+            audit(session, context),
+            clock,
+            storage,
+        )
+
+    return build
+
+
+def operator_alert_job(clock: Clock, messenger: Messenger) -> Handler:
+    settings = settings_service_factory(clock)
+
+    async def handle(payload: dict[str, Any], context: JobContext) -> None:
+        request_id = payload.get("request_id")
+        if not isinstance(request_id, str) or context.unit_of_work is None:
+            return
+        async with context.unit_of_work() as session:
+            await OperatorAlerts(
+                SqlOperatorRepo(session),
+                SqlVoiceRequestRepo(session),
+                settings(session),
+                messenger,
+            ).alert(context.store_id, request_id)
+
+    return handle
+
+
+def operator_dismissed_job(clock: Clock, messenger: Messenger) -> Handler:
+    settings = settings_service_factory(clock)
+
+    async def handle(payload: dict[str, Any], context: JobContext) -> None:
+        request_id = payload.get("request_id")
+        if not isinstance(request_id, str) or context.unit_of_work is None:
+            return
+        async with context.unit_of_work() as session:
+            await OperatorAlerts(
+                SqlOperatorRepo(session),
+                SqlVoiceRequestRepo(session),
+                settings(session),
+                messenger,
+            ).dismissed(context.store_id, request_id)
+
+    return handle

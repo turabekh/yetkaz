@@ -45,6 +45,7 @@ from app.api.staff.operations import router as staff_operations_router
 from app.api.staff.picking import router as staff_picking_router
 from app.api.staff.products import router as staff_products_router
 from app.api.staff.sales import router as staff_sales_router
+from app.api.staff.voice import router as staff_voice_router
 from app.api.upload_limit import UploadLimitMiddleware
 from app.core.clock import Clock, SystemClock
 from app.core.dev.service import DevService
@@ -98,6 +99,7 @@ from app.infra.reports import report_service_factory
 from app.infra.sales import sale_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
 from app.infra.voice import llm_adapters_state, stt_adapters_state
+from app.infra.voice_proposals import operator_console_factory
 from app.seed import seed_owner_safely
 from app.settings import AppSettings, get_settings
 from app.version import app_version
@@ -189,6 +191,7 @@ def create_app(
     file_storage = build_file_storage(settings.file_storage, settings.files_dir)
     images = PillowImageProcessor()
     application.state.file_storage = file_storage
+    application.state.operator_console = operator_console_factory(clock, file_storage)
     application.state.photo_service = photo_service_factory(clock, file_storage, images)
     application.state.audit_service = audit_service_factory(clock)
     application.state.settings_service = settings_service_factory(clock)
@@ -260,6 +263,7 @@ def create_app(
     application.include_router(admin_couriers_router)
     application.include_router(admin_payments_router)
     application.include_router(staff_operations_router)
+    application.include_router(staff_voice_router)
     return application
 
 

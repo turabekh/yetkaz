@@ -1201,6 +1201,7 @@ class VoiceRequestRow(IdMixin, StoreScopedMixin, Base):
     operator_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cart_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("carts.id", ondelete="SET NULL"), nullable=True, index=True
     )

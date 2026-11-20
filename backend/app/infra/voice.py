@@ -199,6 +199,7 @@ def voice_audio_factory(
             matcher=matcher(session),
             select_picker=select_picker,
             proposals=proposals(session),
+            jobs=JobsService(SqlJobRepo(session), clock),
         )
 
     return build

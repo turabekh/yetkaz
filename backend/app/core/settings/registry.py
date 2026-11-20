@@ -904,6 +904,80 @@ ENTRIES = (
         max=1440,
     ),
     SettingDef(
+        "voice.operator_claim_minutes",
+        T.INT,
+        "voice",
+        "Operator claim lifetime (minutes)",
+        "An operator who opens a voice request holds it for this many minutes; after that "
+        "another operator can take it without a takeover.",
+        default=10,
+        min=1,
+        max=240,
+    ),
+    SettingDef(
+        "voice.operator_sound",
+        T.BOOL,
+        "voice",
+        "Sound for new voice requests",
+        "The operator console plays a short beep when a new voice request needs an operator.",
+        default=True,
+    ),
+    SettingDef(
+        "voice.operator_attention_minutes",
+        T.INT,
+        "voice",
+        "Voice request attention age (minutes)",
+        "In the operator console a waiting request turns orange after this many minutes.",
+        default=2,
+        min=1,
+        max=1440,
+    ),
+    SettingDef(
+        "voice.operator_alert_enabled",
+        T.BOOL,
+        "voice",
+        "Alert operators in Telegram",
+        "When a voice request needs an operator, active operators with a linked Telegram "
+        "account get a short Telegram message.",
+        default=True,
+    ),
+    SettingDef(
+        "voice.operator_alert_uz",
+        T.TEXT,
+        "voice",
+        "Operator alert message (Uzbek)",
+        "Telegram message sent to operators using Uzbek when a voice request waits for them.",
+        default="Yangi ovozli buyurtma operatorni kutmoqda.",
+    ),
+    SettingDef(
+        "voice.operator_alert_ru",
+        T.TEXT,
+        "voice",
+        "Operator alert message (Russian)",
+        "Telegram message sent to operators using Russian when a voice request waits for them.",
+        default="Новый голосовой заказ ждёт оператора.",
+    ),
+    SettingDef(
+        "voice.operator_dismiss_text_uz",
+        T.TEXT,
+        "voice",
+        "Dismissed request reply (Uzbek)",
+        "Telegram reply sent to an Uzbek-speaking customer when an operator dismisses a voice "
+        "request as a duplicate or unclear. Spam and called-customer dismissals send nothing.",
+        default="Kechirasiz, buyurtmangizni qabul qila olmadik. Iltimos, qaytadan yuboring "
+        "yoki bizga qo\u2018ng\u2018iroq qiling.",
+    ),
+    SettingDef(
+        "voice.operator_dismiss_text_ru",
+        T.TEXT,
+        "voice",
+        "Dismissed request reply (Russian)",
+        "Telegram reply sent to a Russian-speaking customer when an operator dismisses a voice "
+        "request as a duplicate or unclear. Spam and called-customer dismissals send nothing.",
+        default="Извините, мы не смогли принять ваш заказ. Пожалуйста, отправьте заказ ещё раз "
+        "или позвоните нам.",
+    ),
+    SettingDef(
         "voice.proposal_ttl_minutes",
         T.INT,
         "voice",
