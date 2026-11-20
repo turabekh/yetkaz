@@ -177,7 +177,8 @@ async def test_job_downloads_and_stores_the_audio_through_the_storage_port(store
     assert storage.files[key] == (b"OggS-audio", "audio/ogg")
     row = await request_row(unit_of_work, result.request.id)
     assert row.audio_key == key
-    assert row.status == "received"
+    assert row.status == "needs_operator"
+    assert row.error == "stt_unavailable"
     assert row.size_bytes == 10
     await run_job(unit_of_work, store_id, messenger, storage)
     assert messenger.downloads == ["file-u1"]
@@ -196,7 +197,7 @@ async def test_failed_download_raises_for_retry_and_a_later_attempt_stores_it(st
     assert row.audio_key is None
     await run_job(unit_of_work, store_id, messenger, storage, attempt=2)
     assert (await request_row(unit_of_work, result.request.id)).audio_key is not None
-    assert messenger.sent() == []
+    assert [m.chat_id for m in messenger.sent()] == [ALI.telegram_id]
 
 
 async def test_last_attempt_download_failure_sends_the_request_to_the_operator(store):

@@ -39,8 +39,10 @@ You build the frontend part of one feature for Yetkaz. You are given the feature
 - Every store action that applies a response checks a per-action sequence token before writing state. Writes to one server resource go through one queue with coalescing and a client timeout. Test an out-of-order response and parallel writes.
 - Shared singletons (Telegram MainButton/BackButton, global listeners) are taken through an ownership handle; release only if you are still the owner. Test page A unmounting after page B took it.
 - When the plan names an artboard, open it before coding and list each intentional deviation under "Decisions taken" in HANDOFF.
+- Time-based displays (ages, countdowns, flags crossing a threshold) recompute on a client clock offset by server time; never show a server-computed value that only refreshes on data change.
+- When reusing a component on another surface, check every link and route it renders against the new surface's roles.
 - Tick in HANDOFF only acceptance lines your slice fully proves.
-- Report a fix only after re-running the specific test that proves it. While iterating run the feature's test files, lint and typecheck; run `make verify` once at the end with a 600000 ms timeout (it takes ~5 minutes).
+- Report a fix only after re-running the specific test that proves it. While iterating run the feature's test files, lint and typecheck; run `make verify` once at the end (it takes ~8 minutes): start it with `nohup make verify > <scratch log> 2>&1 &` and poll the log. Before starting, run `docker compose top py` and kill any leftover pytest; two suites on one test DB both crawl.
 - When `make verify` is red, save the full output to a scratch file and grep FAIL before rerunning, so flaky tests are identified.
 - Run through the container only: `docker compose exec -T web npm run lint`, `npm run typecheck`, `npm run test`.
 - No comments. One `AI-CONTEXT:` line only where a future change would otherwise break something non-obvious.

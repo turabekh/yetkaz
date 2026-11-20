@@ -1076,7 +1076,9 @@
         "Provider chosen by setting; missing key falls back to the operator route",
         "Audio is converted to the format each provider needs inside the container"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-20T02:17:04Z",
+      "finished_at": "2026-11-20T02:49:38Z"
     },
     {
       "id": "F-303",

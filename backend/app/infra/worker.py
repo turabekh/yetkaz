@@ -19,6 +19,7 @@ from app.core.jobs.registry import (
 from app.core.jobs.service import Worker, secret_values
 from app.core.messaging.ports import Messenger
 from app.core.storage.ports import FileStorage
+from app.core.voice.stt import SpeechToText
 from app.infra.accounts import settings_service_factory
 from app.infra.catalog import build_file_storage
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
@@ -48,7 +49,10 @@ def default_file_storage() -> FileStorage:
 
 
 def worker_handlers(
-    clock: Clock, messenger: Messenger, storage: FileStorage | None = None
+    clock: Clock,
+    messenger: Messenger,
+    storage: FileStorage | None = None,
+    stt: SpeechToText | None = None,
 ) -> dict[str, Handler]:
     # AI-CONTEXT: imported here because app.infra.addresses imports this module (cycle).
     from app.infra.couriers import courier_card_job
@@ -62,7 +66,7 @@ def worker_handlers(
         SUBSTITUTION_EXPIRE: substitution_expire_job(clock),
         SUBSTITUTION_NOTIFY: substitution_notify_job(clock, messenger),
         COURIER_CARD: courier_card_job(clock, messenger),
-        VOICE_PROCESS: voice_process_job(clock, messenger, storage or default_file_storage()),
+        VOICE_PROCESS: voice_process_job(clock, messenger, storage or default_file_storage(), stt),
     }
 
 

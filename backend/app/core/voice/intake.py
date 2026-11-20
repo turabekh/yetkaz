@@ -2,6 +2,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, suppress
 from dataclasses import dataclass
 from datetime import timedelta
+from decimal import Decimal
 from typing import Any
 
 from app.core.accounts.entities import User
@@ -19,6 +20,7 @@ from app.core.messaging.ports import (
 )
 from app.core.settings.service import SettingsService
 from app.core.storage.ports import FileStorage
+from app.core.voice.audio import AudioConversionFailed
 from app.core.voice.entities import (
     IntakeResult,
     TelegramSender,
@@ -27,12 +29,23 @@ from app.core.voice.entities import (
     VoiceStatus,
 )
 from app.core.voice.errors import VoiceAccountInactive, VoiceTooLarge, VoiceTooLong, VoiceTooMany
-from app.core.voice.ports import VoiceRequestRepo
+from app.core.voice.ports import VoiceHintRepo, VoiceRequestRepo
+from app.core.voice.stt import SpeechToText, SttRejected, Transcript
 
 AUDIO_CONTENT_TYPE = "audio/ogg"
 ERROR_TOO_LARGE = "voice.too_large"
 ERROR_DOWNLOAD_FAILED = "voice.download_failed"
 ERROR_STORE_FAILED = "voice.store_failed"
+ERROR_STT_UNAVAILABLE = "stt_unavailable"
+ERROR_STT_FAILED = "stt_failed"
+ERROR_STT_REJECTED = "stt_rejected"
+ERROR_AUDIO_CONVERSION = "audio_conversion_failed"
+ERROR_AUDIO_MISSING = "voice.audio_missing"
+ERROR_PARSER_PENDING = "parser_pending"
+HINT_PRODUCTS = 200
+HINT_ALIASES = 100
+HINT_WINDOW = timedelta(days=90)
+SttSelector = Callable[[SettingsService, str], Awaitable[SpeechToText | None]]
 
 
 def process_dedupe_key(request_id: str) -> str:
@@ -170,6 +183,15 @@ class PendingAudio:
     max_attempts: int
 
 
+@dataclass(frozen=True)
+class PendingTranscript:
+    request: VoiceRequest
+    stt: SpeechToText | None
+    hints: list[str]
+    locale: str
+    max_attempts: int
+
+
 @dataclass
 class VoiceAudioService:
     repo: VoiceRequestRepo
@@ -180,6 +202,8 @@ class VoiceAudioService:
     audit: AuditService
     clock: Clock
     after_stored: Callable[[VoiceRequest], Awaitable[None]] | None = None
+    hints: VoiceHintRepo | None = None
+    select_stt: SttSelector | None = None
 
     async def pending(self, store_id: str, request_id: str) -> PendingAudio | None:
         request = await self.repo.get(store_id, request_id)
@@ -210,7 +234,7 @@ class VoiceAudioService:
         self, store_id: str, request_id: str, error: str
     ) -> OperatorNotice | None:
         request = await self.repo.get(store_id, request_id)
-        if request is None or request.status != VoiceStatus.RECEIVED:
+        if request is None or request.status not in (VoiceStatus.RECEIVED, VoiceStatus.TRANSCRIBED):
             return None
         await self.repo.set_status(
             store_id, request_id, VoiceStatus.NEEDS_OPERATOR, error, self.clock.now()
@@ -233,6 +257,116 @@ class VoiceAudioService:
         with suppress(Exception):
             await self.messenger.send(notice.chat_id, notice.text)
 
+    async def transcription(self, store_id: str, request_id: str) -> PendingTranscript | None:
+        request = await self.repo.get(store_id, request_id)
+        if request is None or request.status != VoiceStatus.RECEIVED or not request.audio_key:
+            return None
+        max_attempts = await self.settings.get("system.job_max_attempts", store_id)
+        stt = await self.select_stt(self.settings, store_id) if self.select_stt else None
+        if stt is None:
+            return PendingTranscript(request, None, [], "uz", max_attempts)
+        user = await self.users.get(request.user_id)
+        locale = user.locale if user is not None and user.locale in ("uz", "ru") else "uz"
+        return PendingTranscript(
+            request, stt, await self.hint_list(store_id, request.user_id), locale, max_attempts
+        )
+
+    async def hint_list(self, store_id: str, user_id: str) -> list[str]:
+        if self.hints is None:
+            return []
+        since = self.clock.now() - HINT_WINDOW
+        names = await self.hints.popular_product_names(store_id, since, HINT_PRODUCTS)
+        aliases = await self.hints.customer_aliases(store_id, user_id, HINT_ALIASES)
+        return names + aliases
+
+    async def read_audio(self, key: str) -> bytes:
+        stored = await self.storage.get(key)
+        if stored is None:
+            raise StoredAudioMissing()
+        return stored[0]
+
+    async def save_transcript(
+        self, store_id: str, request_id: str, transcript: Transcript
+    ) -> OperatorNotice | None:
+        request = await self.repo.get(store_id, request_id)
+        if request is None or request.status != VoiceStatus.RECEIVED:
+            return None
+        await self.repo.set_transcript(
+            store_id,
+            request_id,
+            transcript.text,
+            transcript.language,
+            confidence_value(transcript.confidence),
+            transcript.provider,
+            self.clock.now(),
+        )
+        await self.audit.record(
+            "voice.transcribed",
+            "voice_request",
+            request_id,
+            before={"status": request.status.value},
+            after={
+                "status": VoiceStatus.TRANSCRIBED.value,
+                "provider": transcript.provider,
+                "language": transcript.language,
+                "chars": len(transcript.text),
+            },
+            store_id=store_id,
+            actor_id=None,
+        )
+        # AI-CONTEXT: F-303 parser continues here instead of handing the transcript to the operator.
+        return await self.hand_to_operator(store_id, request_id, ERROR_PARSER_PENDING)
+
+
+class StoredAudioMissing(Exception):
+    pass
+
+
+def confidence_value(value: float | None) -> Decimal | None:
+    if value is None or value != value:
+        return None
+    return Decimal(str(min(max(value, 0.0), 1.0))).quantize(Decimal("0.001"))
+
+
+async def transcribe_stage(
+    service: Callable[[Any], VoiceAudioService],
+    factory: Callable[[], AbstractAsyncContextManager[Any]],
+    context: JobContext,
+    request_id: str,
+) -> None:
+    async with factory() as session:
+        job = await service(session).transcription(context.store_id, request_id)
+    if job is None:
+        return
+    failure = ERROR_STT_UNAVAILABLE
+    if job.stt is not None:
+        last = context.attempt >= job.max_attempts
+        try:
+            audio = await service(None).read_audio(job.request.audio_key or "")
+            transcript = await job.stt.transcribe(audio, AUDIO_CONTENT_TYPE, job.hints, job.locale)
+        except StoredAudioMissing:
+            failure = ERROR_AUDIO_MISSING
+        except SttRejected:
+            failure = ERROR_STT_REJECTED
+        except AudioConversionFailed:
+            failure = ERROR_AUDIO_CONVERSION
+        except Exception:
+            if not last:
+                raise
+            failure = ERROR_STT_FAILED
+        else:
+            async with factory() as session:
+                notice = await service(session).save_transcript(
+                    context.store_id, request_id, transcript
+                )
+            if notice is not None:
+                await service(None).notify(notice)
+            return
+    async with factory() as session:
+        notice = await service(session).hand_to_operator(context.store_id, request_id, failure)
+    if notice is not None:
+        await service(None).notify(notice)
+
 
 def voice_process_handler(
     service: Callable[[Any], VoiceAudioService],
@@ -248,6 +382,7 @@ def voice_process_handler(
         async with factory() as session:
             pending = await service(session).pending(context.store_id, request_id)
         if pending is None:
+            await transcribe_stage(service, factory, context, request_id)
             return
         last = context.attempt >= pending.max_attempts
         try:
@@ -262,11 +397,13 @@ def voice_process_handler(
             try:
                 async with factory() as session:
                     await service(session).store(context.store_id, request_id, data)
-                return
             except Exception:
                 if not last:
                     raise
                 failure = ERROR_STORE_FAILED
+            else:
+                await transcribe_stage(service, factory, context, request_id)
+                return
         async with factory() as session:
             notice = await service(session).hand_to_operator(context.store_id, request_id, failure)
         if notice is not None:

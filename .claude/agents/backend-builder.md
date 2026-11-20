@@ -37,9 +37,11 @@ You build the backend part of one feature for Yetkaz. You are given the feature 
 - A self-rescheduling job books its next run in its own transaction before doing the work, and its dedupe key must not collide with the run in progress.
 - Tick in HANDOFF only acceptance lines your slice fully proves; leave frontend lines unticked.
 - Committed tests clean up every row they create, jobs included, and never assume they are alone in the DB: scope by the fixture store (no unscoped `SELECT ... LIMIT 1`) and make the job under test the oldest, since claims are oldest-first across stores.
+- Never assert on DB row order without an explicit ORDER BY on a monotonic column; otherwise compare sorted values. Scope every test query to the fixture's store and entity (audit rows, jobs).
+- Dedupe Telegram updates by (chat_id, message_id) or update_id, never by file ids (`file_unique_id` is shared by forwarded messages).
 - Any customer-facing output (API, bot, notification) derives from the same customer-safe projection as the timeline; test that staff-only fields (override reasons, internal notes) never reach it.
 - Services enforce ownership for customer actors themselves; do not rely on a router role gate.
-- Report a fix only after re-running the specific test that proves it. While iterating run the feature's test files, lint and typecheck; run `make verify` once at the end with a 600000 ms timeout (it takes ~5 minutes).
+- Report a fix only after re-running the specific test that proves it. While iterating run the feature's test files, lint and typecheck; run `make verify` once at the end (it takes ~8 minutes): start it with `nohup make verify > <scratch log> 2>&1 &` and poll the log. Before starting, run `docker compose top py` and kill any leftover pytest; two suites on one test DB both crawl.
 - Any new per-order state must define and test what happens on cancel and on override out of every status it depends on (pending requests, packing fields, active deliveries).
 - Staff endpoints returning customer phone/address are limited to the caller's current work (claimed/assigned, active or today); detail endpoints use the same scope as their list.
 - Never catch a DomainError inside `async with unit_of_work()`; let it escape and reply outside, or half the writes commit.

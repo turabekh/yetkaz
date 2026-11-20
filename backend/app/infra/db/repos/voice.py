@@ -1,11 +1,18 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.voice.entities import VoiceRequest, VoiceStatus
-from app.infra.db.models import VoiceRequestRow
+from app.infra.db.models import (
+    OrderItemRow,
+    OrderRow,
+    ProductAliasRow,
+    ProductRow,
+    VoiceRequestRow,
+)
 
 
 def to_request(row: VoiceRequestRow) -> VoiceRequest:
@@ -120,3 +127,80 @@ class SqlVoiceRequestRepo:
             )
             or 0
         )
+
+    async def set_transcript(
+        self,
+        store_id: str,
+        request_id: str,
+        text: str,
+        language: str | None,
+        confidence: Decimal | None,
+        provider: str,
+        now: datetime,
+    ) -> None:
+        await self.session.execute(
+            update(VoiceRequestRow)
+            .where(VoiceRequestRow.store_id == store_id, VoiceRequestRow.id == request_id)
+            .values(
+                status=VoiceStatus.TRANSCRIBED.value,
+                transcript=text,
+                transcript_language=language,
+                confidence=confidence,
+                provider=provider,
+                error=None,
+                updated_at=now,
+            )
+        )
+
+
+class SqlVoiceHintRepo:
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    async def popular_product_names(self, store_id: str, since: datetime, limit: int) -> list[str]:
+        recent = (
+            select(OrderItemRow.product_id, func.count().label("n"))
+            .join(OrderRow, OrderRow.id == OrderItemRow.order_id)
+            .where(
+                OrderItemRow.store_id == store_id,
+                OrderRow.store_id == store_id,
+                OrderRow.placed_at >= since,
+            )
+            .group_by(OrderItemRow.product_id)
+            .subquery()
+        )
+        rows = await self.session.execute(
+            select(ProductRow.name_uz, ProductRow.name_ru)
+            .outerjoin(recent, recent.c.product_id == ProductRow.id)
+            .where(ProductRow.store_id == store_id, ProductRow.active.is_(True))
+            .order_by(func.coalesce(recent.c.n, 0).desc(), ProductRow.name_uz, ProductRow.id)
+            .limit(limit)
+        )
+        names: list[str] = []
+        for name_uz, name_ru in rows:
+            names.append(name_uz)
+            if name_ru and name_ru != name_uz:
+                names.append(name_ru)
+        return names
+
+    async def customer_aliases(self, store_id: str, user_id: str, limit: int) -> list[str]:
+        ordered = (
+            select(OrderItemRow.product_id)
+            .join(OrderRow, OrderRow.id == OrderItemRow.order_id)
+            .where(
+                OrderItemRow.store_id == store_id,
+                OrderRow.store_id == store_id,
+                OrderRow.customer_id == user_id,
+            )
+            .distinct()
+        )
+        rows = await self.session.scalars(
+            select(ProductAliasRow.text)
+            .where(
+                ProductAliasRow.store_id == store_id,
+                ProductAliasRow.product_id.in_(ordered),
+            )
+            .order_by(ProductAliasRow.hits.desc(), ProductAliasRow.text)
+            .limit(limit)
+        )
+        return list(rows)

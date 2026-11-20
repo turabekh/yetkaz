@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Protocol
 
 from app.core.voice.entities import VoiceRequest, VoiceStatus
@@ -26,4 +27,23 @@ class VoiceRequestRepo(Protocol):
         now: datetime,
     ) -> None: ...
 
+    async def set_transcript(
+        self,
+        store_id: str,
+        request_id: str,
+        text: str,
+        language: str | None,
+        confidence: Decimal | None,
+        provider: str,
+        now: datetime,
+    ) -> None: ...
+
     async def count_since(self, store_id: str, user_id: str, since: datetime) -> int: ...
+
+
+class VoiceHintRepo(Protocol):
+    async def popular_product_names(
+        self, store_id: str, since: datetime, limit: int
+    ) -> list[str]: ...
+
+    async def customer_aliases(self, store_id: str, user_id: str, limit: int) -> list[str]: ...
