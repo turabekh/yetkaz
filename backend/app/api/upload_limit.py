@@ -9,15 +9,20 @@ from app.core.catalog.csv_import import MAX_IMPORT_BYTES
 from app.core.catalog.errors import ImportFileTooLarge, ProductPhotoTooLarge
 from app.core.catalog.photos import MAX_PHOTO_BYTES
 from app.core.errors import DomainError
+from app.core.settings.registry import REGISTRY
+from app.core.voice.errors import VoiceTooLarge
 
 MULTIPART_OVERHEAD = 64 * 1024
 PHOTO_UPLOAD_LIMIT = MAX_PHOTO_BYTES + MULTIPART_OVERHEAD
 PHOTO_UPLOAD_PATH = re.compile(r"^/api/admin/products/[^/]+/photos/?$")
 IMPORT_UPLOAD_LIMIT = MAX_IMPORT_BYTES + MULTIPART_OVERHEAD
 IMPORT_UPLOAD_PATH = re.compile(r"^/api/admin/products/import/?$")
+VOICE_UPLOAD_LIMIT = int(REGISTRY["voice.max_bytes"].max or 0) + MULTIPART_OVERHEAD
+VOICE_UPLOAD_PATH = re.compile(r"^/api/voice/requests/?$")
 UPLOAD_RULES: tuple[tuple[re.Pattern[str], int, type[DomainError]], ...] = (
     (PHOTO_UPLOAD_PATH, PHOTO_UPLOAD_LIMIT, ProductPhotoTooLarge),
     (IMPORT_UPLOAD_PATH, IMPORT_UPLOAD_LIMIT, ImportFileTooLarge),
+    (VOICE_UPLOAD_PATH, VOICE_UPLOAD_LIMIT, VoiceTooLarge),
 )
 
 

@@ -1220,7 +1220,9 @@
         "Hold-to-record microphone on the home screen uploads audio into the same pipeline",
         "The proposal appears in the app as an editable cart; microphone permission problems are explained"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-22T22:21:38Z",
+      "finished_at": "2026-11-22T23:55:48Z"
     },
     {
       "id": "F-310",

@@ -111,7 +111,7 @@ class Proposal:
     customer_id: str
     status: ProposalStatus
     lines: tuple[ProposalLine, ...]
-    chat_id: int
+    chat_id: int | None
     expires_at: datetime
     created_at: datetime
     updated_at: datetime
@@ -119,6 +119,7 @@ class Proposal:
     order_id: str | None = None
     client_id: str | None = None
     merged_request_ids: tuple[str, ...] = ()
+    channel: str = "telegram"
 
     @property
     def revision(self) -> str:
@@ -144,7 +145,7 @@ class ProposalView:
     proposal_id: str
     status: ProposalStatus
     locale: str
-    chat_id: int
+    chat_id: int | None
     message_id: int | None
     lines: tuple[ViewLine, ...]
     subtotal: int
@@ -183,7 +184,7 @@ class ProposalRepo(Protocol):
     async def get(self, store_id: str, proposal_id: str, lock: bool = False) -> Proposal | None: ...
 
     async def open_for(
-        self, store_id: str, customer_id: str, lock: bool = False
+        self, store_id: str, customer_id: str, lock: bool = False, channel: str = "telegram"
     ) -> Proposal | None: ...
 
     async def save(self, proposal: Proposal) -> None: ...
@@ -284,11 +285,15 @@ class ProposalService:
     clock: Clock
     learning: AliasLearning | None = None
 
-    async def open_for(self, store_id: str, customer_id: str) -> Proposal | None:
-        return await self.current(store_id, customer_id, lock=False)
+    async def open_for(
+        self, store_id: str, customer_id: str, channel: str = "telegram"
+    ) -> Proposal | None:
+        return await self.current(store_id, customer_id, lock=False, channel=channel)
 
-    async def current(self, store_id: str, customer_id: str, lock: bool) -> Proposal | None:
-        proposal = await self.proposals.open_for(store_id, customer_id, lock=lock)
+    async def current(
+        self, store_id: str, customer_id: str, lock: bool, channel: str = "telegram"
+    ) -> Proposal | None:
+        proposal = await self.proposals.open_for(store_id, customer_id, lock=lock, channel=channel)
         if proposal is None or proposal.expires_at > self.clock.now():
             return proposal
         if lock:
@@ -331,7 +336,7 @@ class ProposalService:
         now = self.clock.now()
         parsed = request.parsed or {}
         intent = parsed.get("intent")
-        existing = await self.current(store_id, request.user_id, lock=True)
+        existing = await self.current(store_id, request.user_id, lock=True, channel=request.channel)
         matched = await self.normalised(store_id, lines_from_request(request))
         if existing is not None:
             return await self.merge(existing, request, matched, intent == "remove")
@@ -348,11 +353,14 @@ class ProposalService:
             created_at=now,
             updated_at=now,
             client_id=new_id(),
+            channel=request.channel,
         )
         try:
             await self.proposals.add(proposal)
         except ProposalClosed:
-            winner = await self.current(store_id, request.user_id, lock=True)
+            winner = await self.current(
+                store_id, request.user_id, lock=True, channel=request.channel
+            )
             if winner is None:
                 raise
             return await self.merge(winner, request, matched, intent == "remove")
@@ -425,6 +433,8 @@ class ProposalService:
         return updated
 
     async def send(self, proposal: Proposal) -> None:
+        if proposal.chat_id is None:
+            return
         await self.jobs.enqueue(
             VOICE_PROPOSAL_SEND,
             {"proposal_id": proposal.id, "version": proposal.updated_at.isoformat()},

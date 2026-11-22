@@ -65,6 +65,10 @@ function onKeyDown(event: KeyboardEvent) {
   }
 }
 
+function onBlur() {
+  if (holding && origin === undefined) cancel()
+}
+
 function onKeyUp(event: KeyboardEvent) {
   if (event.key === ' ' || event.key === 'Enter') finish()
 }
@@ -86,6 +90,7 @@ function onKeyUp(event: KeyboardEvent) {
       @lostpointercapture="finish"
       @keydown="onKeyDown"
       @keyup="onKeyUp"
+      @blur="onBlur"
       @contextmenu.prevent
     >
       <span v-if="state === 'recording'" class="mic__ring" aria-hidden="true" />

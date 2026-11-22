@@ -49,6 +49,7 @@ class QueueItemOut(BaseModel):
     customer: CustomerOut
     new_customer: bool
     kind: Literal["voice", "text"]
+    channel: str
     duration_seconds: int | None
     reason: str | None
     unknown_count: int
@@ -119,6 +120,7 @@ class DetailOut(BaseModel):
     id: str
     status: str
     kind: Literal["voice", "text"]
+    channel: str
     duration_seconds: int | None
     created_at: datetime
     transcript: str | None
@@ -171,6 +173,7 @@ def queue_item(row: QueueRow) -> QueueItemOut:
         customer=customer_out(row),
         new_customer=row.previous_orders == 0,
         kind=kind_of(row),
+        channel=request.channel,
         duration_seconds=request.duration_seconds,
         reason=request.error,
         unknown_count=unknown_count(request),
@@ -215,6 +218,7 @@ def detail_out(
         id=request.id,
         status=request.status.value,
         kind=kind_of(row),
+        channel=request.channel,
         duration_seconds=request.duration_seconds,
         created_at=request.created_at,
         transcript=request.transcript,
@@ -306,15 +310,15 @@ def byte_range(header: str, size: int) -> tuple[int, int] | None:
 async def get_audio(
     request_id: UUID, claims: VoiceClaims, consoles: Consoles, request: Request
 ) -> Response:
-    data = await consoles.audio(claims.store_id, str(request_id))
+    data, mime = await consoles.audio_file(claims.store_id, str(request_id))
     size = len(data)
     header = request.headers.get("range")
     if header is None:
-        return Response(content=data, media_type="audio/ogg", headers=AUDIO_HEADERS)
+        return Response(content=data, media_type=mime, headers=AUDIO_HEADERS)
     try:
         bounds = byte_range(header, size)
     except ValueError:
-        return Response(content=data, media_type="audio/ogg", headers=AUDIO_HEADERS)
+        return Response(content=data, media_type=mime, headers=AUDIO_HEADERS)
     if bounds is None:
         return Response(
             status_code=416, headers={**AUDIO_HEADERS, "Content-Range": f"bytes */{size}"}
@@ -323,7 +327,7 @@ async def get_audio(
     return Response(
         content=data[start : end + 1],
         status_code=206,
-        media_type="audio/ogg",
+        media_type=mime,
         headers={**AUDIO_HEADERS, "Content-Range": f"bytes {start}-{end}/{size}"},
     )
 

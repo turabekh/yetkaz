@@ -277,6 +277,15 @@ describe('voice console request', () => {
     expect(wrapper.get('[data-test="send"]').attributes('disabled')).toBeDefined()
   })
 
+  it('an app request says the customer confirms in the app and the reply appears there', async () => {
+    const appDetail = detail({ channel: 'app', reason: 'chat_message' })
+    stubApi(standard({ queue: queue([item()]) }, (url) => (url.endsWith('/requests/r1/claim') ? json(appDetail) : undefined)))
+    const wrapper = await mountPage()
+    await openR1(wrapper)
+    expect(wrapper.get('[data-test="confirm-note"]').text()).toBe('Mijoz ilovada savatni tasdiqlamaguncha buyurtma berilmaydi.')
+    expect(wrapper.get('[data-test="reply-app-hint"]').text()).toBe('Javobingiz mijozga ilovada koʻrinadi.')
+  })
+
   it('edits lines: candidate pick, qty step, remove, add from search; saves once debounced with the full list', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
     stubApi(standard({ queue: queue([item()]) }))

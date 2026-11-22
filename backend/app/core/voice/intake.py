@@ -414,6 +414,8 @@ class VoiceAudioService:
         locale = user.locale if user is not None and user.locale in ("uz", "ru") else "uz"
         key = CUSTOMER_MESSAGES.get(error, "voice.operator_help")
         text = str(await self.settings.get(f"{key}_{locale}", store_id) or "")
+        if request.telegram_chat_id is None:
+            return None
         return OperatorNotice(request.telegram_chat_id, text) if text else None
 
     async def notify(self, notice: OperatorNotice) -> None:
@@ -489,7 +491,8 @@ class VoiceAudioService:
             language = user.locale if user is not None and user.locale in ("uz", "ru") else None
         open_proposal = (
             self.proposals is not None
-            and await self.proposals.open_for(store_id, request.user_id) is not None
+            and await self.proposals.open_for(store_id, request.user_id, request.channel)
+            is not None
         )
         context = ParseContext(open_proposal=open_proposal, language=language)
         rule = RuleOrderParser().parse_text(request.transcript or "", context)
@@ -577,7 +580,7 @@ class VoiceAudioService:
             return False
         if result.route == "propose" and intent != "remove":
             return True
-        if await self.proposals.open_for(store_id, request.user_id) is None:
+        if await self.proposals.open_for(store_id, request.user_id, request.channel) is None:
             return False
         return any(line.status != "unknown" for line in result.lines)
 
@@ -841,7 +844,8 @@ async def transcribe_stage(
         last = context.attempt >= job.max_attempts
         try:
             audio = await service(None).read_audio(job.request.audio_key or "")
-            transcript = await job.stt.transcribe(audio, AUDIO_CONTENT_TYPE, job.hints, job.locale)
+            mime = job.request.mime_type or AUDIO_CONTENT_TYPE
+            transcript = await job.stt.transcribe(audio, mime, job.hints, job.locale)
         except StoredAudioMissing:
             failure = ERROR_AUDIO_MISSING
         except SttRejected:

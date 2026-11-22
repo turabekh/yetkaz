@@ -40,10 +40,10 @@ class FakeAudioConverter:
     calls: list[tuple[str, bytes]] = field(default_factory=list)
     fail_with: Exception | None = None
 
-    async def to_pcm16k(self, audio: bytes) -> bytes:
+    async def to_pcm16k(self, audio: bytes, mime: str = "audio/ogg") -> bytes:
         return self._convert("pcm", audio)
 
-    async def to_wav16k(self, audio: bytes) -> bytes:
+    async def to_wav16k(self, audio: bytes, mime: str = "audio/ogg") -> bytes:
         return self._convert("wav", audio)
 
     def _convert(self, kind: str, audio: bytes) -> bytes:

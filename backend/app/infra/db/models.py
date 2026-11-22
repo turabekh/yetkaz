@@ -1174,13 +1174,21 @@ class VoiceRequestRow(IdMixin, StoreScopedMixin, Base):
     __tablename__ = "voice_requests"
     __table_args__ = (
         UniqueConstraint("store_id", "telegram_chat_id", "telegram_message_id"),
+        UniqueConstraint("store_id", "user_id", "idempotency_key"),
+        CheckConstraint("channel IN ('telegram', 'app')", name="channel"),
+        CheckConstraint(
+            "(channel = 'telegram' AND telegram_chat_id IS NOT NULL "
+            "AND telegram_message_id IS NOT NULL) OR (channel = 'app' AND user_id IS NOT NULL "
+            "AND audio_key IS NOT NULL AND duration_seconds IS NOT NULL)",
+            name="channel_source",
+        ),
         CheckConstraint(
             "status IN (" + ", ".join(f"'{s}'" for s in VOICE_STATUSES) + ")", name="status"
         ),
         CheckConstraint("duration_seconds >= 0", name="duration_positive"),
         CheckConstraint("kind IN ('voice', 'text')", name="kind"),
         CheckConstraint(
-            "kind <> 'voice' OR (telegram_file_id IS NOT NULL "
+            "kind <> 'voice' OR channel <> 'telegram' OR (telegram_file_id IS NOT NULL "
             "AND telegram_file_unique_id IS NOT NULL AND duration_seconds IS NOT NULL)",
             name="voice_file",
         ),
@@ -1191,8 +1199,10 @@ class VoiceRequestRow(IdMixin, StoreScopedMixin, Base):
     user_id: Mapped[str] = mapped_column(
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
-    telegram_chat_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    telegram_message_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    telegram_chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    telegram_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    channel: Mapped[str] = mapped_column(String(16), nullable=False, server_default="telegram")
+    idempotency_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     kind: Mapped[str] = mapped_column(String(8), nullable=False, server_default="voice")
     telegram_file_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     telegram_file_unique_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
@@ -1225,10 +1235,12 @@ class VoiceProposalRow(IdMixin, StoreScopedMixin, Base):
         CheckConstraint(
             "status IN (" + ", ".join(f"'{s}'" for s in PROPOSAL_STATUSES) + ")", name="status"
         ),
+        CheckConstraint("channel IN ('telegram', 'app')", name="channel"),
         Index(
             "uq_voice_proposals_open_customer",
             "store_id",
             "customer_id",
+            "channel",
             unique=True,
             postgresql_where=literal_column("status = 'open'"),
         ),
@@ -1249,7 +1261,8 @@ class VoiceProposalRow(IdMixin, StoreScopedMixin, Base):
     merged_request_ids: Mapped[list[Any]] = mapped_column(
         JSONB, nullable=False, server_default=text("'[]'::jsonb")
     )
-    chat_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    channel: Mapped[str] = mapped_column(String(16), nullable=False, server_default="telegram")
     message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     order_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=True, index=True

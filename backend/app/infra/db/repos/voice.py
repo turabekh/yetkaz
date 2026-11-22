@@ -40,6 +40,8 @@ def to_request(row: VoiceRequestRow) -> VoiceRequest:
         operator_id=row.operator_id,
         cart_id=row.cart_id,
         kind=row.kind,
+        channel=row.channel,
+        idempotency_key=row.idempotency_key,
     )
 
 
@@ -62,6 +64,9 @@ class SqlVoiceRequestRepo:
                 mime_type=request.mime_type,
                 size_bytes=request.size_bytes,
                 kind=request.kind,
+                channel=request.channel,
+                idempotency_key=request.idempotency_key,
+                audio_key=request.audio_key,
                 provider=request.provider,
                 transcript=request.transcript,
                 transcript_language=request.transcript_language,
@@ -71,16 +76,50 @@ class SqlVoiceRequestRepo:
                 updated_at=request.updated_at,
             )
             .on_conflict_do_nothing(
-                index_elements=["store_id", "telegram_chat_id", "telegram_message_id"]
+                index_elements=[
+                    VoiceRequestRow.store_id,
+                    VoiceRequestRow.user_id,
+                    VoiceRequestRow.idempotency_key,
+                ]
+                if request.idempotency_key is not None
+                else None
             )
             .returning(VoiceRequestRow.id)
         )
         return (await self.session.scalar(statement)) is not None
 
+    async def latest_for_channel(
+        self, store_id: str, user_id: str, channel: str
+    ) -> VoiceRequest | None:
+        row = await self.session.scalar(
+            select(VoiceRequestRow)
+            .where(
+                VoiceRequestRow.store_id == store_id,
+                VoiceRequestRow.user_id == user_id,
+                VoiceRequestRow.channel == channel,
+            )
+            .order_by(VoiceRequestRow.created_at.desc(), VoiceRequestRow.id.desc())
+            .limit(1)
+            .execution_options(populate_existing=True)
+        )
+        return to_request(row) if row else None
+
     async def get(self, store_id: str, request_id: str) -> VoiceRequest | None:
         row = await self.session.scalar(
             select(VoiceRequestRow)
             .where(VoiceRequestRow.store_id == store_id, VoiceRequestRow.id == request_id)
+            .execution_options(populate_existing=True)
+        )
+        return to_request(row) if row else None
+
+    async def by_idempotency(self, store_id: str, user_id: str, key: str) -> VoiceRequest | None:
+        row = await self.session.scalar(
+            select(VoiceRequestRow)
+            .where(
+                VoiceRequestRow.store_id == store_id,
+                VoiceRequestRow.user_id == user_id,
+                VoiceRequestRow.idempotency_key == key,
+            )
             .execution_options(populate_existing=True)
         )
         return to_request(row) if row else None

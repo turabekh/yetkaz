@@ -1028,6 +1028,15 @@ ENTRIES = (
         max=1000,
     ),
     SettingDef(
+        "voice.app_enabled",
+        T.BOOL,
+        "voice",
+        "Accept voice orders in the app",
+        "When on, signed-in customers can hold the microphone on the home screen of the app "
+        "and their recording goes through the same voice pipeline.",
+        default=True,
+    ),
+    SettingDef(
         "voice.text_orders_enabled",
         T.BOOL,
         "voice",

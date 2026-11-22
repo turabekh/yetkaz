@@ -55,7 +55,7 @@ class ElevenLabsSpeechToText:
     async def transcribe(
         self, audio: bytes, mime: str, hints: list[str], language: str | None
     ) -> Transcript:
-        pcm = await self._converter.to_pcm16k(audio)
+        pcm = await self._converter.to_pcm16k(audio, mime)
         data: dict[str, str | list[str]] = {
             "model_id": self._model,
             "file_format": "pcm_s16le_16",

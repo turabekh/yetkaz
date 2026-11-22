@@ -5,6 +5,21 @@ from app.core.voice.audio import AudioConversionFailed
 
 PCM_ARGS = ("-f", "s16le", "-acodec", "pcm_s16le")
 WAV_ARGS = ("-f", "wav", "-acodec", "pcm_s16le")
+INPUT_FORMATS = {
+    "audio/ogg": "ogg",
+    "audio/opus": "ogg",
+    "audio/webm": "webm",
+    "audio/mp4": "mp4",
+    "audio/aac": "aac",
+    "audio/mpeg": "mp3",
+}
+
+
+def input_format(mime: str) -> str:
+    base = mime.split(";", 1)[0].strip().lower()
+    if base not in INPUT_FORMATS:
+        raise AudioConversionFailed(message="Unsupported audio type.")
+    return INPUT_FORMATS[base]
 
 
 class FfmpegAudioConverter:
@@ -18,15 +33,16 @@ class FfmpegAudioConverter:
         self._timeout = timeout_seconds
         self._max_seconds = max_seconds
 
-    async def to_pcm16k(self, audio: bytes) -> bytes:
-        return await self._run(audio, PCM_ARGS)
+    async def to_pcm16k(self, audio: bytes, mime: str = "audio/ogg") -> bytes:
+        return await self._run(audio, PCM_ARGS, mime)
 
-    async def to_wav16k(self, audio: bytes) -> bytes:
-        return await self._run(audio, WAV_ARGS)
+    async def to_wav16k(self, audio: bytes, mime: str = "audio/ogg") -> bytes:
+        return await self._run(audio, WAV_ARGS, mime)
 
-    async def _run(self, audio: bytes, output_args: tuple[str, ...]) -> bytes:
+    async def _run(self, audio: bytes, output_args: tuple[str, ...], mime: str) -> bytes:
         if not audio:
             raise AudioConversionFailed(message="Empty audio.")
+        source = input_format(mime)
         args = [
             self._binary,
             "-nostdin",
@@ -36,7 +52,7 @@ class FfmpegAudioConverter:
             "-protocol_whitelist",
             "pipe",
             "-f",
-            "ogg",
+            source,
             "-i",
             "pipe:0",
             "-vn",

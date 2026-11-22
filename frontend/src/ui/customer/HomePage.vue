@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import MicButton from '../base/MicButton.vue'
+import HomeVoice from './voice/HomeVoice.vue'
 import CatalogStatus from './catalog/CatalogStatus.vue'
 import CategoryTiles from './catalog/CategoryTiles.vue'
 import { useCatalogStore } from '../../core/stores/catalog'
@@ -51,7 +51,7 @@ onMounted(() => {
     </header>
 
     <section class="home__mic" data-test="mic-block">
-      <MicButton disabled :hint="t('catalog.micSoon')" />
+      <HomeVoice />
       <div class="home__mic-text">
         <h2 class="home__mic-title">{{ t('catalog.micTitle') }}</h2>
         <p class="home__mic-hint">{{ t('catalog.micHint') }}</p>

@@ -30,7 +30,7 @@ class AishaSpeechToText:
     async def transcribe(
         self, audio: bytes, mime: str, hints: list[str], language: str | None
     ) -> Transcript:
-        wav = await self._converter.to_wav16k(audio)
+        wav = await self._converter.to_wav16k(audio, mime)
         code = language if language in LANGUAGES else "uz"
         async with httpx.AsyncClient(timeout=self._timeout, transport=self._transport) as client:
             body = await post(

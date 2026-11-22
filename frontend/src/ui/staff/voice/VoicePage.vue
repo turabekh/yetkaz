@@ -73,6 +73,7 @@ function lineError(key: number): boolean {
 }
 
 const isChat = computed(() => detail.value?.reason === 'chat_message')
+const inApp = computed(() => detail.value?.channel === 'app')
 const replyCodes: Record<string, string> = { 'voice.claimed': 'replyClaimed', 'voice.not_waiting': 'replyNotWaiting', 'voice.reply_not_chat': 'replyNotChat', 'voice.reply_invalid': 'replyInvalid', 'validation.failed': 'replyInvalid' }
 const replyErrorText = computed(() => t(`voiceConsole.${replyCodes[store.replyError ?? ''] ?? 'replyError'}`))
 const replyDisabled = computed(() => store.readOnly || store.replyState === 'done' || !replyValid(replyText.value))
@@ -244,6 +245,7 @@ onBeforeUnmount(() => {
           <div v-if="isChat" class="voice__reply" data-test="reply-box">
             <label class="voice__label" for="voice-reply">{{ t('voiceConsole.replyLabel') }}</label>
             <textarea id="voice-reply" v-model="replyText" class="voice__textarea" rows="3" :maxlength="replyMaxChars" :placeholder="t('voiceConsole.replyPlaceholder')" :disabled="store.readOnly || store.replyState === 'done'" data-test="reply-text" />
+            <span v-if="inApp" class="voice__muted" data-test="reply-app-hint">{{ t('voiceConsole.replyAppHint') }}</span>
             <span class="voice__muted voice__counter" aria-live="polite" data-test="reply-counter">{{ t('voiceConsole.replyCounter', { n: replyText.length, max: replyMaxChars }) }}</span>
             <AppButton type="button" :label="t('voiceConsole.replySend')" icon="o_send" :loading="store.replyState === 'pending'" :disabled="replyDisabled" data-test="reply-send" @click="sendReply" />
             <p v-if="store.replyState === 'done'" class="voice__done" role="status" data-test="reply-done">
@@ -370,7 +372,7 @@ onBeforeUnmount(() => {
           </div>
           <p v-if="store.dismissState === 'done'" class="voice__done" role="status" data-test="dismiss-done">{{ t('voiceConsole.dismissed') }}</p>
           <p v-if="store.dismissState === 'error'" class="voice__error" role="alert" data-test="dismiss-error">{{ t('voiceConsole.dismissError') }}</p>
-          <p class="voice__muted" data-test="confirm-note">{{ t('voiceConsole.confirmNote') }}</p>
+          <p class="voice__muted" data-test="confirm-note">{{ inApp ? t('voiceConsole.confirmNoteApp') : t('voiceConsole.confirmNote') }}</p>
         </div>
       </aside>
     </div>

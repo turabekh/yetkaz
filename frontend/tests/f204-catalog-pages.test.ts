@@ -122,7 +122,7 @@ describe('customer home', () => {
     expect(wrapper.get('[data-test="address-link"]').text()).toContain('Manzil qoʻshing')
     const mic = wrapper.get('[data-test="mic-block"]')
     expect(mic.get('button').attributes('disabled')).toBeDefined()
-    expect(mic.text()).toContain('Ovozli buyurtma tez orada')
+    expect(mic.text()).toContain('Ovozli buyurtma uchun kiring')
     expect(mic.text()).toContain('Nima kerak? Ayting')
     expect(wrapper.find('[data-test="search-input"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="buy-again"]').exists()).toBe(false)

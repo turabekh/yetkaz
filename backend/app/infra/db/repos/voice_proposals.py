@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -75,6 +75,7 @@ def to_proposal(row: VoiceProposalRow) -> Proposal:
         order_id=row.order_id,
         client_id=row.client_id,
         merged_request_ids=tuple(str(x) for x in row.merged_request_ids or []),
+        channel=row.channel,
     )
 
 
@@ -96,6 +97,7 @@ class SqlProposalRepo:
                 order_id=proposal.order_id,
                 client_id=proposal.client_id or proposal.id,
                 merged_request_ids=list(proposal.merged_request_ids),
+                channel=proposal.channel,
                 expires_at=proposal.expires_at,
                 created_at=proposal.created_at,
                 updated_at=proposal.updated_at,
@@ -119,17 +121,34 @@ class SqlProposalRepo:
         return None if row is None else to_proposal(row)
 
     async def open_for(
-        self, store_id: str, customer_id: str, lock: bool = False
+        self, store_id: str, customer_id: str, lock: bool = False, channel: str = "telegram"
     ) -> Proposal | None:
         query = select(VoiceProposalRow).where(
             VoiceProposalRow.store_id == store_id,
             VoiceProposalRow.customer_id == customer_id,
+            VoiceProposalRow.channel == channel,
             VoiceProposalRow.status == "open",
         )
         if lock:
             query = query.with_for_update()
         row = await self.session.scalar(query)
         return None if row is None else to_proposal(row)
+
+    async def for_request(self, store_id: str, request_id: str) -> str | None:
+        query = (
+            select(VoiceProposalRow.id)
+            .where(
+                VoiceProposalRow.store_id == store_id,
+                or_(
+                    VoiceProposalRow.voice_request_id == request_id,
+                    VoiceProposalRow.merged_request_ids.contains([request_id]),
+                ),
+            )
+            .order_by(VoiceProposalRow.created_at.desc())
+            .limit(1)
+        )
+        found = await self.session.scalar(query)
+        return None if found is None else str(found)
 
     async def save(self, proposal: Proposal) -> None:
         row = await self.session.get(VoiceProposalRow, proposal.id)

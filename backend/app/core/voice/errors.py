@@ -23,6 +23,7 @@ class VoiceAccountInactive(Forbidden):
 
 class VoiceTooMany(Conflict):
     code = "voice.too_many"
+    status = 429
     default_message = "Too many voice messages in the last hour."
 
 
@@ -49,3 +50,28 @@ class TextOrderAcknowledgement(Conflict):
         super().__init__(fields={"open_proposal": str(open_proposal).lower()})
         self.locale = locale
         self.open_proposal = open_proposal
+
+
+class VoiceAppOff(Conflict):
+    code = "voice.app_disabled"
+    default_message = "Voice orders in the app are switched off."
+
+
+class VoiceBadFormat(ValidationFailed):
+    code = "voice.bad_format"
+    default_message = "This audio format is not supported."
+
+
+class VoiceTooShort(ValidationFailed):
+    code = "voice.too_short"
+    default_message = "The recording is too short."
+
+
+class VoiceAudioInvalid(ValidationFailed):
+    code = "voice.audio_invalid"
+    default_message = "The audio file does not match its format."
+
+
+class VoiceIdempotencyInvalid(ValidationFailed):
+    code = "voice.idempotency_invalid"
+    default_message = "The Idempotency-Key header is too long."

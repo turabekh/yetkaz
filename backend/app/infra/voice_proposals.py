@@ -10,6 +10,7 @@ from app.core.jobs.service import JobsService
 from app.core.messaging.ports import Messenger
 from app.core.storage.ports import FileStorage
 from app.core.telegram.service import CallbackService
+from app.core.voice.app_intake import AppVoiceService
 from app.core.voice.operator import OperatorAlerts, OperatorConsole
 from app.core.voice.proposal_message import ProposalMessageService, ProposalTapService
 from app.core.voice.proposals import ProposalService
@@ -191,3 +192,23 @@ def operator_reply_job(clock: Clock, messenger: Messenger) -> Handler:
             ).answered(context.store_id, request_id, text, payload.get("keep_open") is True)
 
     return handle
+
+
+def app_voice_factory(clock: Clock, storage: FileStorage) -> Callable[[Any], AppVoiceService]:
+    proposals = proposal_service_factory(clock)
+    settings = settings_service_factory(clock)
+    audit = audit_service_factory(clock)
+
+    def build(session: Any) -> AppVoiceService:
+        return AppVoiceService(
+            SqlVoiceRequestRepo(session),
+            settings(session),
+            JobsService(SqlJobRepo(session), clock),
+            audit(session),
+            storage,
+            clock,
+            proposals(session),
+            SqlProposalRepo(session),
+        )
+
+    return build

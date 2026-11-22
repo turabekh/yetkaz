@@ -10,6 +10,10 @@ class VoiceRequestRepo(Protocol):
 
     async def get(self, store_id: str, request_id: str) -> VoiceRequest | None: ...
 
+    async def by_idempotency(
+        self, store_id: str, user_id: str, key: str
+    ) -> VoiceRequest | None: ...
+
     async def by_message(
         self, store_id: str, chat_id: int, message_id: int
     ) -> VoiceRequest | None: ...
@@ -52,6 +56,10 @@ class VoiceRequestRepo(Protocol):
     ) -> None: ...
 
     async def count_since(self, store_id: str, user_id: str, since: datetime) -> int: ...
+
+    async def latest_for_channel(
+        self, store_id: str, user_id: str, channel: str
+    ) -> VoiceRequest | None: ...
 
 
 class VoiceHintRepo(Protocol):

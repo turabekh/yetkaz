@@ -37,8 +37,8 @@ class VoiceRequest:
     id: str
     store_id: str
     user_id: str
-    telegram_chat_id: int
-    telegram_message_id: int
+    telegram_chat_id: int | None
+    telegram_message_id: int | None
     telegram_file_id: str | None
     telegram_file_unique_id: str | None
     duration_seconds: int | None
@@ -57,6 +57,8 @@ class VoiceRequest:
     operator_id: str | None = None
     cart_id: str | None = None
     kind: str = "voice"
+    channel: str = "telegram"
+    idempotency_key: str | None = None
 
 
 @dataclass(frozen=True)

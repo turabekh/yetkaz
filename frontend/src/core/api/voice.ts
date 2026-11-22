@@ -11,11 +11,14 @@ export interface VoiceCustomer {
   phone: string | null
 }
 
+export type VoiceChannel = 'telegram' | 'app'
+
 export interface VoiceQueueItem {
   id: string
   customer: VoiceCustomer
   new_customer: boolean
   kind: VoiceKind
+  channel?: VoiceChannel
   duration_seconds: number | null
   reason: string | null
   unknown_count: number
@@ -77,6 +80,7 @@ export interface VoiceRequestDetail {
   id: string
   status: string
   kind: VoiceKind
+  channel?: VoiceChannel
   duration_seconds: number | null
   created_at: string
   transcript: string | null

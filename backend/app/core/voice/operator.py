@@ -198,12 +198,15 @@ class OperatorConsole:
         return row
 
     async def audio(self, store_id: str, request_id: str) -> bytes:
+        return (await self.audio_file(store_id, request_id))[0]
+
+    async def audio_file(self, store_id: str, request_id: str) -> tuple[bytes, str]:
         row = await self.detail(store_id, request_id)
         key = row.request.audio_key
         stored = await self.storage.get(key) if key and self.storage else None
         if stored is None:
             raise VoiceAudioMissing()
-        return stored[0]
+        return stored[0], row.request.mime_type or "audio/ogg"
 
     def claim_active(self, row: QueueRow, minutes: int) -> bool:
         return (
@@ -313,7 +316,8 @@ class OperatorConsole:
             VoiceStatus.CONFIRMED,
         ):
             return SendResult(
-                await self.proposals.open_for(store_id, row.request.user_id), already_sent=True
+                await self.proposals.open_for(store_id, row.request.user_id, row.request.channel),
+                already_sent=True,
             )
         if row.request.status != VoiceStatus.NEEDS_OPERATOR:
             raise VoiceNotWaiting(fields={"status": row.request.status.value})
@@ -378,6 +382,7 @@ class OperatorConsole:
             self.clock.now(),
         )
         if reason in NOTIFIED_DISMISS_REASONS:
+            await self.remember_dismiss(store_id, row.request)
             await self.jobs.enqueue(
                 VOICE_OPERATOR_DISMISSED,
                 {"request_id": request_id},
@@ -394,6 +399,19 @@ class OperatorConsole:
             actor_id=actor_id,
         )
         return await self.detail(store_id, request_id)
+
+    async def remember_message(self, store_id: str, request: VoiceRequest, text: str) -> None:
+        now = self.clock.now()
+        parsed = dict((await self.requests.get(store_id, request.id) or request).parsed or {})
+        parsed["operator_message"] = {"text": text, "at": now.isoformat()}
+        await self.requests.set_parsed(store_id, request.id, parsed, now)
+
+    async def remember_dismiss(self, store_id: str, request: VoiceRequest) -> None:
+        locale = await self.repo.customer_locale(store_id, request.user_id)
+        locale = locale if locale in ("uz", "ru") else "uz"
+        text = str(await self.settings.get(f"voice.operator_dismiss_text_{locale}", store_id) or "")
+        if text:
+            await self.remember_message(store_id, request, text)
 
     async def reply(self, store_id: str, actor_id: str, request_id: str, text: str) -> QueueRow:
         body = text.strip()
@@ -420,6 +438,7 @@ class OperatorConsole:
             payload = {"request_id": request_id, "text": body}
             dedupe_key = f"{VOICE_OPERATOR_REPLY}:{request_id}"
             status = VoiceStatus.DISCARDED
+        await self.remember_message(store_id, row.request, body)
         await self.jobs.enqueue(VOICE_OPERATOR_REPLY, payload, store_id, dedupe_key=dedupe_key)
         await self.audit.record(
             "voice.operator_replied",
@@ -464,7 +483,7 @@ class OperatorAlerts:
         self, store_id: str, request_id: str, text: str, keep_open: bool = False
     ) -> bool:
         request = await self.requests.get(store_id, request_id)
-        if request is None or not text:
+        if request is None or not text or request.telegram_chat_id is None:
             return False
         if keep_open:
             await self.messenger.send(request.telegram_chat_id, text)
@@ -479,6 +498,8 @@ class OperatorAlerts:
     async def dismissed(self, store_id: str, request_id: str) -> bool:
         request = await self.requests.get(store_id, request_id)
         if request is None or request.status != VoiceStatus.DISCARDED:
+            return False
+        if request.telegram_chat_id is None:
             return False
         reason = (request.error or "").removeprefix(DISMISS_PREFIX)
         if reason not in NOTIFIED_DISMISS_REASONS:
