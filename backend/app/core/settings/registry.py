@@ -1028,6 +1028,37 @@ ENTRIES = (
         max=1000,
     ),
     SettingDef(
+        "voice.text_orders_enabled",
+        T.BOOL,
+        "voice",
+        "Accept typed orders in Telegram",
+        "When on, a typed shopping list in the bot goes through the same pipeline as a voice "
+        "order and other typed messages reach an operator. When off, typed messages get the "
+        "menu reply.",
+        default=True,
+    ),
+    SettingDef(
+        "voice.text_min_chars",
+        T.INT,
+        "voice",
+        "Shortest typed order",
+        "Typed messages shorter than this many characters get the menu reply instead of "
+        "reaching the order pipeline.",
+        default=2,
+        min=1,
+        max=100,
+    ),
+    SettingDef(
+        "voice.text_max_chars",
+        T.INT,
+        "voice",
+        "Longest typed order",
+        "Typed messages longer than this many characters are refused politely.",
+        default=1000,
+        min=10,
+        max=4000,
+    ),
+    SettingDef(
         "voice.operator_help_uz",
         T.TEXT,
         "voice",

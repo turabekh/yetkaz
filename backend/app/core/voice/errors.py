@@ -24,3 +24,28 @@ class VoiceAccountInactive(Forbidden):
 class VoiceTooMany(Conflict):
     code = "voice.too_many"
     default_message = "Too many voice messages in the last hour."
+
+
+class TextOrderTooLong(ValidationFailed):
+    code = "voice.text_too_long"
+    default_message = "The message is too long."
+
+
+class TextOrderTooShort(ValidationFailed):
+    code = "voice.text_too_short"
+    default_message = "The message is too short."
+
+
+class TextOrdersOff(Conflict):
+    code = "voice.text_orders_off"
+    default_message = "Typed orders are switched off."
+
+
+class TextOrderAcknowledgement(Conflict):
+    code = "voice.text_acknowledgement"
+    default_message = "The message is only an acknowledgement."
+
+    def __init__(self, locale: str, open_proposal: bool) -> None:
+        super().__init__(fields={"open_proposal": str(open_proposal).lower()})
+        self.locale = locale
+        self.open_proposal = open_proposal

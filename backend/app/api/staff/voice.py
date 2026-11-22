@@ -16,6 +16,7 @@ from app.core.catalog.customer_search import (
     CustomerSearch,
 )
 from app.core.catalog.storefront import ProductCard
+from app.core.voice.entities import VoiceRequest
 from app.core.voice.operator import (
     ConsoleConfig,
     OperatorConsole,
@@ -48,7 +49,7 @@ class QueueItemOut(BaseModel):
     customer: CustomerOut
     new_customer: bool
     kind: Literal["voice", "text"]
-    duration_seconds: int
+    duration_seconds: int | None
     reason: str | None
     unknown_count: int
     line_count: int
@@ -87,6 +88,10 @@ class DismissIn(BaseModel):
     reason: Literal["spam", "duplicate", "unclear", "called_customer"]
 
 
+class ReplyIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+
+
 class ClaimIn(BaseModel):
     takeover: bool = False
 
@@ -114,7 +119,7 @@ class DetailOut(BaseModel):
     id: str
     status: str
     kind: Literal["voice", "text"]
-    duration_seconds: int
+    duration_seconds: int | None
     created_at: datetime
     transcript: str | None
     language: str | None
@@ -144,7 +149,12 @@ class SearchItemsOut(BaseModel):
 
 
 def kind_of(row: QueueRow) -> Literal["voice", "text"]:
-    return "voice" if row.request.telegram_file_id else "text"
+    return "text" if row.request.kind == "text" else "voice"
+
+
+def line_count(request: VoiceRequest) -> int:
+    parsed = request.parsed or {}
+    return len(parsed.get("lines") or parsed.get("items") or [])
 
 
 def customer_out(row: QueueRow) -> CustomerOut:
@@ -164,7 +174,7 @@ def queue_item(row: QueueRow) -> QueueItemOut:
         duration_seconds=request.duration_seconds,
         reason=request.error,
         unknown_count=unknown_count(request),
-        line_count=len((request.parsed or {}).get("lines") or []),
+        line_count=line_count(request),
         created_at=request.created_at,
         claimed_by=row.operator_name if request.operator_id else None,
     )
@@ -371,6 +381,14 @@ async def dismiss_request(
     request_id: UUID, body: DismissIn, claims: VoiceClaims, consoles: Consoles, search: Search
 ) -> DetailOut:
     row = await consoles.dismiss(claims.store_id, claims.user_id, str(request_id), body.reason)
+    return await respond(row, claims, consoles, search)
+
+
+@router.post("/requests/{request_id}/reply", response_model=DetailOut)
+async def reply_request(
+    request_id: UUID, body: ReplyIn, claims: VoiceClaims, consoles: Consoles, search: Search
+) -> DetailOut:
+    row = await consoles.reply(claims.store_id, claims.user_id, str(request_id), body.text)
     return await respond(row, claims, consoles, search)
 
 

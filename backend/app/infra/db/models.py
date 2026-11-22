@@ -1178,6 +1178,12 @@ class VoiceRequestRow(IdMixin, StoreScopedMixin, Base):
             "status IN (" + ", ".join(f"'{s}'" for s in VOICE_STATUSES) + ")", name="status"
         ),
         CheckConstraint("duration_seconds >= 0", name="duration_positive"),
+        CheckConstraint("kind IN ('voice', 'text')", name="kind"),
+        CheckConstraint(
+            "kind <> 'voice' OR (telegram_file_id IS NOT NULL "
+            "AND telegram_file_unique_id IS NOT NULL AND duration_seconds IS NOT NULL)",
+            name="voice_file",
+        ),
         CheckConstraint("size_bytes IS NULL OR size_bytes >= 0", name="size_positive"),
         Index("ix_voice_requests_store_id_status_created_at", "store_id", "status", "created_at"),
     )
@@ -1187,10 +1193,11 @@ class VoiceRequestRow(IdMixin, StoreScopedMixin, Base):
     )
     telegram_chat_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     telegram_message_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    telegram_file_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    telegram_file_unique_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False, server_default="voice")
+    telegram_file_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    telegram_file_unique_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     audio_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    duration_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     mime_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
     size_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     provider: Mapped[str | None] = mapped_column(String(32), nullable=True)

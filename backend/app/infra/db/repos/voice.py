@@ -39,6 +39,7 @@ def to_request(row: VoiceRequestRow) -> VoiceRequest:
         error=row.error,
         operator_id=row.operator_id,
         cart_id=row.cart_id,
+        kind=row.kind,
     )
 
 
@@ -60,6 +61,11 @@ class SqlVoiceRequestRepo:
                 duration_seconds=request.duration_seconds,
                 mime_type=request.mime_type,
                 size_bytes=request.size_bytes,
+                kind=request.kind,
+                provider=request.provider,
+                transcript=request.transcript,
+                transcript_language=request.transcript_language,
+                parsed=request.parsed,
                 status=request.status.value,
                 created_at=request.created_at,
                 updated_at=request.updated_at,

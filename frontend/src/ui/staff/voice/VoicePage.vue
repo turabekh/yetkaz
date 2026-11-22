@@ -5,7 +5,7 @@ import type { DismissReason, VoiceCandidate } from '../../../core/api/voice'
 import type { ProductCardData } from '../../../core/api/catalog'
 import { formatMoneyAmount } from '../../../core/domain/money'
 import { formatQty } from '../../../core/domain/quantity'
-import { formatDuration, lineState, startVoicePolling, voiceClockMs, voiceSearchDebounceMs, type DraftLine } from '../../../core/domain/voice'
+import { formatDuration, lineState, replyMaxChars, replyValid, requestSource, startVoicePolling, voiceClockMs, voiceSearchDebounceMs, type DraftLine } from '../../../core/domain/voice'
 import { useVoiceStore, type LiveQueueItem } from '../../../core/stores/voice'
 import AppButton from '../../base/AppButton.vue'
 import EmptyState from '../../base/EmptyState.vue'
@@ -22,6 +22,7 @@ const query = ref('')
 const dismissOpen = ref(false)
 const reasons: DismissReason[] = ['spam', 'duplicate', 'unclear', 'called_customer']
 const audioFailed = ref(false)
+const replyText = ref('')
 let stop: (() => void) | null = null
 let clock: ReturnType<typeof setInterval> | null = null
 let searchTimer: ReturnType<typeof setTimeout> | null = null
@@ -45,7 +46,9 @@ function ageLabel(item: LiveQueueItem): string {
 }
 
 function subtitle(item: LiveQueueItem): string {
-  if (item.kind === 'text') return t('voiceConsole.textLines', { n: item.line_count })
+  const source = requestSource(item)
+  if (source === 'chat') return t('voiceConsole.chatMessage')
+  if (source === 'text') return t('voiceConsole.textLines', { n: item.line_count })
   const duration = formatDuration(item.duration_seconds)
   if (item.unknown_count > 0 && item.new_customer) return t('voiceConsole.voiceUnknownNew', { duration, n: item.unknown_count })
   if (item.unknown_count > 0) return t('voiceConsole.voiceUnknown', { duration, n: item.unknown_count })
@@ -67,6 +70,15 @@ function candidateLabel(candidate: VoiceCandidate): string {
 
 function lineError(key: number): boolean {
   return store.lineErrors[key] !== undefined
+}
+
+const isChat = computed(() => detail.value?.reason === 'chat_message')
+const replyCodes: Record<string, string> = { 'voice.claimed': 'replyClaimed', 'voice.not_waiting': 'replyNotWaiting', 'voice.reply_not_chat': 'replyNotChat', 'voice.reply_invalid': 'replyInvalid', 'validation.failed': 'replyInvalid' }
+const replyErrorText = computed(() => t(`voiceConsole.${replyCodes[store.replyError ?? ''] ?? 'replyError'}`))
+const replyDisabled = computed(() => store.readOnly || store.replyState === 'done' || !replyValid(replyText.value))
+
+function sendReply() {
+  void store.reply(replyText.value)
 }
 
 const seconds = computed(() => detail.value?.duration_seconds ?? 0)
@@ -100,6 +112,7 @@ function open(id: string) {
   dismissOpen.value = false
   playing.value = false
   audioFailed.value = false
+  replyText.value = ''
   current.value = 0
   void store.open(id)
 }
@@ -213,7 +226,7 @@ onBeforeUnmount(() => {
             <span>{{ t('voiceConsole.notWaiting') }}</span>
           </p>
 
-          <div v-if="detail.audio_url && !audioFailed" class="voice__player" data-test="audio-player">
+          <div v-if="detail.kind === 'voice' && detail.audio_url && !audioFailed" class="voice__player" data-test="audio-player">
             <audio ref="audio" :src="detail.audio_url" preload="metadata" @play="playing = true" @pause="playing = false" @ended="playing = false" @error="audioFailed = true" @timeupdate="current = audio?.currentTime ?? 0" />
             <button type="button" class="voice__play" :aria-label="playing ? t('voiceConsole.pause') : t('voiceConsole.play')" data-test="audio-play" @click="togglePlay">
               <q-icon :name="playing ? 'o_pause' : 'o_play_arrow'" size="22px" />
@@ -225,9 +238,28 @@ onBeforeUnmount(() => {
           <p v-else-if="detail.kind === 'voice'" class="voice__muted" role="status" data-test="no-audio">{{ t('voiceConsole.noAudio') }}</p>
 
           <div class="voice__transcript">
-            <div class="voice__label">{{ t('voiceConsole.transcript') }}</div>
+            <div class="voice__label" data-test="transcript-label">{{ detail.kind === 'text' ? t('voiceConsole.typedText') : t('voiceConsole.transcript') }}</div>
             <div class="voice__said" data-test="transcript">{{ detail.transcript ?? t('voiceConsole.noTranscript') }}</div>
           </div>
+          <div v-if="isChat" class="voice__reply" data-test="reply-box">
+            <label class="voice__label" for="voice-reply">{{ t('voiceConsole.replyLabel') }}</label>
+            <textarea id="voice-reply" v-model="replyText" class="voice__textarea" rows="3" :maxlength="replyMaxChars" :placeholder="t('voiceConsole.replyPlaceholder')" :disabled="store.readOnly || store.replyState === 'done'" data-test="reply-text" />
+            <span class="voice__muted voice__counter" aria-live="polite" data-test="reply-counter">{{ t('voiceConsole.replyCounter', { n: replyText.length, max: replyMaxChars }) }}</span>
+            <AppButton type="button" :label="t('voiceConsole.replySend')" icon="o_send" :loading="store.replyState === 'pending'" :disabled="replyDisabled" data-test="reply-send" @click="sendReply" />
+            <p v-if="store.replyState === 'done'" class="voice__done" role="status" data-test="reply-done">
+              <q-icon name="o_check_circle" size="18px" />
+              <span>{{ t('voiceConsole.replySent') }}</span>
+            </p>
+            <p v-else-if="store.replyKeptOpen" class="voice__done" role="status" data-test="reply-kept-open">
+              <q-icon name="o_check_circle" size="18px" />
+              <span>{{ t('voiceConsole.replySentOpen') }}</span>
+            </p>
+            <p v-else-if="store.replyState === 'error'" class="voice__error" role="alert" data-test="reply-error">
+              <q-icon name="o_error" size="18px" />
+              <span>{{ replyErrorText }}</span>
+            </p>
+          </div>
+
 
           <EmptyState v-if="store.lines.length === 0" :text="t('voiceConsole.emptyLines')" data-test="lines-empty" />
           <div v-else class="voice__table-wrap">
@@ -372,6 +404,9 @@ onBeforeUnmount(() => {
 .voice__transcript { display: flex; flex-direction: column; gap: var(--space-1); }
 .voice__label { font-size: var(--text-xs); font-weight: 700; color: var(--ink-2); }
 .voice__said { font-size: var(--text-md); line-height: 1.5; font-weight: 500; }
+.voice__reply { display: flex; flex-direction: column; gap: var(--space-2); }
+.voice__textarea { min-height: calc(var(--touch) * 2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--line-strong); font: inherit; background: var(--surface); color: var(--ink); resize: vertical; }
+.voice__counter { align-self: flex-end; font-variant-numeric: tabular-nums; }
 .voice__table-wrap { overflow-x: auto; }
 .voice__table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: var(--text-sm); }
 .voice__table th { text-align: left; color: var(--ink-2); font-size: var(--text-xs); font-weight: 700; padding: var(--space-2); border-bottom: 1px solid var(--line); }

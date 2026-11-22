@@ -113,6 +113,7 @@ export function voiceApi(client: ApiClient = api) {
     send: (id: string, lines: OperatorLine[]) => client.request<VoiceSendResult>(`${path(id)}/send`, json('POST', { lines })),
     release: (id: string) => client.request<VoiceRequestDetail>(`${path(id)}/release`, { method: 'POST' }),
     dismiss: (id: string, reason: DismissReason) => client.request<VoiceRequestDetail>(`${path(id)}/dismiss`, json('POST', { reason })),
+    reply: (id: string, text: string) => client.request<VoiceRequestDetail>(`${path(id)}/reply`, json('POST', { text })),
     search: (q: string, limit = 10) => client.request<{ items: ProductCardData[]; query: string }>(`${base}/products?${new URLSearchParams({ q, limit: String(limit) }).toString()}`)
   }
 }

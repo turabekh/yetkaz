@@ -137,3 +137,17 @@ export function toOperatorLines(lines: readonly DraftLine[]): OperatorLine[] {
 export function stepOf(line: DraftLine): number {
   return line.product === null ? 1 : Number(line.product.step)
 }
+
+export const replyMaxChars = 1000
+
+export type RequestSource = 'voice' | 'text' | 'chat'
+
+export function requestSource(request: { kind: string; reason: string | null }): RequestSource {
+  if (request.kind !== 'text') return 'voice'
+  return request.reason === 'chat_message' ? 'chat' : 'text'
+}
+
+export function replyValid(text: string): boolean {
+  const trimmed = text.trim()
+  return trimmed.length >= 1 && text.length <= replyMaxChars
+}

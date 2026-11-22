@@ -9,6 +9,7 @@ from app.bot.routers import (
     link,
     proposals,
     substitutions,
+    text_orders,
     voice,
 )
 from app.bot.services import BotServices
@@ -24,5 +25,6 @@ def build_dispatcher(services: BotServices) -> Dispatcher:
     dispatcher.include_router(couriers.build_router())
     dispatcher.include_router(addresses.build_router())
     dispatcher.include_router(voice.build_router())
+    dispatcher.include_router(text_orders.build_router())
     dispatcher.include_router(customer.build_router())
     return dispatcher

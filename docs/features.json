@@ -1199,7 +1199,9 @@
         "A typed list in the bot goes through parse, match and proposal the same way",
         "Ordinary chat that is not an order goes to the operator as a message"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-20T07:53:26Z",
+      "finished_at": "2026-11-22T22:21:31Z"
     },
     {
       "id": "F-309",

@@ -73,5 +73,10 @@
   "proposal_refused_choice_pending": "Iltimos, avval har bir qator uchun mahsulotni tanlang.",
   "proposal_refused_empty": "Ro‘yxatda mahsulot qolmadi. Iltimos, buyurtmani qaytadan yuboring.",
   "proposal_refused_outside_zones": "Kechirasiz, manzilingiz yetkazib berish hududidan tashqarida.",
-  "voice_ack_follow_up": "Qo‘shib qo‘yaman…"
+  "voice_ack_follow_up": "Qo‘shib qo‘yaman…",
+  "text_ack": "Xabaringizni oldim, bir daqiqa…",
+  "text_ack_confirm_hint": "Buyurtmani tasdiqlash uchun «Tasdiqlash» tugmasini bosing.",
+  "text_ack_thanks": "Rahmat! Buyurtma berish uchun mahsulotlar ro‘yxatini yozing yoki ovozli xabar yuboring.",
+  "text_too_long": "Xabaringiz juda uzun. Iltimos, {max_chars} belgidan qisqaroq yozing yoki ovozli xabar yuboring.",
+  "text_too_many": "Siz juda ko‘p xabar yubordingiz. Iltimos, birozdan keyin qayta urinib ko‘ring yoki menyudan foydalaning."
 }

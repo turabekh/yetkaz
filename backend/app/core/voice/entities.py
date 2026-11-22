@@ -39,9 +39,9 @@ class VoiceRequest:
     user_id: str
     telegram_chat_id: int
     telegram_message_id: int
-    telegram_file_id: str
-    telegram_file_unique_id: str
-    duration_seconds: int
+    telegram_file_id: str | None
+    telegram_file_unique_id: str | None
+    duration_seconds: int | None
     status: VoiceStatus
     created_at: datetime
     updated_at: datetime
@@ -56,6 +56,7 @@ class VoiceRequest:
     error: str | None = None
     operator_id: str | None = None
     cart_id: str | None = None
+    kind: str = "voice"
 
 
 @dataclass(frozen=True)
@@ -64,3 +65,10 @@ class IntakeResult:
     created: bool
     locale: str
     follow_up: bool = False
+
+
+@dataclass(frozen=True)
+class TextMessage:
+    chat_id: int
+    message_id: int
+    text: str

@@ -21,15 +21,26 @@ from app.core.messaging.ports import (
 )
 from app.core.settings.service import SettingsService
 from app.core.storage.ports import FileStorage
+from app.core.voice.acknowledgements import is_acknowledgement
 from app.core.voice.audio import AudioConversionFailed
 from app.core.voice.entities import (
     IntakeResult,
     TelegramSender,
+    TextMessage,
     VoiceMessage,
     VoiceRequest,
     VoiceStatus,
 )
-from app.core.voice.errors import VoiceAccountInactive, VoiceTooLarge, VoiceTooLong, VoiceTooMany
+from app.core.voice.errors import (
+    TextOrderAcknowledgement,
+    TextOrdersOff,
+    TextOrderTooLong,
+    TextOrderTooShort,
+    VoiceAccountInactive,
+    VoiceTooLarge,
+    VoiceTooLong,
+    VoiceTooMany,
+)
 from app.core.voice.matching import (
     CatalogMatcher,
     LineMatch,
@@ -54,6 +65,11 @@ from app.core.voice.proposals import ProposalService
 from app.core.voice.stt import SpeechToText, SttRejected, Transcript
 
 AUDIO_CONTENT_TYPE = "audio/ogg"
+TEXT_ORDERS_KEY = "voice.text_orders_enabled"
+TEXT_MIN_KEY = "voice.text_min_chars"
+TEXT_MAX_KEY = "voice.text_max_chars"
+TEXT_PROVIDER = "text"
+KIND_TEXT = "text"
 ERROR_TOO_LARGE = "voice.too_large"
 ERROR_DOWNLOAD_FAILED = "voice.download_failed"
 ERROR_STORE_FAILED = "voice.store_failed"
@@ -178,6 +194,70 @@ class VoiceIntakeService:
         follow_up = await self.has_open_proposal(user.id)
         return IntakeResult(request, True, sender_locale(user, sender, chat_locale), follow_up)
 
+    async def receive_text(
+        self, sender: TelegramSender, message: TextMessage, chat_locale: str | None = None
+    ) -> IntakeResult:
+        if not bool(await self.settings.get(TEXT_ORDERS_KEY, self.store_id)):
+            raise TextOrdersOff()
+        existing = await self.repo.by_message(self.store_id, message.chat_id, message.message_id)
+        if existing is not None:
+            return await self.known(existing, sender, chat_locale)
+        text = message.text.strip()
+        if is_acknowledgement(text):
+            await self.refuse_acknowledgement(sender, chat_locale)
+        min_chars = int(await self.settings.get(TEXT_MIN_KEY, self.store_id))
+        max_chars = int(await self.settings.get(TEXT_MAX_KEY, self.store_id))
+        if len(text) < min_chars:
+            raise TextOrderTooShort(fields={"min_chars": str(min_chars)})
+        if len(text) > max_chars:
+            raise TextOrderTooLong(fields={"max_chars": str(max_chars)})
+        user = await self.customer_for(sender, chat_locale, via=KIND_TEXT)
+        locale = sender_locale(user, sender, chat_locale)
+        now = self.clock.now()
+        request = VoiceRequest(
+            id=new_id(),
+            store_id=self.store_id,
+            user_id=user.id,
+            telegram_chat_id=message.chat_id,
+            telegram_message_id=message.message_id,
+            telegram_file_id=None,
+            telegram_file_unique_id=None,
+            duration_seconds=None,
+            status=VoiceStatus.TRANSCRIBED,
+            created_at=now,
+            updated_at=now,
+            provider=TEXT_PROVIDER,
+            transcript=text,
+            transcript_language=locale,
+            kind=KIND_TEXT,
+        )
+        if not await self.repo.add_once(request):
+            raced = await self.repo.by_message(self.store_id, message.chat_id, message.message_id)
+            if raced is None:
+                raise RuntimeError("voice request vanished")
+            return await self.known(raced, sender, chat_locale)
+        await self.jobs.enqueue(
+            VOICE_PROCESS,
+            {"request_id": request.id},
+            self.store_id,
+            dedupe_key=process_dedupe_key(request.id),
+        )
+        await self.audit.record(
+            "voice.text_received",
+            "voice_request",
+            request.id,
+            after={"kind": KIND_TEXT, "chars": len(text), "status": request.status.value},
+            store_id=self.store_id,
+            actor_id=user.id,
+        )
+        follow_up = await self.has_open_proposal(user.id)
+        return IntakeResult(request, True, locale, follow_up)
+
+    async def refuse_acknowledgement(self, sender: TelegramSender, chat_locale: str | None) -> None:
+        user = await self.users.get_customer_by_telegram_id(self.store_id, sender.telegram_id)
+        open_proposal = user is not None and await self.has_open_proposal(user.id)
+        raise TextOrderAcknowledgement(sender_locale(user, sender, chat_locale), open_proposal)
+
     async def has_open_proposal(self, customer_id: str) -> bool:
         if self.open_proposals is None:
             return False
@@ -190,7 +270,9 @@ class VoiceIntakeService:
         follow_up = await self.has_open_proposal(request.user_id)
         return IntakeResult(request, False, sender_locale(user, sender, chat_locale), follow_up)
 
-    async def customer_for(self, sender: TelegramSender, chat_locale: str | None) -> User:
+    async def customer_for(
+        self, sender: TelegramSender, chat_locale: str | None, via: str = "voice"
+    ) -> User:
         user = await self.users.get_customer_by_telegram_id(self.store_id, sender.telegram_id)
         if user is not None:
             if not user.active:
@@ -209,7 +291,7 @@ class VoiceIntakeService:
             "account.telegram_bot_customer",
             "user",
             user.id,
-            after={"telegram_id": sender.telegram_id, "created": True, "via": "voice"},
+            after={"telegram_id": sender.telegram_id, "created": True, "via": via},
             store_id=self.store_id,
             actor_id=user.id,
         )

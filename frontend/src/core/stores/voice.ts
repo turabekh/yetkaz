@@ -5,7 +5,7 @@ import { voiceApi, type DismissReason, type VoiceApi, type VoiceQueue, type Voic
 import { clockOffsetMs } from '../domain/operations'
 import { milliToText, stepDown, stepUp, toMilli } from '../domain/quantity'
 import {
-  ageMinutes, candidateFromProduct, canSend, draftFromDetail, draftSummary, lineErrorsByKey, needsAttention, newRequestIds, sentKeys, stepOf, toOperatorLines,
+  ageMinutes, candidateFromProduct, canSend, draftFromDetail, draftSummary, lineErrorsByKey, needsAttention, newRequestIds, replyValid, sentKeys, stepOf, toOperatorLines,
   voiceSaveDebounceMs, voiceSaveTimeoutMs, type DraftLine, type DraftSummary
 } from '../domain/voice'
 import { errorCodeOf } from '../i18n/errors'
@@ -72,6 +72,9 @@ export const useVoiceStore = defineStore('voice', {
     sendResult: null as VoiceSendResult | null,
     dismissState: 'idle' as PendingState,
     dismissError: null as string | null,
+    replyState: 'idle' as PendingState,
+    replyKeptOpen: false,
+    replyError: null as string | null,
     epoch: 0,
     searchQuery: '',
     searchResults: [] as ProductCardData[],
@@ -88,7 +91,7 @@ export const useVoiceStore = defineStore('voice', {
       return draftSummary(state.lines)
     },
     readOnly(state): boolean {
-      return state.claimedBy !== null || state.sendState === 'pending' || (state.detail !== null && state.detail.status !== 'needs_operator')
+      return state.claimedBy !== null || state.sendState === 'pending' || state.replyState === 'pending' || (state.detail !== null && state.detail.status !== 'needs_operator')
     },
     sendable(state): boolean {
       return canSend(state.lines) && state.claimedBy === null && state.detail !== null && state.detail.status === 'needs_operator'
@@ -171,7 +174,7 @@ export const useVoiceStore = defineStore('voice', {
     leave() {
       const id = this.openId
       if (id === null) return
-      const owned = this.claimedBy === null && this.detail !== null && this.detail.status === 'needs_operator' && this.sendState !== 'done' && this.dismissState !== 'done'
+      const owned = this.claimedBy === null && this.detail !== null && this.detail.status === 'needs_operator' && this.sendState !== 'done' && this.dismissState !== 'done' && this.replyState !== 'done'
       const payload = this.dirty || saveTimer !== null ? toOperatorLines(this.lines) : null
       clearSaveTimer()
       this.dirty = false
@@ -204,6 +207,9 @@ export const useVoiceStore = defineStore('voice', {
         this.sendError = null
         this.dismissState = 'idle'
         this.dismissError = null
+        this.replyState = 'idle'
+        this.replyError = null
+        this.replyKeptOpen = false
         this.saveState = 'idle'
         this.saveError = null
         this.claimedBy = null
@@ -421,6 +427,46 @@ export const useVoiceStore = defineStore('voice', {
         if (seq !== this.detailSeq) return
         this.dismissError = errorCodeOf(error)
         this.dismissState = 'error'
+      }
+    },
+    async reply(text: string) {
+      const id = this.openId
+      if (id === null || this.replyState === 'pending' || this.readOnly) return
+      if (!replyValid(text)) {
+        this.replyState = 'error'
+        this.replyError = 'voice.reply_invalid'
+        return
+      }
+      this.replyState = 'pending'
+      this.replyError = null
+      this.replyKeptOpen = false
+      const seq = this.detailSeq
+      const epoch = this.epoch
+      clearSaveTimer()
+      saveGen += 1
+      this.dirty = false
+      try {
+        const detail = await client.reply(id, text)
+        if (seq !== this.detailSeq || epoch !== this.epoch) return
+        this.detail = detail
+        if (detail.status === 'needs_operator') {
+          this.replyState = 'idle'
+          this.replyKeptOpen = true
+          return
+        }
+        this.replyState = 'done'
+        if (this.queue !== null) {
+          const items = this.queue.items.filter((item) => item.id !== id)
+          this.queue = { ...this.queue, items, count: Math.max(0, this.queue.count - (this.queue.items.length - items.length)) }
+          this.knownIds = items.map((item) => item.id)
+          this.count = this.queue.count
+        }
+        void this.load()
+      } catch (error) {
+        if (seq !== this.detailSeq || epoch !== this.epoch) return
+        this.replyError = errorCodeOf(error)
+        this.replyState = 'error'
+        if (this.replyError === 'voice.claimed') this.claimedBy = (error instanceof ApiError ? error.fields?.claimed_by : undefined) ?? ''
       }
     }
   }

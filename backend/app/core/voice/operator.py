@@ -9,7 +9,12 @@ from app.core.catalog.aliases import AliasLearning, fix_key
 from app.core.catalog.ports import ProductRepo
 from app.core.clock import Clock
 from app.core.errors import Conflict, NotFound, ValidationFailed
-from app.core.jobs.registry import VOICE_OPERATOR_ALERT, VOICE_OPERATOR_DISMISSED
+from app.core.ids import new_id
+from app.core.jobs.registry import (
+    VOICE_OPERATOR_ALERT,
+    VOICE_OPERATOR_DISMISSED,
+    VOICE_OPERATOR_REPLY,
+)
 from app.core.jobs.service import JobsService
 from app.core.messaging.ports import Messenger
 from app.core.orders.cart import line_cap
@@ -22,6 +27,9 @@ from app.core.voice.proposals import Proposal, ProposalEmpty, ProposalService
 DismissReason = Literal["spam", "duplicate", "unclear", "called_customer"]
 NOTIFIED_DISMISS_REASONS = frozenset({"duplicate", "unclear"})
 DISMISS_PREFIX = "dismissed:"
+ANSWERED_REASON = "answered"
+CHAT_REASON = "chat_message"
+REPLY_MAX_CHARS = 1000
 CLAIM_KEY = "voice.operator_claim_minutes"
 LEARNED_KEYS = "learned_fix_keys"
 SOUND_KEY = "voice.operator_sound"
@@ -47,6 +55,16 @@ class VoiceAudioMissing(NotFound):
 class VoiceLinesInvalid(ValidationFailed):
     code = "voice.lines_invalid"
     default_message = "Some lines are not valid."
+
+
+class VoiceReplyNotChat(Conflict):
+    code = "voice.reply_not_chat"
+    default_message = "Only a chat message can be answered with a reply."
+
+
+class VoiceReplyInvalid(ValidationFailed):
+    code = "voice.reply_invalid"
+    default_message = "The reply must be 1 to 1000 characters."
 
 
 class OperatorRequestNotFound(NotFound):
@@ -377,6 +395,48 @@ class OperatorConsole:
         )
         return await self.detail(store_id, request_id)
 
+    async def reply(self, store_id: str, actor_id: str, request_id: str, text: str) -> QueueRow:
+        body = text.strip()
+        if not body or len(body) > REPLY_MAX_CHARS:
+            raise VoiceReplyInvalid(fields={"max_chars": str(REPLY_MAX_CHARS)})
+        row = await self.waiting(store_id, request_id)
+        await self.ensure_holder(store_id, row, actor_id)
+        if row.request.error != CHAT_REASON:
+            raise VoiceReplyNotChat(fields={"reason": row.request.error or ""})
+        keep_open = bool((row.request.parsed or {}).get("items"))
+        if keep_open:
+            reply_id = new_id()
+            payload: dict[str, Any] = {"request_id": request_id, "text": body, "keep_open": True}
+            dedupe_key = f"{VOICE_OPERATOR_REPLY}:{request_id}:{reply_id}"
+            status = VoiceStatus.NEEDS_OPERATOR
+        else:
+            await self.requests.set_status(
+                store_id,
+                request_id,
+                VoiceStatus.DISCARDED,
+                f"{DISMISS_PREFIX}{ANSWERED_REASON}",
+                self.clock.now(),
+            )
+            payload = {"request_id": request_id, "text": body}
+            dedupe_key = f"{VOICE_OPERATOR_REPLY}:{request_id}"
+            status = VoiceStatus.DISCARDED
+        await self.jobs.enqueue(VOICE_OPERATOR_REPLY, payload, store_id, dedupe_key=dedupe_key)
+        await self.audit.record(
+            "voice.operator_replied",
+            "voice_request",
+            request_id,
+            before={"status": row.request.status.value},
+            after={
+                "status": status.value,
+                "reason": ANSWERED_REASON,
+                "chars": len(body),
+                "kept_open": keep_open,
+            },
+            store_id=store_id,
+            actor_id=actor_id,
+        )
+        return await self.detail(store_id, request_id)
+
 
 @dataclass
 class OperatorAlerts:
@@ -399,6 +459,22 @@ class OperatorAlerts:
                 await self.messenger.send(operator.telegram_id, text)
                 sent += 1
         return sent
+
+    async def answered(
+        self, store_id: str, request_id: str, text: str, keep_open: bool = False
+    ) -> bool:
+        request = await self.requests.get(store_id, request_id)
+        if request is None or not text:
+            return False
+        if keep_open:
+            await self.messenger.send(request.telegram_chat_id, text)
+            return True
+        if request.status != VoiceStatus.DISCARDED:
+            return False
+        if request.error != f"{DISMISS_PREFIX}{ANSWERED_REASON}" or not text:
+            return False
+        await self.messenger.send(request.telegram_chat_id, text)
+        return True
 
     async def dismissed(self, store_id: str, request_id: str) -> bool:
         request = await self.requests.get(store_id, request_id)

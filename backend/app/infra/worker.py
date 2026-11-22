@@ -15,6 +15,7 @@ from app.core.jobs.registry import (
     SUBSTITUTION_NOTIFY,
     VOICE_OPERATOR_ALERT,
     VOICE_OPERATOR_DISMISSED,
+    VOICE_OPERATOR_REPLY,
     VOICE_PROCESS,
     VOICE_PROPOSAL_EXPIRE,
     VOICE_PROPOSAL_SEND,
@@ -68,6 +69,7 @@ def worker_handlers(
     from app.infra.voice_proposals import (
         operator_alert_job,
         operator_dismissed_job,
+        operator_reply_job,
         proposal_expire_job,
         proposal_send_job,
     )
@@ -87,6 +89,7 @@ def worker_handlers(
         VOICE_PROPOSAL_EXPIRE: proposal_expire_job(clock),
         VOICE_OPERATOR_ALERT: operator_alert_job(clock, messenger),
         VOICE_OPERATOR_DISMISSED: operator_dismissed_job(clock, messenger),
+        VOICE_OPERATOR_REPLY: operator_reply_job(clock, messenger),
     }
 
 

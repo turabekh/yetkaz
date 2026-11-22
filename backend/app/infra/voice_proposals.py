@@ -170,3 +170,24 @@ def operator_dismissed_job(clock: Clock, messenger: Messenger) -> Handler:
             ).dismissed(context.store_id, request_id)
 
     return handle
+
+
+def operator_reply_job(clock: Clock, messenger: Messenger) -> Handler:
+    settings = settings_service_factory(clock)
+
+    async def handle(payload: dict[str, Any], context: JobContext) -> None:
+        request_id = payload.get("request_id")
+        text = payload.get("text")
+        if not isinstance(request_id, str) or not isinstance(text, str):
+            return
+        if context.unit_of_work is None:
+            return
+        async with context.unit_of_work() as session:
+            await OperatorAlerts(
+                SqlOperatorRepo(session),
+                SqlVoiceRequestRepo(session),
+                settings(session),
+                messenger,
+            ).answered(context.store_id, request_id, text, payload.get("keep_open") is True)
+
+    return handle
