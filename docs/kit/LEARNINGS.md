@@ -65,3 +65,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Worker tests: jobs are claimed oldest-first across all stores, and other committed tests leave queued jobs; make the job under test the oldest (set run_at far in the past) or the worker runs someone else's job. (2026-11-18)
 - Timing tests in the full suite run against a bloated test DB under load: ANALYZE the table inside the test after bulk inserts, otherwise p95 can jump 10x (F-205 search 30 ms → 330 ms). (2026-11-19)
 - Rows created in one transaction with the app clock share created_at and UUIDv7 ids are random within a millisecond: never assert on the DB order of such rows without an explicit sequence; compare sorted values. (2026-11-20)
+
+## voice
+
+- Russian inflected product words (моркови 0.75, помидоров 0.7 word_similarity) stay below voice.match_sure 0.80 in production too; learned aliases or a stemming step are the fix, not threshold changes. (2026-11-23)

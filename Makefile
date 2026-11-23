@@ -1,6 +1,7 @@
 .PHONY: up down build restart logs ps verify migrate seed e2e stt-eval status kickoff autopilot sh-py sh-web psql
 
 N ?= 3
+ARGS ?=
 
 up:
 	@test -f .env || cp .env.example .env
@@ -35,7 +36,7 @@ e2e:
 	docker compose --profile e2e run --rm e2e
 
 stt-eval:
-	docker compose exec -T py uv run python -m eval.voice.run
+	docker compose exec -T py uv run python -m eval.voice.run $(ARGS)
 
 status:
 	@python3 scripts/kit.py status

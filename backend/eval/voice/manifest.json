@@ -1,0 +1,65 @@
+[
+  {
+    "id": "placeholder-uz-01",
+    "file": "samples/placeholder/uz-01.ogg",
+    "language": "uz",
+    "transcript": "ikki kilo kartoshka va bir kilo piyoz",
+    "items": [
+      {"product": "Kartoshka", "qty": "2", "unit": "kg"},
+      {"product": "Piyoz", "qty": "1", "unit": "kg"}
+    ],
+    "notes": "synthetic tone; the fake provider returns the reference transcript"
+  },
+  {
+    "id": "placeholder-uz-02",
+    "file": "samples/placeholder/uz-02.ogg",
+    "language": "uz",
+    "transcript": "uchta patir non, bir kilo shakar",
+    "items": [
+      {"product": "Patir non", "qty": "3", "unit": "piece"},
+      {"product": "Shakar", "qty": "1", "unit": "kg"}
+    ],
+    "notes": "synthetic tone"
+  },
+  {
+    "id": "placeholder-uz-03",
+    "file": "samples/placeholder/uz-03.ogg",
+    "language": "uz",
+    "transcript": "yarim kilo tvorog iltimos",
+    "items": [
+      {"product": "Tvorog", "qty": "0.5", "unit": "kg"}
+    ],
+    "notes": "synthetic tone"
+  },
+  {
+    "id": "placeholder-ru-01",
+    "file": "samples/placeholder/ru-01.ogg",
+    "language": "ru",
+    "transcript": "два кило картофеля и кило морковь",
+    "items": [
+      {"product": "Kartoshka", "qty": "2", "unit": "kg"},
+      {"product": "Sabzi", "qty": "1", "unit": "kg"}
+    ],
+    "notes": "synthetic tone"
+  },
+  {
+    "id": "placeholder-ru-02",
+    "file": "samples/placeholder/ru-02.ogg",
+    "language": "ru",
+    "transcript": "бананы два килограмма",
+    "items": [
+      {"product": "Banan", "qty": "2", "unit": "kg"}
+    ],
+    "notes": "synthetic tone"
+  },
+  {
+    "id": "placeholder-ru-03",
+    "file": "samples/placeholder/ru-03.ogg",
+    "language": "ru",
+    "transcript": "три килограмма помидоры, пожалуйста",
+    "items": [
+      {"product": "Pomidor", "qty": "3", "unit": "kg"}
+    ],
+    "notes": "synthetic tone"
+  }
+]

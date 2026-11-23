@@ -14,3 +14,4 @@ dist/
 docs/features.tmp
 test-results/
 playwright-report/
+backend/eval/voice/samples/real/

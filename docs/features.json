@@ -1240,7 +1240,9 @@
         "`make stt-eval` runs each configured provider over the manifest and prints word error rate, item recall, wrong-product rate and latency",
         "Ships with placeholder samples and instructions to add real recordings"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-22T23:55:53Z",
+      "finished_at": "2026-11-23T00:34:07Z"
     },
     {
       "id": "F-311",
