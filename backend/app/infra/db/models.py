@@ -1179,7 +1179,8 @@ class VoiceRequestRow(IdMixin, StoreScopedMixin, Base):
         CheckConstraint(
             "(channel = 'telegram' AND telegram_chat_id IS NOT NULL "
             "AND telegram_message_id IS NOT NULL) OR (channel = 'app' AND user_id IS NOT NULL "
-            "AND audio_key IS NOT NULL AND duration_seconds IS NOT NULL)",
+            "AND (audio_key IS NOT NULL OR audio_deleted_at IS NOT NULL) "
+            "AND duration_seconds IS NOT NULL)",
             name="channel_source",
         ),
         CheckConstraint(
@@ -1194,6 +1195,13 @@ class VoiceRequestRow(IdMixin, StoreScopedMixin, Base):
         ),
         CheckConstraint("size_bytes IS NULL OR size_bytes >= 0", name="size_positive"),
         Index("ix_voice_requests_store_id_status_created_at", "store_id", "status", "created_at"),
+        Index(
+            "ix_voice_requests_store_id_created_at_audio",
+            "store_id",
+            "created_at",
+            "id",
+            postgresql_where=text("audio_key IS NOT NULL"),
+        ),
     )
 
     user_id: Mapped[str] = mapped_column(
@@ -1223,6 +1231,12 @@ class VoiceRequestRow(IdMixin, StoreScopedMixin, Base):
     claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cart_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("carts.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    audio_deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    sweep_requeued_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
 

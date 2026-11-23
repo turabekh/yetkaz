@@ -236,6 +236,7 @@ onBeforeUnmount(() => {
             <span class="voice__time" data-test="audio-time">{{ t('voiceConsole.time', { current: formatDuration(current), total }) }}</span>
             <button type="button" class="voice__rate" :aria-label="t('voiceConsole.speedLabel', { rate: rateText })" :aria-pressed="rate !== 1" data-test="audio-rate" @click="toggleRate">{{ rateLabel }}</button>
           </div>
+          <p v-else-if="detail.kind === 'voice' && detail.audio_deleted_at" class="voice__muted" role="status" data-test="audio-deleted">{{ t('voiceConsole.audioDeleted') }}</p>
           <p v-else-if="detail.kind === 'voice'" class="voice__muted" role="status" data-test="no-audio">{{ t('voiceConsole.noAudio') }}</p>
 
           <div class="voice__transcript">

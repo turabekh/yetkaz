@@ -14,6 +14,8 @@ from app.core.jobs.service import JobsService, Worker
 from app.core.messaging.fakes import FakeMessenger
 from app.core.orders.cart_jobs import PRUNE_SCHEDULED_KEY
 from app.core.settings.fakes import FakeEnvironment
+from app.core.voice.retention import RETENTION_SCHEDULED_KEY
+from app.core.voice.stuck import STUCK_SCHEDULED_KEY
 from app.infra.accounts import settings_service_factory
 from app.infra.db.engine import build_session_factory, unit_of_work_factory
 from app.infra.db.models import JobRow, ProductRow, UserRow
@@ -228,7 +230,12 @@ async def test_two_worker_starts_through_real_wiring_leave_one_scheduled_job(
         await wired_worker(db_engine, committed_store, clock, name).run_once()
     rows = await committed_jobs(db_engine, committed_store)
     assert sorted((r.status, r.dedupe_key) for r in rows) == sorted(
-        [("queued", SCHEDULED_KEY), ("queued", PRUNE_SCHEDULED_KEY)]
+        [
+            ("queued", SCHEDULED_KEY),
+            ("queued", PRUNE_SCHEDULED_KEY),
+            ("queued", RETENTION_SCHEDULED_KEY),
+            ("queued", STUCK_SCHEDULED_KEY),
+        ]
     )
 
 

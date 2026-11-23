@@ -42,7 +42,7 @@ const detail = (overrides: Partial<VoiceRequestDetail> = {}): VoiceRequestDetail
     { item: { phrase: 'bitta katta gazli suv' }, status: 'choice', chosen: null, qty: '1.000', candidates: [water1, water2] },
     { item: { phrase: 'goʻshtdan bir kilo' }, status: 'unknown', chosen: null, qty: '1.000', candidates: [] }
   ],
-  operator_lines: null, audio_url: '/api/staff/voice/requests/r1/audio', customer: { first_name: 'Zara', phone: '+998901234567' },
+  operator_lines: null, audio_url: '/api/staff/voice/requests/r1/audio', audio_deleted_at: null, customer: { first_name: 'Zara', phone: '+998901234567' },
   new_customer: false, claimed_by: null, claimed_by_me: true, claimed_at: NOW, server_now: NOW, ...overrides
 })
 

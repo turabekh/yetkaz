@@ -315,6 +315,7 @@ class PendingAudio:
     request: VoiceRequest
     max_bytes: int
     max_attempts: int
+    purged: bool = False
 
 
 @dataclass(frozen=True)
@@ -369,6 +370,8 @@ class VoiceAudioService:
         request = await self.repo.get(store_id, request_id)
         if request is None or request.status != VoiceStatus.RECEIVED or request.audio_key:
             return None
+        if request.audio_deleted_at is not None:
+            return PendingAudio(request, 0, 0, purged=True)
         return PendingAudio(
             request,
             await self.settings.get("voice.max_bytes", store_id),
@@ -380,7 +383,12 @@ class VoiceAudioService:
 
     async def store(self, store_id: str, request_id: str, data: bytes) -> VoiceRequest | None:
         request = await self.repo.get(store_id, request_id)
-        if request is None or request.status != VoiceStatus.RECEIVED or request.audio_key:
+        if (
+            request is None
+            or request.status != VoiceStatus.RECEIVED
+            or request.audio_key
+            or request.audio_deleted_at is not None
+        ):
             return None
         key = audio_key(store_id, request_id)
         await self.storage.put(key, data, AUDIO_CONTENT_TYPE)
@@ -886,6 +894,14 @@ def voice_process_handler(
             pending = await service(session).pending(context.store_id, request_id)
         if pending is None:
             await transcribe_stage(service, factory, context, request_id)
+            return
+        if pending.purged:
+            async with factory() as session:
+                notice = await service(session).hand_to_operator(
+                    context.store_id, request_id, ERROR_AUDIO_MISSING
+                )
+            if notice is not None:
+                await service(None).notify(notice)
             return
         last = context.attempt >= pending.max_attempts
         try:

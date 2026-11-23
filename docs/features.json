@@ -1258,7 +1258,9 @@
       "acceptance": [
         "Daily job deletes audio older than the retention setting and keeps transcripts"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-23T00:34:12Z",
+      "finished_at": "2026-11-23T01:22:51Z"
     },
     {
       "id": "F-401",

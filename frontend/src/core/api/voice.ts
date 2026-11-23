@@ -90,6 +90,7 @@ export interface VoiceRequestDetail {
   lines: VoiceMatchLine[]
   operator_lines: SavedOperatorLine[] | null
   audio_url: string | null
+  audio_deleted_at: string | null
   customer: VoiceCustomer
   new_customer: boolean
   claimed_by: string | null

@@ -2,11 +2,14 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import String, and_, cast, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.voice.entities import VoiceRequest, VoiceStatus
+from app.core.voice.retention import StoredAudio
+from app.core.voice.stuck import StuckRequest
 from app.infra.db.models import (
+    JobRow,
     OrderItemRow,
     OrderRow,
     ProductAliasRow,
@@ -42,6 +45,7 @@ def to_request(row: VoiceRequestRow) -> VoiceRequest:
         kind=row.kind,
         channel=row.channel,
         idempotency_key=row.idempotency_key,
+        audio_deleted_at=row.audio_deleted_at,
     )
 
 
@@ -273,3 +277,95 @@ class SqlVoiceHintRepo:
             .limit(limit)
         )
         return list(rows)
+
+
+class SqlRetentionRepo:
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    async def audio_older_than(
+        self,
+        store_id: str,
+        cutoff: datetime,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> list[StoredAudio]:
+        query = select(
+            VoiceRequestRow.id, VoiceRequestRow.audio_key, VoiceRequestRow.created_at
+        ).where(
+            VoiceRequestRow.store_id == store_id,
+            VoiceRequestRow.audio_key.is_not(None),
+            VoiceRequestRow.created_at < cutoff,
+        )
+        if after is not None:
+            at, last_id = after
+            query = query.where(
+                or_(
+                    VoiceRequestRow.created_at > at,
+                    and_(VoiceRequestRow.created_at == at, VoiceRequestRow.id > last_id),
+                )
+            )
+        query = query.order_by(VoiceRequestRow.created_at, VoiceRequestRow.id).limit(limit)
+        rows = (await self.session.execute(query)).all()
+        return [StoredAudio(id=r.id, audio_key=r.audio_key, created_at=r.created_at) for r in rows]
+
+    async def mark_audio_deleted(self, store_id: str, ids: list[str], at: datetime) -> int:
+        result = await self.session.execute(
+            update(VoiceRequestRow)
+            .where(
+                VoiceRequestRow.store_id == store_id,
+                VoiceRequestRow.id.in_(ids),
+                VoiceRequestRow.audio_key.is_not(None),
+            )
+            .values(audio_key=None, audio_deleted_at=at, updated_at=VoiceRequestRow.updated_at)
+        )
+        return int(result.rowcount or 0)
+
+
+STUCK_STATUSES = (VoiceStatus.RECEIVED.value, VoiceStatus.TRANSCRIBED.value)
+PENDING_JOB_STATUSES = ("queued", "running")
+
+
+class SqlStuckRepo:
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    async def stuck(self, store_id: str, cutoff: datetime, limit: int) -> list[StuckRequest]:
+        pending_job = (
+            select(JobRow.id)
+            .where(
+                JobRow.store_id == store_id,
+                JobRow.kind == "voice.process",
+                JobRow.status.in_(PENDING_JOB_STATUSES),
+                JobRow.payload["request_id"].astext == cast(VoiceRequestRow.id, String),
+            )
+            .exists()
+        )
+        query = (
+            select(
+                VoiceRequestRow.id,
+                VoiceRequestRow.sweep_requeued_at,
+                VoiceRequestRow.created_at,
+            )
+            .where(
+                VoiceRequestRow.store_id == store_id,
+                VoiceRequestRow.status.in_(STUCK_STATUSES),
+                VoiceRequestRow.updated_at < cutoff,
+                ~pending_job,
+            )
+            .order_by(VoiceRequestRow.updated_at, VoiceRequestRow.id)
+            .limit(limit)
+            .with_for_update(of=VoiceRequestRow, skip_locked=True)
+        )
+        rows = (await self.session.execute(query)).all()
+        return [
+            StuckRequest(id=r.id, requeued_at=r.sweep_requeued_at, created_at=r.created_at)
+            for r in rows
+        ]
+
+    async def mark_requeued(self, store_id: str, request_id: str, at: datetime) -> None:
+        await self.session.execute(
+            update(VoiceRequestRow)
+            .where(VoiceRequestRow.store_id == store_id, VoiceRequestRow.id == request_id)
+            .values(sweep_requeued_at=at, updated_at=VoiceRequestRow.updated_at)
+        )

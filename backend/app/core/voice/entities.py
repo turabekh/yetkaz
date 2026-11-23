@@ -59,6 +59,7 @@ class VoiceRequest:
     kind: str = "voice"
     channel: str = "telegram"
     idempotency_key: str | None = None
+    audio_deleted_at: datetime | None = None
 
 
 @dataclass(frozen=True)

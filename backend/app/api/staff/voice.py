@@ -131,6 +131,7 @@ class DetailOut(BaseModel):
     operator_lines: list[OperatorLineOut] | None
     fixes: list[FixOut]
     audio_url: str | None
+    audio_deleted_at: datetime | None = None
     customer: CustomerOut
     new_customer: bool
     claimed_by: str | None
@@ -233,6 +234,7 @@ def detail_out(
         ),
         fixes=[FixOut(**x) for x in parsed.get("fixes") or []],
         audio_url=f"/api/staff/voice/requests/{request.id}/audio" if request.audio_key else None,
+        audio_deleted_at=request.audio_deleted_at,
         customer=customer_out(row),
         new_customer=row.previous_orders == 0,
         claimed_by=row.operator_name if request.operator_id else None,

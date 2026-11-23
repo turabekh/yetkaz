@@ -19,6 +19,8 @@ from app.core.jobs.registry import (
     VOICE_PROCESS,
     VOICE_PROPOSAL_EXPIRE,
     VOICE_PROPOSAL_SEND,
+    VOICE_RETENTION,
+    VOICE_STUCK_SWEEP,
     Handler,
 )
 from app.core.jobs.service import Worker, secret_values
@@ -37,6 +39,8 @@ from app.infra.messaging import build_messenger
 from app.infra.orders import cart_prune_handler, cart_prune_scheduler_factory, order_notify_job
 from app.infra.stock_alerts import alert_handler, alert_scheduler_factory
 from app.infra.voice import voice_process_job
+from app.infra.voice_retention import voice_retention_job, voice_retention_scheduler_factory
+from app.infra.voice_stuck import stuck_sweep_job, stuck_sweep_scheduler_factory
 from app.settings import get_settings
 from app.version import app_version
 
@@ -74,6 +78,7 @@ def worker_handlers(
         proposal_send_job,
     )
 
+    files = storage or default_file_storage()
     return {
         **HANDLERS,
         DAILY_ALERTS: alert_handler(clock, messenger),
@@ -82,9 +87,9 @@ def worker_handlers(
         SUBSTITUTION_EXPIRE: substitution_expire_job(clock),
         SUBSTITUTION_NOTIFY: substitution_notify_job(clock, messenger),
         COURIER_CARD: courier_card_job(clock, messenger),
-        VOICE_PROCESS: voice_process_job(
-            clock, messenger, storage or default_file_storage(), stt, llm, picker
-        ),
+        VOICE_PROCESS: voice_process_job(clock, messenger, files, stt, llm, picker),
+        VOICE_RETENTION: voice_retention_job(clock, files),
+        VOICE_STUCK_SWEEP: stuck_sweep_job(clock, messenger, files),
         VOICE_PROPOSAL_SEND: proposal_send_job(clock, messenger),
         VOICE_PROPOSAL_EXPIRE: proposal_expire_job(clock),
         VOICE_OPERATOR_ALERT: operator_alert_job(clock, messenger),
@@ -96,10 +101,14 @@ def worker_handlers(
 def schedule_on_start(clock: Clock) -> Any:
     scheduler = alert_scheduler_factory(clock)
     cart_scheduler = cart_prune_scheduler_factory(clock)
+    voice_scheduler = voice_retention_scheduler_factory(clock)
+    stuck_scheduler = stuck_sweep_scheduler_factory(clock)
 
     async def on_start(session: Any, store_id: str) -> None:
         await scheduler(session).ensure_daily(store_id)
         await cart_scheduler(session).ensure_daily(store_id)
+        await voice_scheduler(session).ensure_daily(store_id)
+        await stuck_scheduler(session).ensure_next(store_id)
 
     return on_start
 

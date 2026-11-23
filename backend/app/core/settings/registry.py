@@ -997,6 +997,38 @@ ENTRIES = (
         max=1440,
     ),
     SettingDef(
+        "voice.retention_days",
+        T.INT,
+        "voice",
+        "Keep voice audio (days)",
+        "Voice recordings older than this are deleted by the daily retention job."
+        " Transcripts and the parsed order stay with the request.",
+        default=30,
+        min=1,
+        max=365,
+    ),
+    SettingDef(
+        "voice.stuck_minutes",
+        T.INT,
+        "voice",
+        "Stuck voice request (minutes)",
+        "A voice or text request still waiting for transcription or parsing after this"
+        " many minutes is retried once, then handed to an operator.",
+        default=10,
+        min=2,
+        max=120,
+    ),
+    SettingDef(
+        "voice.retention_time",
+        T.ENUM,
+        "voice",
+        "Voice audio cleanup time",
+        "Local time (Asia/Tashkent) when old voice recordings are deleted."
+        " Takes effect from the next scheduled run.",
+        default="03:00",
+        options=tuple(f"{h:02d}:{m:02d}" for h in range(24) for m in (0, 30)),
+    ),
+    SettingDef(
         "voice.max_seconds",
         T.INT,
         "voice",
