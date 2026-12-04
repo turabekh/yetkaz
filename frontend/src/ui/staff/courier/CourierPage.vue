@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { problemReasons, type Delivery, type ProblemReason } from '../../../core/api/courier'
 import { telLink } from '../../../core/domain/adminOrders'
 import { collectsCash, courierPollMs, deliveryLook, deliveryMapLink, parseCash, problemNoteMax } from '../../../core/domain/courier'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { useCourierStore } from '../../../core/stores/courier'
+import { useSessionStore } from '../../../core/stores/session'
 import AppButton from '../../base/AppButton.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
@@ -14,6 +15,14 @@ type Sheet = { kind: 'deliver'; id: string } | { kind: 'problem'; id: string } |
 
 const { t } = useI18n()
 const store = useCourierStore()
+const session = useSessionStore()
+const isCourier = computed(() => session.me?.roles.includes('courier') ?? false)
+
+async function toggleShift(event: Event) {
+  const input = event.target as HTMLInputElement
+  await store.setShift(input.checked)
+  input.checked = store.onShift
+}
 const sheet = ref<Sheet>(null)
 const cashText = ref('')
 const reason = ref<ProblemReason | ''>('')
@@ -67,6 +76,14 @@ onBeforeUnmount(() => {
 <template>
   <q-page class="courier">
     <h1 class="courier__title">{{ t('courier.title') }}</h1>
+    <div v-if="isCourier" class="courier__shift" data-test="shift">
+      <label class="courier__switch">
+        <input type="checkbox" role="switch" :checked="store.onShift" :disabled="store.shiftPending || store.state !== 'ready'" data-test="shift-toggle" @change="toggleShift($event)">
+        <StatusPill :tone="store.onShift ? 'done' : 'neutral'" :icon="store.onShift ? 'o_directions_bike' : 'o_bedtime'" :label="store.onShift ? t('dispatch.onShift') : t('dispatch.offShift')" data-test="shift-state" />
+      </label>
+      <p class="courier__muted">{{ t('dispatch.shiftHint') }}</p>
+      <p v-if="store.shiftErrorCode" class="courier__error" role="alert" data-test="shift-error">{{ t('dispatch.shiftError') }}</p>
+    </div>
     <p v-if="store.state === 'loading' || store.state === 'idle'" class="courier__muted" data-test="courier-loading">{{ t('courier.loading') }}</p>
     <div v-else-if="store.state === 'error'" class="courier__error" role="alert" data-test="courier-error">
       <span>{{ t('courier.loadError') }}</span>
@@ -159,6 +176,9 @@ onBeforeUnmount(() => {
 <style scoped>
 .courier { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); max-width: 640px; }
 .courier__title { font-size: var(--text-2xl); margin: 0; }
+.courier__shift { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.courier__switch { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch); font-weight: 600; }
+.courier__switch input { width: 28px; height: 28px; }
 .courier__h2 { font-size: var(--text-lg); margin: var(--space-2) 0 0; }
 .courier__card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .courier__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); font-size: var(--text-lg); }

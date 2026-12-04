@@ -6,9 +6,10 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.delivery.courier_card import CardMessage, CourierCardRepo, CourierChat
 from app.core.delivery.couriers import ACTIVE, Courier, Delivery, DeliveryRepo
+from app.core.delivery.dispatch import STUCK, Candidate, DispatchRepo
 from app.core.delivery.errors import DeliveryAlreadyAssigned
 from app.core.delivery.tracking import TrackingRepo, TrackingTarget
-from app.infra.db.models import DeliveryRow, OrderRow, UserRow
+from app.infra.db.models import DeliveryRow, DeliveryZoneRow, OrderRow, UserRow
 
 FIELDS = (
     "id",
@@ -32,6 +33,7 @@ FIELDS = (
     "booking",
     "external_status",
     "external_version",
+    "auto",
 )
 ACTIVE_ORDER_INDEX = "uq_deliveries_active_order"
 
@@ -69,7 +71,18 @@ class SqlDeliveryRepo(DeliveryRepo):
 
     def courier_of(self, user: UserRow, active: int) -> Courier:
         return Courier(
-            user.id, user.full_name or user.username, user.telegram_id is not None, int(active)
+            user.id,
+            user.full_name or user.username,
+            user.telegram_id is not None,
+            int(active),
+            bool(user.courier_on_shift),
+        )
+
+    async def set_on_shift(self, store_id: str, user_id: str, on_shift: bool) -> None:
+        await self.session.execute(
+            update(UserRow)
+            .where(UserRow.store_id == store_id, UserRow.id == user_id)
+            .values(courier_on_shift=on_shift)
         )
 
     async def couriers(self, store_id: str) -> list[Courier]:
@@ -155,6 +168,11 @@ class SqlDeliveryRepo(DeliveryRepo):
             if ACTIVE_ORDER_INDEX in str(exc.orig):
                 raise DeliveryAlreadyAssigned() from exc
             raise
+        await self.session.execute(
+            update(OrderRow)
+            .where(OrderRow.store_id == delivery.store_id, OrderRow.id == delivery.order_id)
+            .values(dispatch_hold=None)
+        )
 
     async def save(self, delivery: Delivery) -> None:
         row = await self.session.get(DeliveryRow, delivery.id)
@@ -257,4 +275,105 @@ class SqlTrackingRepo(TrackingRepo):
             update(DeliveryRow)
             .where(DeliveryRow.store_id == store_id, DeliveryRow.id == delivery_id)
             .values(tracking_notified_url=url)
+        )
+
+
+class SqlDispatchRepo(DispatchRepo):
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    async def lock_store(self, store_id: str) -> None:
+        await self.session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"dispatch:{store_id}"},
+        )
+
+    async def attempted(self, store_id: str, order_id: str) -> bool:
+        found = await self.session.scalar(
+            select(DeliveryRow.id)
+            .where(DeliveryRow.store_id == store_id, DeliveryRow.order_id == order_id)
+            .limit(1)
+        )
+        return found is not None
+
+    async def candidates(self, store_id: str) -> list[Candidate]:
+        active = (
+            select(func.count())
+            .where(
+                DeliveryRow.store_id == store_id,
+                DeliveryRow.courier_id == UserRow.id,
+                DeliveryRow.status.in_(ACTIVE),
+            )
+            .correlate(UserRow)
+            .scalar_subquery()
+        )
+        last = (
+            select(func.max(DeliveryRow.assigned_at))
+            .where(DeliveryRow.store_id == store_id, DeliveryRow.courier_id == UserRow.id)
+            .correlate(UserRow)
+            .scalar_subquery()
+        )
+        rows = await self.session.execute(
+            select(UserRow, active, last)
+            .where(
+                UserRow.store_id == store_id,
+                UserRow.active.is_(True),
+                UserRow.roles.contains(["courier"]),
+            )
+            .order_by(UserRow.id)
+        )
+        return [
+            Candidate(u.id, u.courier_on_shift, u.telegram_id is not None, int(n), at)
+            for u, n, at in rows.all()
+        ]
+
+    async def yandex_only(self, store_id: str, zone_id: str | None) -> bool:
+        if zone_id is None:
+            return False
+        value = await self.session.scalar(
+            select(DeliveryZoneRow.yandex_only).where(
+                DeliveryZoneRow.store_id == store_id, DeliveryZoneRow.id == zone_id
+            )
+        )
+        return bool(value)
+
+    async def waiting(self, store_id: str) -> list[str]:
+        busy = select(DeliveryRow.id).where(
+            DeliveryRow.order_id == OrderRow.id, DeliveryRow.status.in_(ACTIVE)
+        )
+        rows = await self.session.scalars(
+            select(OrderRow.id)
+            .where(
+                OrderRow.store_id == store_id,
+                OrderRow.status == "packed",
+                ~busy.exists(),
+                or_(OrderRow.dispatch_hold.is_(None), OrderRow.dispatch_hold.not_in(STUCK)),
+            )
+            .order_by(OrderRow.packed_at, OrderRow.id)
+            .limit(50)
+        )
+        return list(rows.all())
+
+    async def set_hold(self, store_id: str, order_id: str, hold: str | None) -> None:
+        await self.session.execute(
+            update(OrderRow)
+            .where(OrderRow.store_id == store_id, OrderRow.id == order_id)
+            .values(dispatch_hold=hold)
+        )
+
+    async def hold_if_waiting(self, store_id: str, order_id: str, hold: str) -> None:
+        active = (
+            select(DeliveryRow.id)
+            .where(DeliveryRow.order_id == OrderRow.id, DeliveryRow.status.in_(ACTIVE))
+            .exists()
+        )
+        await self.session.execute(
+            update(OrderRow)
+            .where(
+                OrderRow.store_id == store_id,
+                OrderRow.id == order_id,
+                OrderRow.status == "packed",
+                ~active,
+            )
+            .values(dispatch_hold=hold)
         )

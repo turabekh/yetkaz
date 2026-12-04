@@ -185,7 +185,7 @@ describe('courier store', () => {
     const slow = new Promise((resolve) => { release = resolve })
     const client = {
       list: vi.fn().mockReturnValueOnce(slow).mockResolvedValueOnce({ items: [delivery({ id: 'new' })], cash_total: 0 }),
-      pickedUp: vi.fn(), delivered: vi.fn(), problem: vi.fn()
+      setShift: vi.fn(), pickedUp: vi.fn(), delivered: vi.fn(), problem: vi.fn()
     }
     const first = store.load(client)
     await store.load(client)
@@ -201,7 +201,7 @@ describe('courier store', () => {
     const slow = new Promise((resolve) => { release = resolve })
     store.items = [delivery()]
     store.state = 'ready'
-    const client = { list: vi.fn().mockReturnValue(slow), pickedUp: vi.fn(), delivered: vi.fn(), problem: vi.fn() }
+    const client = { list: vi.fn().mockReturnValue(slow), setShift: vi.fn(), pickedUp: vi.fn(), delivered: vi.fn(), problem: vi.fn() }
     const pending = store.load(client)
     store.resetForSession()
     release({ items: [delivery({ id: 'a2' })], cash_total: 5 })

@@ -10,6 +10,9 @@ export interface BoardPerson {
   name: string | null
 }
 
+export const dispatchHolds = ['no_courier', 'yandex_manual', 'prepayment', 'needs_operator', 'error'] as const
+export type DispatchHold = (typeof dispatchHolds)[number]
+
 export interface BoardCard {
   id: string
   number: number
@@ -31,6 +34,8 @@ export interface BoardCard {
   delivery_provider?: 'own' | 'yandex' | null
   delivery_status?: string | null
   tracking_url?: string | null
+  delivery_auto?: boolean
+  dispatch_hold?: DispatchHold | null
 }
 
 export interface BoardColumn {

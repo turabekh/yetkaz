@@ -54,6 +54,8 @@ class BoardRow:
     delivery_provider: str | None = None
     delivery_status: str | None = None
     tracking_url: str | None = None
+    delivery_auto: bool = False
+    dispatch_hold: str | None = None
 
 
 @dataclass(frozen=True)

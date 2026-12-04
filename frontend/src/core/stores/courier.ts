@@ -16,7 +16,11 @@ export const useCourierStore = defineStore('courier', {
     pendingId: null as string | null,
     pendingAction: null as CourierAction | null,
     actionErrorCode: null as string | null,
-    actionErrorId: null as string | null
+    actionErrorId: null as string | null,
+    onShift: false,
+    shiftPending: false,
+    shiftSeq: 0,
+    shiftErrorCode: null as string | null
   }),
   getters: {
     active: (state) => state.items.filter(isActiveDelivery),
@@ -26,23 +30,50 @@ export const useCourierStore = defineStore('courier', {
     resetForSession() {
       const generation = this.generation + 1
       const seq = this.seq + 1
+      const shiftSeq = this.shiftSeq + 1
       this.$reset()
       this.generation = generation
       this.seq = seq
+      this.shiftSeq = shiftSeq
     },
     async load(client: CourierApi = courierApi()) {
       const seq = this.seq + 1
       this.seq = seq
+      const shiftSeq = this.shiftSeq
       if (this.state !== 'ready') this.state = 'loading'
       try {
         const page = await client.list()
         if (seq !== this.seq) return
         this.items = page.items
         this.cashTotal = page.cash_total
+        if (!this.shiftPending && shiftSeq === this.shiftSeq && typeof page.on_shift === 'boolean') this.onShift = page.on_shift
         this.state = 'ready'
       } catch {
         if (seq !== this.seq) return
         if (this.state !== 'ready') this.state = 'error'
+      }
+    },
+    async setShift(onShift: boolean, client: CourierApi = courierApi()): Promise<boolean> {
+      if (this.shiftPending) return false
+      const generation = this.generation
+      const shiftSeq = this.shiftSeq + 1
+      this.shiftSeq = shiftSeq
+      const previous = this.onShift
+      this.shiftPending = true
+      this.shiftErrorCode = null
+      this.onShift = onShift
+      try {
+        const result = await client.setShift(onShift)
+        if (generation !== this.generation || shiftSeq !== this.shiftSeq) return false
+        this.onShift = result.on_shift
+        return true
+      } catch (error) {
+        if (generation !== this.generation || shiftSeq !== this.shiftSeq) return false
+        this.onShift = previous
+        this.shiftErrorCode = errorCodeOf(error)
+        return false
+      } finally {
+        if (generation === this.generation && shiftSeq === this.shiftSeq) this.shiftPending = false
       }
     },
     async act(id: string, kind: CourierAction, action: () => Promise<Delivery>, client: CourierApi): Promise<boolean> {

@@ -14,6 +14,13 @@ from app.core.delivery.courier_card import (
     courier_card_handler,
 )
 from app.core.delivery.couriers import DeliveryService
+from app.core.delivery.dispatch import (
+    AutoDispatcher,
+    DispatchDeps,
+    auto_handler,
+    kick_sweep,
+    sweep_handler,
+)
 from app.core.delivery.tracking import TrackingNotifier, tracking_handler
 from app.core.delivery.yandex_api import YandexClaims
 from app.core.delivery.yandex_jobs import (
@@ -33,7 +40,12 @@ from app.core.settings.entities import is_yandex_api_url
 from app.core.telegram.service import CallbackService
 from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.db.repos.accounts import SqlStoreRepo
-from app.infra.db.repos.couriers import SqlCourierCardRepo, SqlDeliveryRepo, SqlTrackingRepo
+from app.infra.db.repos.couriers import (
+    SqlCourierCardRepo,
+    SqlDeliveryRepo,
+    SqlDispatchRepo,
+    SqlTrackingRepo,
+)
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.telegram import SqlCallbackRepo
 from app.infra.order_placement import order_status_service_factory
@@ -199,3 +211,37 @@ def yandex_poll_scheduler_factory(clock: Clock) -> Callable[[Any], YandexPollSch
         )
 
     return build
+
+
+def auto_dispatcher_factory(clock: Clock) -> Callable[[Any], AutoDispatcher]:
+    settings = settings_service_factory(clock)
+    deliveries = delivery_service_factory(clock)
+
+    def deps(session: Any) -> DispatchDeps:
+        return DispatchDeps(
+            SqlDispatchRepo(session),
+            deliveries(session),
+            settings(session),
+            JobsService(SqlJobRepo(session), clock),
+            clock,
+        )
+
+    def build(unit_of_work: Any) -> AutoDispatcher:
+        return AutoDispatcher(unit_of_work, deps)
+
+    return build
+
+
+def dispatch_auto_job(clock: Clock) -> Handler:
+    return auto_handler(auto_dispatcher_factory(clock))
+
+
+def dispatch_sweep_job(clock: Clock) -> Handler:
+    return sweep_handler(auto_dispatcher_factory(clock))
+
+
+def dispatch_kick_factory(clock: Clock) -> Callable[[Any, str], Awaitable[None]]:
+    async def kick(session: Any, store_id: str) -> None:
+        await kick_sweep(JobsService(SqlJobRepo(session), clock), store_id)
+
+    return kick

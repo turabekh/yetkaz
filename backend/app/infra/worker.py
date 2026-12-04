@@ -5,9 +5,12 @@ from typing import Any
 
 from app.core.accounts.service import DEFAULT_STORE_SLUG
 from app.core.clock import Clock, SystemClock
+from app.core.delivery.dispatch import AUTO_ENABLED, kick_sweep
 from app.core.jobs.registry import (
     COURIER_CARD,
     DAILY_ALERTS,
+    DISPATCH_AUTO,
+    DISPATCH_SWEEP,
     HANDLERS,
     ORDER_NOTIFY,
     PRUNE_GUEST_CARTS,
@@ -27,7 +30,7 @@ from app.core.jobs.registry import (
     YANDEX_TRACKING,
     Handler,
 )
-from app.core.jobs.service import Worker, secret_values
+from app.core.jobs.service import JobsService, Worker, secret_values
 from app.core.messaging.ports import Messenger
 from app.core.storage.ports import FileStorage
 from app.core.voice.matching import LlmProductPicker
@@ -74,6 +77,8 @@ def worker_handlers(
     # AI-CONTEXT: imported here because app.infra.addresses imports this module (cycle).
     from app.infra.couriers import (
         courier_card_job,
+        dispatch_auto_job,
+        dispatch_sweep_job,
         yandex_book_job,
         yandex_cancel_job,
         yandex_poll_job,
@@ -101,6 +106,8 @@ def worker_handlers(
         YANDEX_BOOK: yandex_book_job(clock),
         YANDEX_POLL: yandex_poll_job(clock),
         YANDEX_CANCEL: yandex_cancel_job(clock),
+        DISPATCH_AUTO: dispatch_auto_job(clock),
+        DISPATCH_SWEEP: dispatch_sweep_job(clock),
         VOICE_PROCESS: voice_process_job(clock, messenger, files, stt, llm, picker),
         VOICE_RETENTION: voice_retention_job(clock, files),
         VOICE_STUCK_SWEEP: stuck_sweep_job(clock, messenger, files),
@@ -120,6 +127,7 @@ def schedule_on_start(clock: Clock) -> Any:
     from app.infra.couriers import yandex_poll_scheduler_factory
 
     yandex_scheduler = yandex_poll_scheduler_factory(clock)
+    settings = settings_service_factory(clock)
 
     async def on_start(session: Any, store_id: str) -> None:
         await scheduler(session).ensure_daily(store_id)
@@ -127,6 +135,8 @@ def schedule_on_start(clock: Clock) -> Any:
         await voice_scheduler(session).ensure_daily(store_id)
         await stuck_scheduler(session).ensure_next(store_id)
         await yandex_scheduler(session).ensure_next(store_id)
+        if await settings(session).get(AUTO_ENABLED, store_id):
+            await kick_sweep(JobsService(SqlJobRepo(session), clock), store_id)
 
     return on_start
 

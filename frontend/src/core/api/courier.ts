@@ -11,6 +11,7 @@ export interface CourierOption {
   name: string | null
   telegram_linked: boolean
   active_deliveries: number
+  on_shift?: boolean
 }
 
 export interface DeliveryAddress {
@@ -28,6 +29,7 @@ export interface Delivery {
   order_number: number
   order_status: OrderStatus
   provider: 'own' | 'yandex'
+  auto?: boolean
   tracking_url?: string | null
   external_id?: string | null
   fee?: number | null
@@ -55,6 +57,11 @@ export interface Delivery {
 export interface DeliveryList {
   items: Delivery[]
   cash_total: number
+  on_shift?: boolean
+}
+
+export interface ShiftState {
+  on_shift: boolean
 }
 
 const jsonHeaders = { 'Content-Type': 'application/json' }
@@ -63,6 +70,8 @@ export function courierApi(client: ApiClient = api) {
   const path = (id: string) => `/staff/courier/deliveries/${encodeURIComponent(id)}`
   return {
     list: () => client.request<DeliveryList>('/staff/courier/deliveries'),
+    setShift: (onShift: boolean) =>
+      client.request<ShiftState>('/staff/courier/shift', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ on_shift: onShift }) }),
     pickedUp: (id: string) => client.request<Delivery>(`${path(id)}/picked-up`, { method: 'POST' }),
     delivered: (id: string, cash: number | null) =>
       client.request<Delivery>(`${path(id)}/delivered`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(cash === null ? {} : { cash_collected: cash }) }),

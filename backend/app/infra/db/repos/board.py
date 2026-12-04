@@ -35,6 +35,7 @@ ROWS_SQL = text(
         p.id AS picker_id, coalesce(p.full_name, p.username) AS picker_name,
         d.courier_id, coalesce(k.full_name, k.username) AS courier_name,
         d.status AS delivery_status, d.provider AS delivery_provider, d.tracking_url,
+        d.auto AS delivery_auto, r.dispatch_hold,
         (
             SELECT count(*) FROM substitution_requests q
             WHERE q.order_id = r.id AND q.status = 'pending'
@@ -43,7 +44,8 @@ ROWS_SQL = text(
     JOIN users c ON c.id = r.customer_id
     LEFT JOIN users p ON p.id = r.picker_id
     LEFT JOIN LATERAL (
-        SELECT dd.courier_id, dd.status, dd.provider, dd.tracking_url FROM deliveries dd
+        SELECT dd.courier_id, dd.status, dd.provider, dd.tracking_url, dd.auto
+        FROM deliveries dd
         WHERE dd.order_id = r.id AND dd.status NOT IN ('reassigned', 'cancelled')
         ORDER BY dd.assigned_at DESC, dd.id DESC LIMIT 1
     ) d ON true
@@ -78,7 +80,7 @@ VERSION_SQL = text(
             SELECT string_agg(
                 o.id::text || ':' || o.status || ':' || coalesce(o.picker_id::text, '')
                 || ':' || o.total || ':' || o.amount_paid || ':' || o.payment_status
-                || ':' || o.payment_method,
+                || ':' || o.payment_method || ':' || coalesce(o.dispatch_hold, ''),
                 ',' ORDER BY o.id
             )
             FROM orders o WHERE o.store_id = :store_id AND o.status = ANY(:statuses)
@@ -125,6 +127,8 @@ def board_row(row: Any) -> BoardRow:
         delivery_provider=row.delivery_provider,
         delivery_status=row.delivery_status,
         tracking_url=row.tracking_url,
+        delivery_auto=bool(row.delivery_auto),
+        dispatch_hold=row.dispatch_hold,
     )
 
 

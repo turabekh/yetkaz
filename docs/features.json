@@ -1318,7 +1318,9 @@
         "Auto-assign: own courier if one is free and the address is in zone, otherwise Yandex; rules are settings",
         "Operator can always override"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-12-04T08:24:57Z",
+      "finished_at": "2026-12-04T13:35:43Z"
     },
     {
       "id": "F-404",

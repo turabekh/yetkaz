@@ -51,6 +51,8 @@ class CardOut(BaseModel):
     delivery_provider: str | None = None
     delivery_status: str | None = None
     tracking_url: str | None = None
+    delivery_auto: bool = False
+    dispatch_hold: str | None = None
 
 
 class ColumnOut(BaseModel):
@@ -112,6 +114,8 @@ def card_out(card: BoardCard) -> CardOut:
         delivery_provider=row.delivery_provider,
         delivery_status=row.delivery_status,
         tracking_url=row.tracking_url,
+        delivery_auto=row.delivery_auto,
+        dispatch_hold=row.dispatch_hold,
     )
 
 

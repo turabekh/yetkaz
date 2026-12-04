@@ -74,7 +74,11 @@ from app.infra.catalog import (
     product_service_factory,
     storefront_service_factory,
 )
-from app.infra.couriers import delivery_service_factory, yandex_estimator_factory
+from app.infra.couriers import (
+    delivery_service_factory,
+    dispatch_kick_factory,
+    yandex_estimator_factory,
+)
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.health import SqlHealthProbe
 from app.infra.delivery import cart_delivery_service_factory, delivery_zone_service_factory
@@ -206,6 +210,7 @@ def create_app(
     application.state.photo_service = photo_service_factory(clock, file_storage, images)
     application.state.audit_service = audit_service_factory(clock)
     application.state.settings_service = settings_service_factory(clock)
+    application.state.dispatch_kick = dispatch_kick_factory(clock)
     application.state.flags_service = flags_service_factory(clock)
     application.state.impersonation_service = impersonation_service_factory(
         JwtImpersonationTokens(key), clock

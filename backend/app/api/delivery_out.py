@@ -10,6 +10,7 @@ class CourierOut(BaseModel):
     name: str | None
     telegram_linked: bool
     active_deliveries: int
+    on_shift: bool
 
 
 class CourierListOut(BaseModel):
@@ -58,6 +59,7 @@ class DeliveryOut(BaseModel):
     external_id: str | None = None
     fee: int | None = None
     booking: str = "manual"
+    auto: bool = False
     external_status: str | None = None
     problem: DeliveryProblemOut | None
     assigned_at: datetime
@@ -69,6 +71,7 @@ class DeliveryOut(BaseModel):
 class DeliveryListOut(BaseModel):
     items: list[DeliveryOut]
     cash_total: int
+    on_shift: bool = False
 
 
 def courier_out(courier: Courier) -> CourierOut:
@@ -77,6 +80,7 @@ def courier_out(courier: Courier) -> CourierOut:
         name=courier.name,
         telegram_linked=courier.telegram_linked,
         active_deliveries=courier.active_deliveries,
+        on_shift=courier.on_shift,
     )
 
 
@@ -119,6 +123,7 @@ def delivery_out(view: DeliveryView) -> DeliveryOut:
         external_id=d.external_id,
         fee=d.fee,
         booking=d.booking,
+        auto=d.auto,
         external_status=d.external_status,
         problem=DeliveryProblemOut(reason=d.problem_reason, note=d.problem_note)
         if d.problem_reason

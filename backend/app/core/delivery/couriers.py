@@ -36,7 +36,7 @@ from app.core.delivery.yandex_location import require_locations
 from app.core.fulfilment.packing import amount_to_collect
 from app.core.ids import new_id
 from app.core.inventory.ports import SettingsReader
-from app.core.jobs.registry import COURIER_CARD
+from app.core.jobs.registry import COURIER_CARD, DISPATCH_SWEEP, DISPATCH_SWEEP_KICK_KEY
 from app.core.jobs.service import JobsService
 from app.core.orders.errors import OrderNotFound
 from app.core.orders.machine import Actor, OrderEventKind
@@ -92,6 +92,7 @@ class Delivery:
     booking: str = "manual"
     external_status: str | None = None
     external_version: int | None = None
+    auto: bool = False
 
 
 @dataclass(frozen=True)
@@ -100,6 +101,7 @@ class Courier:
     name: str | None
     telegram_linked: bool
     active_deliveries: int
+    on_shift: bool = False
 
 
 @dataclass(frozen=True)
@@ -117,6 +119,8 @@ class DeliveryRepo(Protocol):
     async def couriers(self, store_id: str) -> list[Courier]: ...
 
     async def courier(self, store_id: str, user_id: str) -> Courier | None: ...
+
+    async def set_on_shift(self, store_id: str, user_id: str, on_shift: bool) -> None: ...
 
     async def get(self, store_id: str, delivery_id: str) -> Delivery | None: ...
 
@@ -181,8 +185,9 @@ class DeliveryService:
         external_id: str | None,
         fee: int | None,
         actor: OrderActor,
+        auto: bool = False,
     ) -> DeliveryView:
-        self.dispatcher(actor)
+        self.dispatcher(actor, auto)
         store_id = actor.store_id
         if not await self.setting(ENABLED, store_id):
             raise DeliveryYandexDisabled()
@@ -251,6 +256,7 @@ class DeliveryService:
             ref,
             cost,
             booking=booking.booking,
+            auto=auto,
         )
         await self.repo.add(delivery)
         await self.audit.record(
@@ -265,6 +271,7 @@ class DeliveryService:
                 "external_id": ref,
                 "fee": cost,
                 "booking": delivery.booking,
+                "rule": "auto" if auto else "manual",
             },
             store_id=store_id,
         )
@@ -300,8 +307,10 @@ class DeliveryService:
         self.dispatcher(actor)
         return await self.repo.couriers(actor.store_id)
 
-    async def assign(self, order_id: str, courier_id: str, actor: OrderActor) -> DeliveryView:
-        self.dispatcher(actor)
+    async def assign(
+        self, order_id: str, courier_id: str, actor: OrderActor, auto: bool = False
+    ) -> DeliveryView:
+        self.dispatcher(actor, auto)
         await self.repo.lock_order(actor.store_id, order_id)
         order = await self.status.orders.lock(actor.store_id, order_id)
         if order is None:
@@ -333,6 +342,7 @@ class DeliveryService:
             DeliveryStatus.ASSIGNED.value,
             now,
             actor.user_id,
+            auto=auto,
         )
         await self.repo.add(delivery)
         await self.audit.record(
@@ -340,7 +350,12 @@ class DeliveryService:
             "delivery",
             delivery.id,
             {"courier_id": active.courier_id, "provider": active.provider} if active else None,
-            {"order_id": order_id, "courier_id": courier_id, "provider": OWN},
+            {
+                "order_id": order_id,
+                "courier_id": courier_id,
+                "provider": OWN,
+                "rule": "auto" if auto else "manual",
+            },
             store_id=actor.store_id,
         )
         await self.card(delivery)
@@ -452,6 +467,35 @@ class DeliveryService:
     ) -> DeliveryView:
         return await self.problem(await self.yandex(order_id, actor), reason, note, actor)
 
+    async def on_shift(self, actor: OrderActor) -> bool:
+        if actor.user_id is None:
+            return False
+        courier = await self.repo.courier(actor.store_id, actor.user_id)
+        return courier.on_shift if courier else False
+
+    async def set_shift(self, on_shift: bool, actor: OrderActor) -> bool:
+        if actor.user_id is None or Actor.COURIER not in actor.actors:
+            raise DeliveryForbidden()
+        courier = await self.repo.courier(actor.store_id, actor.user_id)
+        if courier is None:
+            raise DeliveryForbidden()
+        if courier.on_shift == on_shift:
+            return on_shift
+        await self.repo.set_on_shift(actor.store_id, actor.user_id, on_shift)
+        await self.audit.record(
+            "courier.shift",
+            "user",
+            actor.user_id,
+            {"on_shift": courier.on_shift},
+            {"on_shift": on_shift},
+            store_id=actor.store_id,
+        )
+        if on_shift:
+            await self.jobs.enqueue(
+                DISPATCH_SWEEP, {}, actor.store_id, dedupe_key=DISPATCH_SWEEP_KICK_KEY
+            )
+        return on_shift
+
     async def mine(self, actor: OrderActor) -> list[DeliveryView]:
         if actor.user_id is None:
             return []
@@ -474,7 +518,9 @@ class DeliveryService:
                 raise DeliveryNotFound()
         return await self.view(delivery)
 
-    def dispatcher(self, actor: OrderActor) -> None:
+    def dispatcher(self, actor: OrderActor, auto: bool = False) -> None:
+        if auto and Actor.SYSTEM in actor.actors:
+            return
         if not actor.actors & DISPATCHERS:
             raise DeliveryForbidden()
 
@@ -524,6 +570,10 @@ class DeliveryService:
                 store_id=actor.store_id,
             )
         await self.card(delivery)
+        if delivery.status in (DeliveryStatus.DELIVERED.value, DeliveryStatus.FAILED.value):
+            await self.jobs.enqueue(
+                DISPATCH_SWEEP, {}, delivery.store_id, dedupe_key=DISPATCH_SWEEP_KICK_KEY
+            )
 
     async def card(self, delivery: Delivery) -> None:
         if delivery.provider == YANDEX:

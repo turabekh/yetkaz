@@ -46,6 +46,7 @@ async function confirmFail() {
       <strong>{{ t('yandex.title') }}</strong>
     </div>
     <StatusPill :tone="look.tone" :icon="look.icon" :label="t(`adminOrders.delivery.status.${delivery.status}`)" data-test="yandex-status" />
+    <StatusPill v-if="delivery.auto" tone="info" icon="o_bolt" :label="t('dispatch.auto')" data-test="yandex-dispatch-auto" />
     <StatusPill v-if="stage && stageLook" :tone="stageLook.tone" :icon="stageLook.icon" :label="t(`yandex.stage.${stage}`)" data-test="yandex-stage" />
     <p v-if="viaApi" class="yandex-delivery__muted" data-test="yandex-auto">{{ t('yandex.api.auto') }}</p>
     <a v-if="delivery.tracking_url" :href="delivery.tracking_url" target="_blank" rel="noopener noreferrer" class="yandex-delivery__link" data-test="yandex-link">

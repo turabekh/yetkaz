@@ -72,6 +72,9 @@ class UserRow(IdMixin, StoreScopedMixin, Base):
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
     phone: Mapped[str | None] = mapped_column(String(16), nullable=True)
     full_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    courier_on_shift: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
 
 class RefreshTokenRow(IdMixin, StoreScopedMixin, Base):
@@ -859,6 +862,7 @@ class OrderRow(IdMixin, StoreScopedMixin, Base):
     original_subtotal: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     bag_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     packed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    dispatch_hold: Mapped[str | None] = mapped_column(String(20), nullable=True)
     packed_by: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
@@ -1097,6 +1101,9 @@ class DeliveryRow(IdMixin, StoreScopedMixin, Base):
     )
     external_status: Mapped[str | None] = mapped_column(String(40), nullable=True)
     external_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    auto: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     assigned_by: Mapped[str | None] = mapped_column(

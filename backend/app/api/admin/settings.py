@@ -1,11 +1,12 @@
 from decimal import Decimal
 from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.api.admin.schemas import SettingIn, SettingOut, SettingsListOut
-from app.api.deps import Settings, require_roles
+from app.api.deps import DbSession, Settings, require_roles
 from app.core.accounts.entities import ADMIN_ROLES, AccessClaims
+from app.core.delivery.dispatch import AUTO_ENABLED
 from app.core.settings.entities import SettingView
 
 router = APIRouter(prefix="/api/admin/settings", tags=["admin"])
@@ -49,9 +50,16 @@ async def list_settings(claims: AdminClaims, settings: Settings) -> SettingsList
 
 @router.put("/{key}", response_model=SettingOut)
 async def update_setting(
-    key: str, body: SettingIn, claims: AdminClaims, settings: Settings
+    key: str,
+    body: SettingIn,
+    claims: AdminClaims,
+    settings: Settings,
+    request: Request,
+    session: DbSession,
 ) -> SettingOut:
     await settings.set(key, body.value, claims.store_id)
+    if key == AUTO_ENABLED and await settings.get(key, claims.store_id):
+        await request.app.state.dispatch_kick(session, claims.store_id)
     return setting_out(await settings.one(key, claims.store_id))
 
 

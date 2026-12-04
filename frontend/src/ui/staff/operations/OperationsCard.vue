@@ -95,6 +95,11 @@ async function confirmTransfer() {
     </p>
     <p v-if="card.picker" class="ops-card__muted" data-test="card-picker">{{ t('operations.picker', { name: card.picker.name ?? t('operations.noName') }) }}</p>
     <p v-if="card.courier" class="ops-card__muted" data-test="card-courier">{{ t('operations.courier', { name: card.courier.name ?? t('operations.noName') }) }}</p>
+    <p v-if="card.delivery_auto" class="ops-card__yandex"><StatusPill tone="info" icon="o_bolt" :label="t('dispatch.auto')" data-test="card-auto" /></p>
+    <p v-if="card.status === 'packed' && card.dispatch_hold && !card.courier && !card.delivery_provider" class="ops-card__muted" role="status" data-test="card-hold">
+      <q-icon name="o_hourglass_empty" size="20px" />
+      <span>{{ t(`dispatch.hold.${card.dispatch_hold}`) }}</span>
+    </p>
     <p v-if="isYandex" class="ops-card__yandex" data-test="card-yandex">
       <StatusPill tone="info" icon="o_local_shipping" :label="t('yandex.badge')" data-test="card-yandex-badge" />
       <a v-if="card.tracking_url" :href="card.tracking_url" target="_blank" rel="noopener noreferrer" class="ops-card__link" data-test="card-yandex-link">

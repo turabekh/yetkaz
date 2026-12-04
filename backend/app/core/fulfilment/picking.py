@@ -8,6 +8,7 @@ from typing import Any, Protocol
 
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
+from app.core.delivery.dispatch import enqueue_auto
 from app.core.fulfilment.errors import (
     ApprovalNotFound,
     ApprovalNotPending,
@@ -874,6 +875,7 @@ class PickingService:
         await self.repo.set_packing(
             actor.store_id, order_id, bag_count, self.clock.now(), actor.user_id
         )
+        await enqueue_auto(self.status.jobs, actor.store_id, order_id)
         if actor.actors & SUPERVISORS:
             await self.audit.record(
                 "picking.pack",

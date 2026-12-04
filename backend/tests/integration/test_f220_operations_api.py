@@ -93,12 +93,15 @@ async def test_operator_board_groups_active_orders_oldest_first_with_card_fields
         "delivery_provider",
         "delivery_status",
         "tracking_url",
+        "delivery_auto",
+        "dispatch_hold",
     }
     assert (card["delivery_provider"], card["delivery_status"], card["tracking_url"]) == (
         None,
         None,
         None,
     )
+    assert (card["delivery_auto"], card["dispatch_hold"]) == (False, None)
     assert card["customer"] == {"first_name": "Sam", "phone": "+998901234567"}
     assert card["landmark"]
     assert (card["total"], card["amount_due"]) == (first["total"], first["total"])

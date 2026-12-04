@@ -46,7 +46,9 @@ async function confirmProblem() {
 
 function optionText(courier: CourierOption): string {
   const params = { name: courier.name ?? t('adminOrders.delivery.noName'), n: courier.active_deliveries }
-  return courier.telegram_linked ? t('adminOrders.delivery.optionTelegram', params) : t('adminOrders.delivery.option', params)
+  const text = courier.telegram_linked ? t('adminOrders.delivery.optionTelegram', params) : t('adminOrders.delivery.option', params)
+  if (typeof courier.on_shift !== 'boolean') return text
+  return t('dispatch.courierOption', { text, state: courier.on_shift ? t('dispatch.courierOnShift') : t('dispatch.courierOffShift') })
 }
 const selected = computed(() => store.couriers.find((courier) => courier.id === chosen.value) ?? null)
 
@@ -64,6 +66,7 @@ watch(assignable, (value) => {
     <YandexDelivery v-if="delivery && delivery.provider === 'yandex'" :delivery="delivery" />
     <div v-else-if="delivery" class="order-delivery__card" data-test="delivery-card">
       <StatusPill v-if="look" :tone="look.tone" :icon="look.icon" :label="t(`adminOrders.delivery.status.${delivery.status}`)" data-test="delivery-status" />
+      <StatusPill v-if="delivery.auto" tone="info" icon="o_bolt" :label="t('dispatch.auto')" data-test="delivery-auto" />
       <p class="order-delivery__strong" data-test="delivery-courier">{{ delivery.courier?.name ?? t('adminOrders.delivery.noName') }}</p>
       <p v-if="delivery.assigned_at" class="order-delivery__muted">{{ t('adminOrders.delivery.assignedAt', { time: formatOrderDate(delivery.assigned_at, locale) }) }}</p>
       <p v-if="delivery.picked_up_at" class="order-delivery__muted" data-test="delivery-picked-at">{{ t('adminOrders.delivery.pickedUpAt', { time: formatOrderDate(delivery.picked_up_at, locale) }) }}</p>
@@ -142,6 +145,7 @@ watch(assignable, (value) => {
             <option v-for="courier in store.couriers" :key="courier.id" :value="courier.id">{{ optionText(courier) }}</option>
           </select>
         </label>
+        <StatusPill v-if="selected && typeof selected.on_shift === 'boolean'" :tone="selected.on_shift ? 'done' : 'neutral'" :icon="selected.on_shift ? 'o_circle' : 'o_bedtime'" :label="selected.on_shift ? t('dispatch.courierOnShift') : t('dispatch.courierOffShift')" data-test="assign-shift" />
         <p v-if="selected" class="order-delivery__muted" data-test="assign-telegram">
           <q-icon :name="selected.telegram_linked ? 'o_send' : 'o_phonelink_off'" size="20px" />
           <span>{{ selected.telegram_linked ? t('adminOrders.delivery.telegram') : t('adminOrders.delivery.noTelegram') }}</span>

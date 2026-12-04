@@ -24,6 +24,9 @@ YANDEX_TRACKING = "yandex.tracking"
 YANDEX_BOOK = "yandex.book"
 YANDEX_POLL = "yandex.poll"
 YANDEX_CANCEL = "yandex.cancel"
+DISPATCH_AUTO = "dispatch.auto"
+DISPATCH_SWEEP = "dispatch.sweep"
+DISPATCH_SWEEP_KICK_KEY = f"{DISPATCH_SWEEP}:kick"
 
 
 async def noop(payload: dict[str, Any], context: JobContext) -> None:
@@ -54,4 +57,6 @@ HANDLERS: dict[str, Handler] = {
     YANDEX_BOOK: unwired,
     YANDEX_POLL: unwired,
     YANDEX_CANCEL: unwired,
+    DISPATCH_AUTO: unwired,
+    DISPATCH_SWEEP: unwired,
 }

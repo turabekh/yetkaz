@@ -15,6 +15,16 @@ router = APIRouter(prefix="/api/staff/courier", tags=["staff"])
 
 COURIER_ROLES = frozenset({Role.COURIER, Role.OPERATOR, Role.OWNER, Role.ADMIN})
 CourierClaims = Annotated[AccessClaims, require_roles(COURIER_ROLES)]
+CourierOnlyClaims = Annotated[AccessClaims, require_roles(frozenset({Role.COURIER}))]
+
+
+class ShiftIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    on_shift: Annotated[bool, Field(strict=True)]
+
+
+class ShiftOut(BaseModel):
+    on_shift: bool
 
 
 class DeliveredIn(BaseModel):
@@ -42,7 +52,13 @@ async def my_deliveries(claims: CourierClaims, deliveries: Deliveries) -> Delive
             for v in views
             if v.delivery.status == DeliveryStatus.DELIVERED.value
         ),
+        on_shift=await deliveries.on_shift(actor_of(claims)),
     )
+
+
+@router.post("/shift", response_model=ShiftOut)
+async def set_shift(body: ShiftIn, claims: CourierOnlyClaims, deliveries: Deliveries) -> ShiftOut:
+    return ShiftOut(on_shift=await deliveries.set_shift(body.on_shift, actor_of(claims)))
 
 
 @router.get("/deliveries/{delivery_id}", response_model=DeliveryOut)

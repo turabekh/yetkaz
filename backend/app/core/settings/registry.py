@@ -675,6 +675,46 @@ ENTRIES = (
         format=EMAIL,
     ),
     SettingDef(
+        "dispatch.auto_enabled",
+        T.BOOL,
+        "delivery",
+        "Automatic dispatch",
+        "When on, packed delivery orders are assigned automatically: a free own courier on"
+        " shift first, otherwise Yandex if allowed. Operators can always reassign.",
+        default=False,
+    ),
+    SettingDef(
+        "dispatch.own_max_active",
+        T.INT,
+        "delivery",
+        "Orders per courier for automatic dispatch",
+        "An own courier counts as free while they carry fewer active deliveries than this.",
+        default=1,
+        min=1,
+        max=5,
+    ),
+    SettingDef(
+        "dispatch.yandex_fallback",
+        T.BOOL,
+        "delivery",
+        "Fall back to Yandex",
+        "When no own courier is free, book Yandex automatically (API mode only; prepayment"
+        " rules still apply). Orders in Yandex-only zones always go to Yandex, even when"
+        " this is off.",
+        default=True,
+    ),
+    SettingDef(
+        "dispatch.yandex_after_minutes",
+        T.INT,
+        "delivery",
+        "Wait before Yandex (minutes)",
+        "How long a packed order waits for a free own courier before automatic dispatch"
+        " books Yandex. Orders in Yandex-only zones go to Yandex at once.",
+        default=10,
+        min=0,
+        max=120,
+    ),
+    SettingDef(
         "delivery.yandex_cod_allowed",
         T.BOOL,
         "delivery",
