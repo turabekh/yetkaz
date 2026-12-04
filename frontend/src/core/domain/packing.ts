@@ -17,8 +17,8 @@ export function clampBags(value: number): number {
   return Math.min(maxBags, Math.max(minBags, Math.round(value)))
 }
 
-export function isPaidTransfer(slip: Pick<PackingSlip, 'payment_method' | 'payment_status'>): boolean {
-  return slip.payment_method === 'transfer' && slip.payment_status === 'paid'
+export function isPrepaid(slip: Pick<PackingSlip, 'payment_method' | 'payment_status'>): boolean {
+  return (slip.payment_method === 'transfer' || slip.payment_method === 'click') && slip.payment_status === 'paid'
 }
 
 export function subtotalChanged(slip: Pick<PackingSlip, 'original_subtotal' | 'subtotal'>): boolean {

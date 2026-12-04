@@ -1,7 +1,7 @@
 import { api, type ApiClient } from './client'
 
 export type SubstitutionPolicy = 'call_me' | 'best_match' | 'no_substitute'
-export type PaymentMethod = 'cash' | 'transfer'
+export type PaymentMethod = 'cash' | 'transfer' | 'click'
 export type OrderStatus = 'draft' | 'confirmed' | 'picking' | 'awaiting_customer' | 'packed' | 'out_for_delivery' | 'delivery_failed' | 'delivered' | 'cancelled'
 
 export interface OrderAddress {
@@ -42,6 +42,8 @@ export interface Order {
   substitution_policy: SubstitutionPolicy
   payment_method: PaymentMethod
   payment_status: 'unpaid' | 'paid'
+  amount_paid?: number
+  amount_due?: number
   address: OrderAddress
   delivery_zone_name: string | null
   subtotal: number
@@ -71,6 +73,7 @@ export interface OrderStatusPoll {
 export interface CheckoutOptions {
   payment_methods: PaymentMethod[]
   transfer_card: string | null
+  click_available?: boolean
   min_total: number
   ordering_enabled: boolean
   substitution_policies: SubstitutionPolicy[]
@@ -100,6 +103,7 @@ export function ordersApi(client: ApiClient = api) {
       client.request<OrderStatusPoll>(`/orders/${encodeURIComponent(id)}/status${sinceVersion === null ? '' : `?since_version=${encodeURIComponent(sinceVersion)}`}`),
     cancel: (id: string, reason: string | null) =>
       client.request<Order>(`/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(reason ? { reason } : {}) }),
+    clickLink: (id: string) => client.request<{ url: string }>(`/orders/${encodeURIComponent(id)}/click-link`),
     answer: (id: string, requestId: string, decision: ApprovalDecision) =>
       client.request<Order>(`/orders/${encodeURIComponent(id)}/approvals/${encodeURIComponent(requestId)}`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ decision }) })
   }

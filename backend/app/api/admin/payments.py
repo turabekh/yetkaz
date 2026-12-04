@@ -38,7 +38,7 @@ class VoidIn(BaseModel):
 class RefundIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     amount: Annotated[int, Field(ge=1, le=MONEY_MAX, strict=True)]
-    method: Literal["cash", "transfer"]
+    method: Literal["cash", "transfer", "click"]
     note: Note | None = None
 
 

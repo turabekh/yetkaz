@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { parseRefundAmount, refundNoteMax } from '../../../core/domain/orderCancel'
 import { formatMoney } from '../../../core/domain/money'
+import { refundMethods, type RefundMethod } from '../../../core/api/payments'
 import { useAdminOrderStore } from '../../../core/stores/adminOrders'
 import AppButton from '../../base/AppButton.vue'
 
@@ -10,7 +11,7 @@ const { t } = useI18n()
 const store = useAdminOrderStore()
 const due = computed(() => store.order?.refund_due ?? 0)
 const amount = ref('')
-const method = ref<'cash' | 'transfer'>('cash')
+const method = ref<RefundMethod>('cash')
 const note = ref('')
 const amountOk = computed(() => parseRefundAmount(amount.value, due.value) !== null)
 
@@ -42,8 +43,7 @@ async function submit() {
       </label>
       <fieldset class="order-refund__methods">
         <legend>{{ t('adminOrders.refund.method') }}</legend>
-        <label><input v-model="method" type="radio" value="cash" data-test="refund-cash"> {{ t('payments.method.cash') }}</label>
-        <label><input v-model="method" type="radio" value="transfer" data-test="refund-transfer"> {{ t('payments.method.transfer') }}</label>
+        <label v-for="option in refundMethods" :key="option"><input v-model="method" type="radio" :value="option" :data-test="`refund-${option}`"> {{ t(`payments.method.${option}`) }}</label>
       </fieldset>
       <label class="order-refund__field">
         <span>{{ t('adminOrders.refund.note') }}</span>

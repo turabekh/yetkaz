@@ -145,3 +145,9 @@ export function secondsSince(iso: string | null, nowMs: number): number | null {
   if (Number.isNaN(at)) return null
   return Math.max(0, Math.floor((nowMs - at) / 1000))
 }
+
+const simulationEnvs: readonly string[] = ['dev', 'test']
+
+export function canSimulatePayments(appEnv: string | null | undefined): boolean {
+  return appEnv !== null && appEnv !== undefined && simulationEnvs.includes(appEnv)
+}

@@ -43,6 +43,7 @@ interface WebAppApi {
   expand?: () => void
   BackButton?: BackButtonApi
   MainButton?: MainButtonApi
+  openLink?: (url: string) => void
   onEvent?: (event: string, handler: Handler) => void
   offEvent?: (event: string, handler: Handler) => void
 }
@@ -263,4 +264,11 @@ export function showMainButton(state: MainButtonState, handler: Handler): MainBu
       button.hide()
     }
   }
+}
+
+export function openLink(url: string): boolean {
+  const app = launched()
+  if (!app?.openLink) return false
+  app.openLink(url)
+  return true
 }

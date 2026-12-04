@@ -16,7 +16,7 @@ import { normalizeReason, reasonValid } from '../domain/adminOrders'
 import { errorCodeOf } from '../i18n/errors'
 import { courierApi, type CourierApi, type CourierOption, type Delivery, type ProblemReason } from '../api/courier'
 import { collectsCash, parseCash, problemNoteMax } from '../domain/courier'
-import { paymentsApi, type PaymentsApi } from '../api/payments'
+import { paymentsApi, type PaymentsApi, type RefundMethod } from '../api/payments'
 import { parseRefundAmount, refundNoteMax } from '../domain/orderCancel'
 import { externalIdMax, parseYandexFee, trackingUrlProblem } from '../domain/yandex'
 import { ApiError } from '../api/errors'
@@ -358,7 +358,7 @@ export const useAdminOrderStore = defineStore('adminOrder', {
       }
       return this.deliveryAction('void_payment', () => payments.void(paymentId, normalizeReason(reason)), client)
     },
-    refund(amountText: string, method: 'cash' | 'transfer', note: string, payments: PaymentsApi = paymentsApi(), client: AdminOrdersApi = adminOrdersApi()) {
+    refund(amountText: string, method: RefundMethod, note: string, payments: PaymentsApi = paymentsApi(), client: AdminOrdersApi = adminOrdersApi()) {
       const id = this.orderId
       const amount = parseRefundAmount(amountText, this.order?.refund_due ?? 0)
       if (!id || amount === null) {

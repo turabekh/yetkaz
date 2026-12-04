@@ -13,7 +13,7 @@ export const orderEventKinds = ['start_picking', 'ask_customer', 'customer_answe
 export type OrderEventKind = (typeof orderEventKinds)[number]
 
 export const orderSources = ['catalog', 'voice', 'text', 'operator'] as const
-export const paymentMethods: readonly PaymentMethod[] = ['cash', 'transfer']
+export const paymentMethods: readonly PaymentMethod[] = ['cash', 'transfer', 'click']
 export type PaymentStatus = 'unpaid' | 'paid'
 
 export interface OrderCustomer {

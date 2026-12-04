@@ -46,6 +46,9 @@ MONEY_MAX = 2**53 - 1
 NOTE_MIN = 5
 NOTE_MAX = 500
 CASHIERS = frozenset({Actor.OPERATOR, Actor.ADMIN})
+REFUND_METHODS = frozenset(
+    {PaymentMethod.CASH.value, PaymentMethod.TRANSFER.value, PaymentMethod.CLICK.value}
+)
 
 
 def clean_text(value: str | None, field: str, minimum: int = 0) -> str | None:
@@ -172,12 +175,27 @@ class PaymentService:
         await self.receive(payment, order, actor)
         return payment
 
+    async def record_click(self, order: Order, amount: int, click_trans_id: int) -> Payment:
+        payment = Payment(
+            new_id(),
+            order.store_id,
+            order.id,
+            PaymentMethod.CLICK.value,
+            amount,
+            PaymentState.RECEIVED.value,
+            None,
+            self.clock.now(),
+            note=f"Click {click_trans_id}",
+        )
+        await self.receive(payment, order, OrderActor(order.store_id, None, frozenset()))
+        return payment
+
     async def record_refund(
         self, order_id: str, amount: int, method: str, note: str | None, actor: OrderActor
     ) -> PaymentView:
         self.cashier(actor)
         value = valid_money(amount, "amount", 1)
-        if method not in (PaymentMethod.CASH.value, PaymentMethod.TRANSFER.value):
+        if method not in REFUND_METHODS:
             raise PaymentInvalid(fields={"method": "invalid"})
         text = clean_text(note, "note")
         order = await self.orders.lock(actor.store_id, order_id)

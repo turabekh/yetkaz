@@ -73,3 +73,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 ## verify
 
 - make verify takes ~12 min with e2e; builders cut off at 15 min should each take one narrow slice (port+adapter, jobs, endpoints+cancel) rather than a whole Part A (2026-12-04)
+
+## external docs
+
+- docs.click.uz is client-rendered (fetch returns a shell); Click's own SDKs on github.com/click-llc (raw.githubusercontent) carry the Prepare/Complete contract (2026-12-04)

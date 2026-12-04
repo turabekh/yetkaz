@@ -1,4 +1,4 @@
-from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
+from app.core.errors import Conflict, DomainError, Forbidden, NotFound, ValidationFailed
 
 
 class PaymentNotFound(NotFound):
@@ -69,3 +69,20 @@ class PaymentRefundNotAllowed(Conflict):
 class PaymentRefundTooLarge(Conflict):
     code = "payment.refund_too_large"
     default_message = "The refund is larger than the amount to return."
+
+
+class ClickRequestTooLarge(ValidationFailed):
+    code = "click.request_too_large"
+    status = 413
+    default_message = "The Click request is too large."
+
+
+class ClickThrottled(DomainError):
+    code = "click.too_many_requests"
+    status = 429
+    default_message = "Too many Click requests; try again later."
+
+
+class ClickUnavailable(Conflict):
+    code = "payment.click_unavailable"
+    default_message = "Click payment is not available for this order."

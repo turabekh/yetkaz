@@ -29,6 +29,7 @@ from app.api.auth.router import public_router as public_telegram_router
 from app.api.auth.router import router as auth_router
 from app.api.cart.router import router as cart_router
 from app.api.catalog.router import router as catalog_router
+from app.api.click import ClickThrottle, click_router
 from app.api.delivery.router import admin_router as delivery_admin_router
 from app.api.delivery.router import cart_router as delivery_cart_router
 from app.api.delivery.router import public_router as delivery_public_router
@@ -100,7 +101,11 @@ from app.infra.order_placement import (
     order_status_service_factory,
 )
 from app.infra.orders import cart_service_factory
-from app.infra.payments import board_service_factory, payment_service_factory
+from app.infra.payments import (
+    board_service_factory,
+    click_callbacks_factory,
+    payment_service_factory,
+)
 from app.infra.picking import picking_service_factory
 from app.infra.reports import report_service_factory
 from app.infra.sales import sale_service_factory
@@ -195,6 +200,8 @@ def create_app(
     application.state.delivery_service = delivery_service_factory(clock)
     application.state.yandex_estimator = yandex_estimator_factory(clock)
     application.state.payment_service = payment_service_factory(clock)
+    application.state.click_callbacks = click_callbacks_factory(clock)
+    application.state.click_throttle = ClickThrottle()
     application.state.board_service = board_service_factory(clock)
     application.state.report_service = report_service_factory(clock)
     application.state.messenger = build_messenger()
@@ -242,6 +249,7 @@ def create_app(
     install_error_handlers(application)
     install_import_handlers(application)
     application.include_router(health_router)
+    application.include_router(click_router)
     application.include_router(auth_router)
     application.include_router(public_telegram_router)
     application.include_router(audit_router)

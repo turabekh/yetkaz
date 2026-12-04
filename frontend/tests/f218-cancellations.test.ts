@@ -417,6 +417,17 @@ describe('F-218 admin refund', () => {
     expect(calls.find((call) => call.method === 'POST')?.body).toBe(JSON.stringify({ amount: 20000, method: 'transfer' }))
   })
 
+  it('offers Click as a refund method and sends it', async () => {
+    const state = { detail: adminDetail({}) }
+    const { wrapper, calls } = await mountAdminWith(state, () => json(refundRow, 201))
+    expect(wrapper.get('[data-test="refund-click"]').element.parentElement?.textContent?.trim()).toBe('Click')
+    expect(wrapper.get('[data-test="refund-cash"]').element.parentElement?.textContent?.trim()).toBe('Naqd')
+    await wrapper.get('[data-test="refund-click"]').setValue(true)
+    await wrapper.get('[data-test="refund-submit"]').trigger('click')
+    await flushPromises()
+    expect(calls.find((call) => call.method === 'POST')?.body).toBe(JSON.stringify({ amount: 52000, method: 'click' }))
+  })
+
   it.each(['52001', '0', '1.5', 'abc', ''])('blocks the amount %s and sends nothing', async (value) => {
     const state = { detail: adminDetail({}) }
     const { wrapper, calls } = await mountAdminWith(state, () => json(refundRow, 201))

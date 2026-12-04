@@ -2,7 +2,7 @@ import { api, type ApiClient } from './client'
 
 export const boardStatuses = ['confirmed', 'picking', 'awaiting_customer', 'packed', 'out_for_delivery', 'delivery_failed'] as const
 export type BoardStatus = (typeof boardStatuses)[number]
-export const boardFlags = ['late', 'stuck', 'transfer_unpaid', 'awaiting_customer', 'delivery_failed'] as const
+export const boardFlags = ['late', 'stuck', 'transfer_unpaid', 'click_unpaid', 'awaiting_customer', 'delivery_failed'] as const
 export type BoardFlag = (typeof boardFlags)[number]
 
 export interface BoardPerson {
@@ -24,7 +24,7 @@ export interface BoardCard {
   customer: { first_name: string | null; phone: string | null }
   landmark: string | null
   total: number
-  payment_method: 'cash' | 'transfer'
+  payment_method: 'cash' | 'transfer' | 'click'
   amount_due: number
   payment_status: 'unpaid' | 'paid'
   picker: BoardPerson | null

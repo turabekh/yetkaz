@@ -49,6 +49,25 @@ afterEach(() => {
 })
 
 describe('dev page', () => {
+  it('shows the Click simulator only on the health tab in dev or test', async () => {
+    stubApi(healthy)
+    const progress = await mountPage()
+    expect(progress.wrapper.find('[data-test="dev-click"]').exists()).toBe(false)
+    progress.wrapper.unmount()
+    const health = await mountPage('/admin/dev?tab=health')
+    expect(health.wrapper.find('[data-test="dev-click"]').exists()).toBe(true)
+    health.wrapper.unmount()
+    stubApi((url: string) => json(url.endsWith('/summary') ? makeSummary() : makeHealth({ app_env: 'test' })))
+    const testEnv = await mountPage('/admin/dev?tab=health')
+    expect(testEnv.wrapper.find('[data-test="dev-click"]').exists()).toBe(true)
+    testEnv.wrapper.unmount()
+    stubApi((url: string) => json(url.endsWith('/summary') ? makeSummary() : makeHealth({ app_env: 'prod' })))
+    const prod = await mountPage('/admin/dev?tab=health')
+    expect(prod.wrapper.find('[data-test="dev-health"], [data-test="env-badge"]').exists()).toBe(true)
+    expect(prod.wrapper.find('[data-test="dev-click"]').exists()).toBe(false)
+    prod.wrapper.unmount()
+  })
+
   it('renders the progress tab from the summary', async () => {
     stubApi(healthy)
     const { wrapper } = await mountPage()

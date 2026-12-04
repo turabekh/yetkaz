@@ -6,12 +6,20 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.approvals import ApprovalOut, approval_out
 from app.api.cart.router import CartOut, cart_out
-from app.api.deps import BuyAgain, CurrentClaims, OrderPlacement, OrderStatuses, Picking
+from app.api.deps import (
+    BuyAgain,
+    CurrentClaims,
+    NotImpersonating,
+    OrderPlacement,
+    OrderStatuses,
+    Picking,
+)
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.orders.buy_again import ReorderResult
 from app.core.orders.cart import CartOwner
 from app.core.orders.errors import OrderCustomersOnly, OrderImpersonationBlocked
 from app.core.orders.machine import Actor
+from app.core.orders.payment_due import amount_due
 from app.core.orders.placement import (
     NOTE_MAX,
     CheckoutOptions,
@@ -37,7 +45,7 @@ class PlaceIn(BaseModel):
     client_id: UUID
     address_id: UUID
     substitution_policy: Literal["call_me", "best_match", "no_substitute"] = "call_me"
-    payment_method: Literal["cash", "transfer"]
+    payment_method: Literal["cash", "transfer", "click"]
     note: Annotated[str, Field(max_length=NOTE_MAX)] | None = None
     expected_total: Annotated[int, Field(ge=0, le=MONEY_MAX, strict=True)] | None = None
 
@@ -86,6 +94,8 @@ class OrderOut(BaseModel):
     substitution_policy: str
     payment_method: str
     payment_status: str
+    amount_paid: int
+    amount_due: int
     address: OrderAddressOut
     delivery_zone_name: str | None
     subtotal: int
@@ -107,6 +117,10 @@ class OrderTrackOut(OrderOut):
     version: str
     tracking_url: str | None = None
     delivery_provider: str | None = None
+
+
+class ClickLinkOut(BaseModel):
+    url: str
 
 
 class OrderStatusOut(BaseModel):
@@ -153,6 +167,7 @@ class CheckoutOptionsOut(BaseModel):
     default_address: CheckoutAddressOut | None
     ordering_enabled: bool
     store_phone: str | None
+    click_available: bool
 
 
 def order_out(order: Order) -> OrderOut:
@@ -164,6 +179,8 @@ def order_out(order: Order) -> OrderOut:
         substitution_policy=order.substitution_policy,
         payment_method=order.payment_method,
         payment_status=order.payment_status,
+        amount_paid=order.amount_paid,
+        amount_due=amount_due(order.total, order.amount_paid, order.status),
         address=OrderAddressOut(**order.address),
         delivery_zone_name=order.delivery_zone_name,
         subtotal=order.subtotal,
@@ -219,6 +236,7 @@ def options_out(options: CheckoutOptions) -> CheckoutOptionsOut:
         else None,
         ordering_enabled=options.ordering_enabled,
         store_phone=options.store_phone,
+        click_available=options.click_available,
     )
 
 
@@ -376,3 +394,16 @@ async def reorder(
 ) -> ReorderOut:
     no_store(response)
     return reorder_out(await buy_again.reorder(customer_owner(request, claims), str(order_id)))
+
+
+@router.get("/{order_id}/click-link", response_model=ClickLinkOut, dependencies=[NotImpersonating])
+async def click_pay_link(
+    order_id: UUID,
+    request: Request,
+    response: Response,
+    claims: CurrentClaims,
+    orders: OrderPlacement,
+) -> ClickLinkOut:
+    no_store(response)
+    owner = customer_owner(request, claims)
+    return ClickLinkOut(url=await orders.click_pay_link(owner, str(order_id)))

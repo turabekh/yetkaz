@@ -13,6 +13,7 @@ import { formatQty } from '../../../core/domain/quantity'
 import { unitKey } from '../../../core/domain/cart'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { useCheckoutStore } from '../../../core/stores/checkout'
+import { useClickPayStore } from '../../../core/stores/clickPay'
 import { useOrdersStore } from '../../../core/stores/orders'
 import { createVisiblePoller, pollIntervalMs, type VisiblePoller } from '../../../core/domain/orderTracking'
 import OrderTracking from './OrderTracking.vue'
@@ -48,6 +49,9 @@ function unitOf(item: OrderItem): string {
   return t(unitKey(item.unit))
 }
 const transferCard = computed(() => checkout.options?.transfer_card ?? null)
+const clickPay = useClickPayStore()
+const clickErrorText = computed(() => (clickPay.errorCode === 'payment.click_unavailable' || clickPay.errorCode === 'impersonation.blocked' ? translateErrorCode(t, clickPay.errorCode) : t('click.openError')))
+const clickDue = computed(() => (order.value && order.value.payment_method === 'click' && order.value.status !== 'cancelled' && (order.value.amount_due ?? 0) > 0 ? order.value.amount_due ?? 0 : 0))
 
 function itemLine(item: OrderItem): string {
   return t('orders.qtyPrice', { qty: formatQty(item.picked_qty ?? item.requested_qty, t(unitKey(item.unit))), price: formatMoney(item.unit_price, t('money.unit')) })
@@ -118,8 +122,16 @@ watch(id, (value) => {
   void orders.loadOne(value)
   if (poller) startTracking(value)
 }, { immediate: true })
-onMounted(() => startTracking(id.value))
+function reloadWhenVisible() {
+  if (document.visibilityState === 'visible' && orders.currentState === 'ready') void orders.loadOne(id.value)
+}
+
+onMounted(() => {
+  startTracking(id.value)
+  document.addEventListener('visibilitychange', reloadWhenVisible)
+})
 onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', reloadWhenVisible)
   poller?.stop()
   poller = null
 })
@@ -209,6 +221,11 @@ watch(() => orders.cancelError, (code) => {
       <section class="order__block" data-test="order-payment">
         <span class="order__label">{{ t('orders.payment') }}</span>
         <span>{{ t(`checkout.method.${order.payment_method}`) }}</span>
+        <template v-if="clickDue > 0">
+          <span data-test="order-click-due">{{ t('click.due', { amount: formatMoney(clickDue, t('money.unit')) }) }}</span>
+          <AppButton size="lg" block icon="o_payments" :loading="clickPay.pendingId === order.id" :disabled="clickPay.pendingId !== null" :label="clickPay.pendingId === order.id ? t('click.opening') : t('click.pay')" data-test="order-click-pay" @click="clickPay.pay(order.id)" />
+          <p v-if="clickPay.errorCode" class="order__status order__status--error" role="alert" data-test="order-click-error"><q-icon name="o_error" size="20px" /><span>{{ clickErrorText }}</span></p>
+        </template>
         <span v-if="order.payment_method === 'transfer' && transferCard" class="order__transfer" data-test="order-transfer">{{ t('orders.transferInfo', { card: transferCard }) }}</span>
       </section>
       <p v-if="cancelDone && order.status === 'cancelled'" ref="resultMessage" tabindex="-1" class="order__status order__status--ok" role="status" data-test="cancel-done"><q-icon name="o_check_circle" size="20px" /><span>{{ t('orders.cancel.done') }}</span></p>

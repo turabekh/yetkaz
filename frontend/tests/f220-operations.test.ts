@@ -12,7 +12,7 @@ import { routes } from '../src/router/routes'
 import { hasAnyRole, operationsRoles } from '../src/core/auth/access'
 import { useSessionStore } from '../src/core/stores/session'
 import { useOperationsStore } from '../src/core/stores/operations'
-import { newConfirmedIds, startPolling, transferRowFor, type PollTarget } from '../src/core/domain/operations'
+import { flagLook, newConfirmedIds, startPolling, transferRowFor, type PollTarget } from '../src/core/domain/operations'
 import { slipBackTarget } from '../src/core/domain/packing'
 import { boardStatuses, type Board, type BoardCard, type BoardStatus, type OperationsApi } from '../src/core/api/operations'
 import type { Me } from '../src/core/api/types'
@@ -170,6 +170,16 @@ describe('operations page', () => {
     expect(first.find('[data-test="card-assign"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="card-o3"] [data-test="card-assign"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="card-o3"] [data-test="card-picker"]').text()).toContain('Ali')
+  })
+
+  it('shows the Click unpaid flag as a word with an icon', async () => {
+    stubApi((url) => url.endsWith('/staff/operations/board') ? json(board([
+      card({ flags: ['click_unpaid'], payment_method: 'click' })
+    ])) : undefined)
+    const wrapper = await mountPage()
+    const flag = wrapper.find('[data-test="card-o1"] [data-test="flag-click_unpaid"]')
+    expect(flag.text()).toContain('Click kutilmoqda')
+    expect(flagLook('click_unpaid')).toEqual({ icon: 'o_hourglass_empty', tone: 'attention' })
   })
 
   it('switches the visible column with the phone chips', async () => {

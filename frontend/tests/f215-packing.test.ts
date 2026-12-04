@@ -11,7 +11,7 @@ import AdminOrderPage from '../src/ui/admin/orders/OrderPage.vue'
 import { messages } from '../src/core/i18n'
 import { useSessionStore } from '../src/core/stores/session'
 import { usePackingStore } from '../src/core/stores/packing'
-import { canPack, clampBags } from '../src/core/domain/packing'
+import { canPack, clampBags, isPrepaid } from '../src/core/domain/packing'
 import type { Me } from '../src/core/api/types'
 import type { PackingApi, PackingSlip, PickLine } from '../src/core/api/picking'
 
@@ -223,6 +223,21 @@ describe('slip page', () => {
     expect(wrapper.get('[data-test="slip-paid"]').text()).toBe('Toʻlangan')
     expect(wrapper.find('[data-test="slip-collect-amount"]').exists()).toBe(false)
     expect(wrapper.get('[data-test="slip-payment"]').text()).toBe('Toʻlov: Karta oʻtkazmasi')
+  })
+
+  it('shows Paid instead of an amount for a fully paid Click order', async () => {
+    stub((url) => (url.endsWith('/orders/o1/slip') ? json(slip({ payment_method: 'click', payment_status: 'paid', amount_to_collect: 0 })) : undefined))
+    const { wrapper } = await mountAt(SlipPage, '/staff/picking/o1/slip', '/staff/picking/:id/slip')
+    expect(wrapper.get('[data-test="slip-paid"]').text()).toBe('Toʻlangan')
+    expect(wrapper.find('[data-test="slip-collect-amount"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Undirish kerak')
+  })
+
+  it('treats paid transfer and paid Click as prepaid, nothing else', () => {
+    expect(isPrepaid({ payment_method: 'click', payment_status: 'paid' })).toBe(true)
+    expect(isPrepaid({ payment_method: 'transfer', payment_status: 'paid' })).toBe(true)
+    expect(isPrepaid({ payment_method: 'click', payment_status: 'unpaid' })).toBe(false)
+    expect(isPrepaid({ payment_method: 'cash', payment_status: 'paid' })).toBe(false)
   })
 
   it('lists changes and the original subtotal when the order changed', async () => {

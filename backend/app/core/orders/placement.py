@@ -32,6 +32,9 @@ from app.core.orders.errors import (
     OrderPrepaymentRequired,
     OrderTotalChanged,
 )
+from app.core.orders.payment_due import amount_due
+from app.core.payments.click_config import click_available, click_config, click_link
+from app.core.payments.errors import ClickUnavailable
 
 FIRST_NUMBER = 1001
 NOTE_MAX = 500
@@ -39,6 +42,7 @@ ORDER_REF = "order"
 PLACE_EVENT = "place"
 CANCEL_EVENT = "cancel"
 TRANSFER_CARD_KEY = "payment.transfer_card"
+WEBAPP_URL_KEY = "telegram.webapp_url"
 
 
 class OrderStatus(StrEnum):
@@ -61,6 +65,7 @@ class SubstitutionPolicy(StrEnum):
 class OrderPayment(StrEnum):
     CASH = "cash"
     TRANSFER = "transfer"
+    CLICK = "click"
 
 
 @dataclass(frozen=True)
@@ -196,6 +201,7 @@ class CheckoutOptions:
     default_address: Address | None
     ordering_enabled: bool = True
     store_phone: str | None = None
+    click_available: bool = False
 
 
 class OrderRepo(Protocol):
@@ -274,10 +280,13 @@ def tracking_steps(events: Sequence[OrderEvent]) -> list[TrackingStep]:
     ]
 
 
-def payment_methods(transfer_card: str) -> list[str]:
+def payment_methods(transfer_card: str, click: bool = False) -> list[str]:
+    methods = [OrderPayment.CASH.value]
     if transfer_card.strip():
-        return [OrderPayment.CASH.value, OrderPayment.TRANSFER.value]
-    return [OrderPayment.CASH.value]
+        methods.append(OrderPayment.TRANSFER.value)
+    if click:
+        methods.append(OrderPayment.CLICK.value)
+    return methods
 
 
 @dataclass
@@ -301,14 +310,16 @@ class OrderPlacementService:
         card = await self.transfer_card(user.store_id)
         saved = await self.addresses.addresses.list(user.store_id, user.id)
         chosen = next((a for a in saved if a.is_default), saved[0] if saved else None)
+        click = await click_available(self.flags, self.settings, user.store_id)
         return CheckoutOptions(
-            payment_methods(card),
+            payment_methods(card, click=click),
             card.strip() or None,
             int(await self.settings.get("order.min_total", user.store_id)),
             [p.value for p in SubstitutionPolicy],
             chosen,
             await self.flags.is_on("orders.enabled", user.store_id),
             str(await self.settings.get("store.phone", user.store_id) or "").strip() or None,
+            click_available=click,
         )
 
     async def place(self, owner: CartOwner, request: PlaceRequest) -> tuple[Order, bool]:
@@ -327,7 +338,11 @@ class OrderPlacementService:
             raise OrderImpersonationBlocked()
         if not await self.flags.is_on("orders.enabled", store_id):
             raise OrderingPaused()
-        if request.payment_method not in payment_methods(await self.transfer_card(store_id)):
+        allowed = payment_methods(
+            await self.transfer_card(store_id),
+            click=await click_available(self.flags, self.settings, store_id),
+        )
+        if request.payment_method not in allowed:
             raise OrderPaymentInvalid(fields={"payment_method": "unavailable"})
         cart_id = await self.cart.find_cart(store_id, owner)
         if cart_id is not None:
@@ -464,3 +479,21 @@ class OrderPlacementService:
     async def list(self, owner: CartOwner, limit: int, before: str | None) -> list[Order]:
         user = await self.addresses.customer(owner.user_id or "")
         return await self.orders.list_for_customer(user.store_id, user.id, limit, before)
+
+    async def click_pay_link(self, owner: CartOwner, order_id: str) -> str:
+        if owner.impersonator_id is not None:
+            raise OrderImpersonationBlocked()
+        order = await self.get(owner, order_id)
+        config = await click_config(self.settings, order.store_id)
+        due = amount_due(order.total, order.amount_paid, order.status)
+        if (
+            config is None
+            or not await self.flags.is_on("pay.click", order.store_id)
+            or order.payment_method != OrderPayment.CLICK
+            or order.status == OrderStatus.CANCELLED
+            or due <= 0
+        ):
+            raise ClickUnavailable()
+        base = str(await self.settings.get(WEBAPP_URL_KEY, order.store_id) or "").strip()
+        return_url = f"{base.rstrip('/')}/orders/{order.id}" if base else None
+        return click_link(config, order.id, due, return_url)

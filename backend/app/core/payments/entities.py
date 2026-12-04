@@ -8,6 +8,7 @@ from app.core.orders.status import PersonRef
 class PaymentMethod(StrEnum):
     CASH = "cash"
     TRANSFER = "transfer"
+    CLICK = "click"
 
 
 class PaymentKind(StrEnum):

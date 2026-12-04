@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ageParts, devTabFrom, devTabs, type DevTab } from '../../../core/domain/dev'
+import { ageParts, canSimulatePayments, devTabFrom, devTabs, type DevTab } from '../../../core/domain/dev'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { useDevStore } from '../../../core/stores/dev'
 import AdminPageHeader from '../AdminPageHeader.vue'
@@ -13,6 +13,7 @@ import DevProgressTab from './DevProgressTab.vue'
 import DevAgentsTab from './DevAgentsTab.vue'
 import DevHealthTab from './DevHealthTab.vue'
 import DevKitTab from './DevKitTab.vue'
+import DevClickSimulate from './DevClickSimulate.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -93,6 +94,7 @@ onUnmounted(() => dev.stopPolling())
       <DevAgentsTab v-else-if="tab === 'agents' && dev.summary" :summary="dev.summary" />
       <DevHealthTab v-else-if="tab === 'health' && dev.health" :health="dev.health" />
       <DevKitTab v-else-if="tab === 'kit' && dev.summary" :summary="dev.summary" />
+      <DevClickSimulate v-if="tab === 'health' && canSimulatePayments(dev.health?.app_env)" />
     </template>
   </q-page>
 </template>

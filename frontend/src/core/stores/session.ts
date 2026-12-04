@@ -8,6 +8,7 @@ import { useSalesStore } from './sales'
 import { useTelegramLinkStore } from './telegramLink'
 import { useAddressesStore } from './addresses'
 import { useCheckoutStore } from './checkout'
+import { useClickPayStore } from './clickPay'
 import { useOrdersStore } from './orders'
 import { usePickListStore, usePickQueueStore } from './picking'
 import { usePackingStore } from './packing'
@@ -40,6 +41,7 @@ function resetSessionScopedStores() {
   useTelegramLinkStore().$reset()
   useAddressesStore().resetForSession()
   useCheckoutStore().resetForSession()
+  useClickPayStore().resetForSession()
   useOrdersStore().resetForSession()
   usePickQueueStore().$reset()
   usePickListStore().resetForSession()

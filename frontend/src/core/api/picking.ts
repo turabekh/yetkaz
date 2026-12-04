@@ -150,7 +150,7 @@ export interface PackingSlip {
   subtotal: number
   delivery_fee: number
   total: number
-  payment_method: 'cash' | 'transfer'
+  payment_method: 'cash' | 'transfer' | 'click'
   payment_status: 'unpaid' | 'paid'
   amount_to_collect: number
   bag_count: number | null

@@ -1338,7 +1338,9 @@
         "Behind flag `pay.click`; adapter and callbacks written from current Click documentation; idempotent",
         "Tested with a fake provider; live check listed"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-12-04T13:44:40Z",
+      "finished_at": "2026-12-04T14:38:04Z"
     },
     {
       "id": "F-405",

@@ -358,7 +358,15 @@ class SqlOrderRepo(OrderRepo):
         )
         row = (
             await self.session.execute(
-                select(OrderRow.status, count, requests, answered, OrderRow.total, link).where(
+                select(
+                    OrderRow.status,
+                    count,
+                    requests,
+                    answered,
+                    OrderRow.total,
+                    link,
+                    OrderRow.amount_paid,
+                ).where(
                     OrderRow.store_id == store_id,
                     OrderRow.customer_id == customer_id,
                     OrderRow.id == order_id,
@@ -367,10 +375,11 @@ class SqlOrderRepo(OrderRepo):
         ).first()
         if row is None:
             return None
-        status, events, asked, done, total, url = row
+        status, events, asked, done, total, url, paid = row
         tag = hashlib.sha256(url.encode()).hexdigest()[:12] if url else "0"
-        # AI-CONTEXT: A-128 version must also change on weight requests, totals and the Yandex link.
-        return status, int(events), f"{int(events)}.{int(asked)}.{int(done)}.{int(total)}.{tag}"
+        # AI-CONTEXT: A-128 version also tracks weight requests, totals, amount_paid, Yandex link.
+        version = f"{int(events)}.{int(asked)}.{int(done)}.{int(total)}.{int(paid)}.{tag}"
+        return status, int(events), version
 
 
 def like_pattern(text_value: str) -> str:

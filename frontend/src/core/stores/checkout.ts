@@ -23,7 +23,8 @@ function initial() {
     attemptSignature: null as string | null,
     seq: 0,
     generation: 0,
-    prepaymentRequired: false
+    prepaymentRequired: false,
+    clickUnavailable: false
   }
 }
 
@@ -40,6 +41,7 @@ export const useCheckoutStore = defineStore('checkout', {
         this.options = options
         if (this.form.addressId === null) this.form.addressId = options.default_address?.id ?? null
         if (this.form.payment === 'transfer' && !options.transfer_card) this.form.payment = 'cash'
+        if (this.form.payment === 'click' && options.click_available !== true) this.form.payment = this.prepaymentRequired && options.transfer_card ? 'transfer' : 'cash'
         this.state = 'ready'
       } catch {
         if (seq !== this.seq) return
@@ -48,7 +50,7 @@ export const useCheckoutStore = defineStore('checkout', {
     },
     requirePrepayment(required: boolean) {
       this.prepaymentRequired = required
-      if (required && this.form.payment === 'cash') this.form.payment = 'transfer'
+      if (required && this.form.payment === 'cash') this.form.payment = this.options && !this.options.transfer_card && this.options.click_available === true ? 'click' : 'transfer'
     },
     chooseAddress(id: string) {
       this.form.addressId = id
@@ -76,6 +78,7 @@ export const useCheckoutStore = defineStore('checkout', {
       this.minTotal = null
       this.newTotals = null
       this.problemLines = []
+      this.clickUnavailable = false
       try {
         const order = await client.place(payload)
         if (generation !== this.generation) return null
@@ -98,6 +101,10 @@ export const useCheckoutStore = defineStore('checkout', {
         if (code === 'order.below_minimum') this.minTotal = Number(fields?.min_total ?? this.options?.min_total ?? 0)
         if (code === 'order.total_changed') this.newTotals = newTotalsOf(fields)
         if (code === 'order.prepayment_required') this.requirePrepayment(true)
+        if (code === 'order.payment_invalid' && fields?.payment_method === 'unavailable' && payload.payment_method === 'click') {
+          this.clickUnavailable = true
+          void this.load(client)
+        }
         this.problemLines = problemLinesOf(fields)
         this.problemSignature = signature
         return null
@@ -107,6 +114,7 @@ export const useCheckoutStore = defineStore('checkout', {
     },
     clearProblems() {
       this.problemLines = []
+      this.clickUnavailable = false
       this.problemSignature = null
     },
     cartChanged(signature: string) {

@@ -1,6 +1,9 @@
 import { api, type ApiClient } from './client'
 import type { OrderStatus } from './orders'
 
+export const refundMethods = ['cash', 'transfer', 'click'] as const
+export type RefundMethod = (typeof refundMethods)[number]
+
 export interface PersonRef {
   id: string
   name: string | null
@@ -21,7 +24,7 @@ export interface AwaitingTransfer {
 export interface Payment {
   id: string
   order_id: string
-  method: 'cash' | 'transfer'
+  method: 'cash' | 'transfer' | 'click'
   kind?: 'payment' | 'refund'
   amount: number
   status: 'received' | 'voided'
@@ -80,7 +83,7 @@ export function paymentsApi(client: ApiClient = api) {
     },
     void: (paymentId: string, reason: string) =>
       client.request<Payment>(`/admin/payments/${encodeURIComponent(paymentId)}/void`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ reason }) }),
-    refund: (orderId: string, amount: number, method: 'cash' | 'transfer', note: string | null) =>
+    refund: (orderId: string, amount: number, method: RefundMethod, note: string | null) =>
       client.request<Payment>(`/admin/orders/${encodeURIComponent(orderId)}/refund`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(note ? { amount, method, note } : { amount, method }) }),
     cashReport: (day: string) => client.request<CashReport>(`/admin/cash/report?day=${encodeURIComponent(day)}`),
     handover: (courierId: string, day: string, received: number, note: string | null) =>

@@ -1,14 +1,21 @@
-from typing import Annotated
+import secrets
+from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
-from app.api.deps import DbSession, Flags, require_roles
+from app.api.deps import Audit, DbSession, Flags, NotImpersonating, Settings, require_roles
 from app.core.accounts.entities import ADMIN_ROLES, AccessClaims
 from app.core.dev.entities import DevHealth, DevSummary
 from app.core.dev.errors import DevPageUnavailable
 from app.core.dev.service import DevService
 from app.core.flags.service import FlagsService
+from app.core.orders.payment_due import amount_due
+from app.core.payments.click_config import click_config
+from app.core.payments.errors import ClickUnavailable
+from app.infra.click.fake import ClickSimulator
+from app.settings import INSECURE_ENVS
 
 router = APIRouter(prefix="/api/admin/dev", tags=["admin"])
 
@@ -53,3 +60,56 @@ async def summary(request: Request, claims: AvailableClaims) -> DevSummary:
 async def health(request: Request, claims: AvailableClaims, session: DbSession) -> DevHealth:
     probe = request.app.state.health_probe(session)
     return await dev_service(request).health(probe, request.app.state.app_env)
+
+
+class ClickSimulateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    order_id: UUID
+
+
+class ClickSimulateOut(BaseModel):
+    prepare: dict[str, Any]
+    complete: dict[str, Any] | None
+
+
+@router.post("/click/simulate", response_model=ClickSimulateOut, dependencies=[NotImpersonating])
+async def simulate_click(
+    body: ClickSimulateIn,
+    request: Request,
+    claims: AvailableClaims,
+    session: DbSession,
+    settings: Settings,
+    audit: Audit,
+) -> ClickSimulateOut:
+    if request.app.state.app_env not in INSECURE_ENVS:
+        raise DevPageUnavailable()
+    config = await click_config(settings, claims.store_id)
+    if config is None:
+        raise ClickUnavailable()
+    callbacks = request.app.state.click_callbacks(session)
+    order = await callbacks.orders.lock(claims.store_id, str(body.order_id))
+    due = amount_due(order.total, order.amount_paid, order.status) if order else 0
+    if order is None or due == 0:
+        raise ClickUnavailable()
+    amount = str(due)
+    simulator = ClickSimulator(config.service_id, config.secret_key)
+    click_id = simulator.next_click_id() + secrets.randbelow(10**9)
+    prepared = await callbacks.prepare(simulator.prepare(click_id, str(order.id), amount))
+    completed = None
+    if prepared["error"] == 0:
+        completed = await callbacks.complete(
+            simulator.complete(click_id, str(order.id), amount, prepared["merchant_prepare_id"])
+        )
+    await audit.record(
+        "dev.click_simulated",
+        "order",
+        str(order.id),
+        None,
+        {
+            "amount": int(amount),
+            "prepare_error": prepared["error"],
+            "complete_error": completed["error"] if completed else None,
+        },
+        store_id=claims.store_id,
+    )
+    return ClickSimulateOut(prepare=prepared, complete=completed)

@@ -1534,6 +1534,23 @@ ENTRIES = (
         "Click merchant ID",
         "Merchant ID issued by Click for this store.",
     ),
+    SettingDef(
+        "payments.click_callbacks_per_minute",
+        T.INT,
+        "payments",
+        "Click callbacks per minute per IP",
+        "Prepare or Complete callbacks accepted from one IP address per minute, per endpoint.",
+        default=120,
+        min=10,
+        max=10000,
+    ),
+    env_value(
+        "payments.click_merchant_user_id",
+        "payments",
+        "CLICK_MERCHANT_USER_ID",
+        "Click merchant user ID",
+        "Merchant user ID issued by Click for this store.",
+    ),
     secret(
         "payments.payme_secret_key",
         "payments",

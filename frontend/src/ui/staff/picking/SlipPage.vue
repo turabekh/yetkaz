@@ -7,7 +7,7 @@ import { formatQty } from '../../../core/domain/quantity'
 import { formatOrderDate } from '../../../core/domain/orders'
 import { telLink } from '../../../core/domain/adminOrders'
 import { formatMoney } from '../../../core/domain/money'
-import { isPaidTransfer, slipBackTarget, subtotalChanged } from '../../../core/domain/packing'
+import { isPrepaid, slipBackTarget, subtotalChanged } from '../../../core/domain/packing'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import type { SlipChange, SlipLine } from '../../../core/api/picking'
 import AppButton from '../../base/AppButton.vue'
@@ -20,7 +20,7 @@ const printClass = 'slip-print'
 const store = usePackingStore()
 const orderId = computed(() => String(route.params.id ?? ''))
 const slip = computed(() => (store.slip?.id === orderId.value ? store.slip : null))
-const paid = computed(() => (slip.value ? isPaidTransfer(slip.value) : false))
+const paid = computed(() => (slip.value ? isPrepaid(slip.value) : false))
 const ru = computed(() => locale.value === 'ru')
 
 function unit(value: string) {

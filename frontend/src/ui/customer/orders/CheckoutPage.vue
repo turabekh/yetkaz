@@ -10,6 +10,7 @@ import { translateErrorCode } from '../../../core/i18n/errors'
 import { useCartStore } from '../../../core/stores/cart'
 import { useCartDeliveryStore } from '../../../core/stores/cartDelivery'
 import { useCheckoutStore } from '../../../core/stores/checkout'
+import { useClickPayStore } from '../../../core/stores/clickPay'
 import { useOrdersStore } from '../../../core/stores/orders'
 import * as telegram from '../../../core/telegram'
 import { useAddressOwner } from '../address/useAddressOwner'
@@ -21,6 +22,7 @@ const checkout = useCheckoutStore()
 const cart = useCartStore()
 const delivery = useCartDeliveryStore()
 const orders = useOrdersStore()
+const clickPay = useClickPayStore()
 const { addresses, owner } = useAddressOwner()
 const useMainButton = telegram.hasMainButton()
 let lease: telegram.MainButtonLease | null = null
@@ -38,6 +40,7 @@ const canPlace = computed(() => checkout.state === 'ready' && orderingEnabled.va
 const placeLabel = computed(() => (total.value === null ? t('checkout.title') : t('checkout.place', { total: money(total.value) })))
 const errorText = computed(() => {
   if (!checkout.errorCode) return ''
+  if (checkout.clickUnavailable) return t('click.unavailableRefreshed')
   if (checkout.errorCode === 'order.below_minimum' && checkout.minTotal !== null) return t('checkout.belowMinimum', { amount: money(checkout.minTotal) })
   if (checkout.errorCode === 'order.total_changed' && checkout.newTotals) return t('checkout.newTotals', { total: money(checkout.newTotals.total) })
   return translateErrorCode(t, checkout.errorCode)
@@ -49,6 +52,7 @@ async function submit(expected: number | null = null) {
   if (!order) return
   orders.remember(order)
   await router.replace({ name: 'customer-order', params: { id: order.id } })
+  if (order.payment_method === 'click') await clickPay.pay(order.id)
 }
 
 watch(() => delivery.quote, (quote) => checkout.requirePrepayment(prepaymentRequired(quote)), { immediate: true })
