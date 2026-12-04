@@ -3,7 +3,12 @@ from dataclasses import replace
 import pytest
 
 from app.core.delivery.errors import DeliveryYandexApiUnavailable
-from app.core.delivery.providers import FakeDeliveryProvider, YandexManualProvider, yandex_provider
+from app.core.delivery.providers import (
+    FakeDeliveryProvider,
+    YandexApiProvider,
+    YandexManualProvider,
+    yandex_provider,
+)
 from app.core.delivery.tracking import TrackingNotifier, TrackingOutcome, TrackingTarget
 from app.core.messaging.fakes import FakeMessenger, SentMessage
 from app.core.messaging.ports import RecipientUnreachable
@@ -112,10 +117,18 @@ async def test_blocked_bot_marks_failed_without_raising_so_no_retry():
     assert repo.marked == [URL]
 
 
-async def test_provider_selection_manual_and_api_unavailable():
+async def test_provider_selection_manual_api_without_token_refused_and_api_with_token():
     assert isinstance(await yandex_provider(Settings(), "s"), YandexManualProvider)
     with pytest.raises(DeliveryYandexApiUnavailable):
         await yandex_provider(Settings(**{"delivery.yandex_mode": "api"}), "s")
+    with pytest.raises(DeliveryYandexApiUnavailable):
+        await yandex_provider(
+            Settings(**{"delivery.yandex_mode": "api", "delivery.yandex_token": "  "}), "s"
+        )
+    api = await yandex_provider(
+        Settings(**{"delivery.yandex_mode": "api", "delivery.yandex_token": "tok"}), "s"
+    )
+    assert isinstance(api, YandexApiProvider)
 
 
 async def test_fake_provider_records_bookings():

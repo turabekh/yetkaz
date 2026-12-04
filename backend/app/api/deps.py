@@ -27,6 +27,7 @@ from app.core.catalog.products import ProductService
 from app.core.catalog.storefront import StorefrontService
 from app.core.delivery.couriers import DeliveryService
 from app.core.delivery.quotes import CartDeliveryService
+from app.core.delivery.yandex_jobs import YandexEstimator
 from app.core.delivery.zones import DeliveryZoneService
 from app.core.errors import DomainError
 from app.core.flags.service import FlagsService
@@ -397,6 +398,15 @@ def get_delivery_service(
 
 
 Deliveries = Annotated[DeliveryService, Depends(get_delivery_service)]
+
+
+def get_yandex_estimator(
+    request: Request, session: DbSession, context: AuditCtx
+) -> YandexEstimator:
+    return request.app.state.yandex_estimator(session, context)
+
+
+YandexEstimates = Annotated[YandexEstimator, Depends(get_yandex_estimator)]
 
 
 def get_payment_service(request: Request, session: DbSession, context: AuditCtx) -> PaymentService:

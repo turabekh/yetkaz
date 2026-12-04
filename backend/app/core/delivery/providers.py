@@ -5,6 +5,7 @@ from app.core.delivery.errors import DeliveryYandexApiUnavailable
 from app.core.inventory.ports import SettingsReader
 
 MODE = "delivery.yandex_mode"
+TOKEN = "delivery.yandex_token"
 MANUAL = "manual"
 API = "api"
 
@@ -15,10 +16,12 @@ class ProviderBooking:
     tracking_url: str | None
     external_id: str | None
     fee: int | None
+    booking: str = MANUAL
 
 
 class DeliveryProvider(Protocol):
     name: str
+    booking: str
 
     async def book(
         self, order_id: str, tracking_url: str | None, external_id: str | None, fee: int | None
@@ -28,6 +31,7 @@ class DeliveryProvider(Protocol):
 @dataclass
 class YandexManualProvider:
     name: str = "yandex"
+    booking: str = MANUAL
 
     async def book(
         self, order_id: str, tracking_url: str | None, external_id: str | None, fee: int | None
@@ -36,8 +40,20 @@ class YandexManualProvider:
 
 
 @dataclass
+class YandexApiProvider:
+    name: str = "yandex"
+    booking: str = API
+
+    async def book(
+        self, order_id: str, tracking_url: str | None, external_id: str | None, fee: int | None
+    ) -> ProviderBooking:
+        return ProviderBooking(self.name, None, None, None, API)
+
+
+@dataclass
 class FakeDeliveryProvider:
     name: str = "yandex"
+    booking: str = MANUAL
     booked: list[str] = field(default_factory=list)
     next_url: str = "https://go.yandex/fake"
 
@@ -51,5 +67,8 @@ class FakeDeliveryProvider:
 async def yandex_provider(settings: SettingsReader | None, store_id: str) -> DeliveryProvider:
     mode = await settings.get(MODE, store_id) if settings else MANUAL
     if mode == API:
-        raise DeliveryYandexApiUnavailable()
+        token = await settings.get(TOKEN, store_id) if settings else None
+        if not isinstance(token, str) or not token.strip():
+            raise DeliveryYandexApiUnavailable()
+        return YandexApiProvider()
     return YandexManualProvider()

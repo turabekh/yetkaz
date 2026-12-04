@@ -1298,7 +1298,9 @@
         "Adapter for estimate, create, status and cancel written from current Yandex documentation; statuses mapped to ours by a polling job",
         "Tested against a local fake server; real-token check listed in LIVE_CHECKS"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-12-04T07:13:17Z",
+      "finished_at": "2026-12-04T08:22:51Z"
     },
     {
       "id": "F-403",

@@ -144,9 +144,15 @@ export function adminOrderQueryString(query: AdminOrderQuery): string {
 }
 
 export interface YandexAssignInput {
-  tracking_url: string
+  tracking_url?: string
   external_id?: string
   fee?: number
+}
+
+export interface YandexEstimate {
+  price: number
+  eta_minutes: number | null
+  distance_meters: number | null
 }
 
 export type YandexStep = 'picked-up' | 'delivered'
@@ -167,6 +173,8 @@ export function adminOrdersApi(client: ApiClient = api) {
       client.request<AdminOrderDetail>(`${path(id)}/delivery`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ courier_id: courierId }) }),
     assignYandex: (id: string, input: YandexAssignInput) =>
       client.request<AdminOrderDetail>(`${path(id)}/delivery/yandex`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(input) }),
+    estimateYandex: (id: string) =>
+      client.request<YandexEstimate>(`${path(id)}/delivery/yandex/estimate`, { method: 'POST' }),
     yandexStep: (id: string, step: YandexStep) =>
       client.request<AdminOrderDetail>(`${path(id)}/delivery/yandex/${step}`, { method: 'POST' }),
     yandexFailed: (id: string, reason: ProblemReason, note: string | null) =>

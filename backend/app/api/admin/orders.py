@@ -7,7 +7,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.approvals import ApprovalOut, approval_out
 from app.api.delivery_out import DeliveryOut, delivery_out
-from app.api.deps import Deliveries, OrderStatuses, Payments, Picking, require_roles
+from app.api.deps import (
+    Deliveries,
+    OrderStatuses,
+    Payments,
+    Picking,
+    YandexEstimates,
+    require_roles,
+)
 from app.api.packing import SlipOut, slip_out
 from app.api.payments_out import PaymentOut, payment_out
 from app.core.accounts.entities import AccessClaims, Role
@@ -341,7 +348,7 @@ async def assign_courier(
 
 class YandexAssignIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    tracking_url: str = Field(min_length=1, max_length=500)
+    tracking_url: str | None = Field(default=None, min_length=1, max_length=500)
     external_id: str | None = Field(default=None, max_length=100)
     fee: int | None = Field(default=None, ge=0, le=2**53 - 1, strict=True)
 
@@ -363,6 +370,24 @@ async def assign_yandex(
         str(order_id), body.tracking_url, body.external_id, body.fee, actor
     )
     return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
+
+
+class YandexEstimateOut(BaseModel):
+    price: int
+    eta_minutes: int | None
+    distance_meters: int | None
+
+
+@router.post("/{order_id}/delivery/yandex/estimate", response_model=YandexEstimateOut)
+async def estimate_yandex(
+    order_id: UUID, claims: OrderClaims, estimator: YandexEstimates
+) -> YandexEstimateOut:
+    estimate = await estimator.estimate(str(order_id), actor_of(claims))
+    return YandexEstimateOut(
+        price=estimate.price,
+        eta_minutes=estimate.eta_minutes,
+        distance_meters=estimate.distance_meters,
+    )
 
 
 class YandexFailIn(BaseModel):

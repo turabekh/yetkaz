@@ -47,6 +47,7 @@ const mounted: { unmount: () => void }[] = []
 function stubApi(handler: Handler) {
   calls.length = 0
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/delivery/yandex/estimate')) return fail('delivery.yandex_api_unavailable', 409)
     calls.push({ url, method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : null })
     return handler(url, init) ?? fail('internal', 500)
   }))

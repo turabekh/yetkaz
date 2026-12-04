@@ -29,6 +29,9 @@ FIELDS = (
     "tracking_url",
     "external_id",
     "fee",
+    "booking",
+    "external_status",
+    "external_version",
 )
 ACTIVE_ORDER_INDEX = "uq_deliveries_active_order"
 
@@ -102,6 +105,19 @@ class SqlDeliveryRepo(DeliveryRepo):
             .execution_options(populate_existing=True)
         )
         return to_delivery(row) if row else None
+
+    async def active_api(self, store_id: str) -> list[Delivery]:
+        rows = await self.session.scalars(
+            select(DeliveryRow)
+            .where(
+                DeliveryRow.store_id == store_id,
+                DeliveryRow.booking == "api",
+                DeliveryRow.status.in_(ACTIVE),
+            )
+            .order_by(DeliveryRow.assigned_at, DeliveryRow.id)
+            .execution_options(populate_existing=True)
+        )
+        return [to_delivery(row) for row in rows]
 
     async def latest_for_order(self, store_id: str, order_id: str) -> Delivery | None:
         row = await self.session.scalar(

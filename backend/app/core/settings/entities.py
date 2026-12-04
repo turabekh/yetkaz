@@ -95,6 +95,22 @@ def is_host_list(value: str) -> bool:
     )
 
 
+YANDEX_API_URL = "yandex_api_url"
+YANDEX_API_HOSTS = frozenset({"b2b.taxi.yandex.net", "b2b.taxi.tst.yandex.net"})
+EMAIL = "email"
+EMAIL_SHAPE = re.compile(
+    r"[^\s@<>,;]+@[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?\.[a-z]{2,63}", re.IGNORECASE
+)
+
+
+def is_yandex_api_url(value: str) -> bool:
+    return value.rstrip("/") in {f"https://{host}" for host in YANDEX_API_HOSTS}
+
+
+def is_email(value: str) -> bool:
+    return len(value) <= 254 and bool(EMAIL_SHAPE.fullmatch(value))
+
+
 TILE_URL = "tile_url"
 PLAIN_TEXT = "plain_text"
 TILE_PLACEHOLDER = re.compile(r"\{([^{}]*)\}")

@@ -21,6 +21,9 @@ VOICE_OPERATOR_REPLY = "voice.operator_reply"
 VOICE_RETENTION = "voice.retention"
 VOICE_STUCK_SWEEP = "voice.stuck_sweep"
 YANDEX_TRACKING = "yandex.tracking"
+YANDEX_BOOK = "yandex.book"
+YANDEX_POLL = "yandex.poll"
+YANDEX_CANCEL = "yandex.cancel"
 
 
 async def noop(payload: dict[str, Any], context: JobContext) -> None:
@@ -48,4 +51,7 @@ HANDLERS: dict[str, Handler] = {
     VOICE_RETENTION: unwired,
     VOICE_STUCK_SWEEP: unwired,
     YANDEX_TRACKING: unwired,
+    YANDEX_BOOK: unwired,
+    YANDEX_POLL: unwired,
+    YANDEX_CANCEL: unwired,
 }

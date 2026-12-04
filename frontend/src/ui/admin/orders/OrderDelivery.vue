@@ -148,7 +148,7 @@ watch(assignable, (value) => {
         </p>
         <AppButton type="button" :label="t('adminOrders.delivery.assign')" :disabled="!chosen || store.pending" :loading="store.pendingAction === 'assign'" data-test="assign-confirm" @click="assign()" />
       </template>
-      <YandexAssign :update="delivery?.provider === 'yandex' && delivery.status === 'assigned'" />
+      <YandexAssign v-if="!(delivery?.provider === 'yandex' && delivery.booking === 'api' && delivery.status === 'assigned')" :update="delivery?.provider === 'yandex' && delivery.status === 'assigned'" />
     </div>
   </AppCard>
 </template>

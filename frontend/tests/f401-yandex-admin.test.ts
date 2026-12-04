@@ -38,6 +38,7 @@ const mounted: { unmount: () => void }[] = []
 function stubApi(handler: Handler) {
   posts.length = 0
   const fn = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/delivery/yandex/estimate')) return fail('delivery.yandex_api_unavailable', 409)
     if (init?.method === 'POST') posts.push({ url, body: init.body ? JSON.parse(String(init.body)) : null })
     return (await handler(url, init)) ?? fail('internal', 500)
   })
@@ -102,6 +103,7 @@ describe('yandex assignment on the admin order page', () => {
     const wrapper = await mountPage(OrderPage, '/admin/orders/o1', ['operator'])
     expect(wrapper.find('[data-test="yandex-dialog"]').exists()).toBe(false)
     await wrapper.get('[data-test="yandex-open"]').trigger('click')
+    await flushPromises()
     expect(wrapper.get('[data-test="yandex-fee-hint"]').text()).toBe('Bu doʻkon xarajati. Mijozga qoʻshilmaydi.')
     await wrapper.get('[data-test="yandex-url"]').setValue(' https://go.yandex/route/abc ')
     await wrapper.get('[data-test="yandex-ref"]').setValue('Y-77')
@@ -128,6 +130,7 @@ describe('yandex assignment on the admin order page', () => {
     })
     const wrapper = await mountPage(OrderPage, '/admin/orders/o1', ['operator'])
     await wrapper.get('[data-test="yandex-open"]').trigger('click')
+    await flushPromises()
     await wrapper.get('[data-test="yandex-url"]').setValue('http://go.yandex/x')
     await wrapper.get('[data-test="yandex-submit"]').trigger('click')
     await flushPromises()
@@ -156,6 +159,7 @@ describe('yandex assignment on the admin order page', () => {
     })
     const wrapper = await mountPage(OrderPage, '/admin/orders/o1', ['operator'])
     await wrapper.get('[data-test="yandex-open"]').trigger('click')
+    await flushPromises()
     await wrapper.get('[data-test="yandex-url"]').setValue('https://go.yandex/route/abc')
     await wrapper.get('[data-test="yandex-submit"]').trigger('click')
     await flushPromises()

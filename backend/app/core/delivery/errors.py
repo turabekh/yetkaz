@@ -99,3 +99,13 @@ class DeliveryYandexApiUnavailable(Conflict):
 class DeliveryWrongProvider(Conflict):
     code = "delivery.wrong_provider"
     default_message = "This delivery is not handled by Yandex."
+
+
+class DeliveryYandexLocationMissing(Conflict):
+    code = "delivery.yandex_location_missing"
+    default_message = "Store or customer coordinates are missing; Yandex needs both."
+
+
+class DeliveryYandexApiManaged(Conflict):
+    code = "delivery.yandex_api_managed"
+    default_message = "Yandex updates this delivery itself."

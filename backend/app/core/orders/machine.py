@@ -59,16 +59,16 @@ TRANSITIONS: dict[tuple[OrderStatus, OrderEventKind], Transition] = {
     ),
     (S.PICKING, E.PACK): Transition(S.PACKED, frozenset({A.PICKER, A.OPERATOR, A.ADMIN})),
     (S.PACKED, E.DISPATCH): Transition(
-        S.OUT_FOR_DELIVERY, frozenset({A.OPERATOR, A.COURIER, A.ADMIN})
+        S.OUT_FOR_DELIVERY, frozenset({A.OPERATOR, A.COURIER, A.ADMIN, A.SYSTEM})
     ),
     (S.OUT_FOR_DELIVERY, E.DELIVER): Transition(
-        S.DELIVERED, frozenset({A.COURIER, A.OPERATOR, A.ADMIN})
+        S.DELIVERED, frozenset({A.COURIER, A.OPERATOR, A.ADMIN, A.SYSTEM})
     ),
     (S.OUT_FOR_DELIVERY, E.FAIL_DELIVERY): Transition(
-        S.DELIVERY_FAILED, frozenset({A.COURIER, A.OPERATOR, A.ADMIN})
+        S.DELIVERY_FAILED, frozenset({A.COURIER, A.OPERATOR, A.ADMIN, A.SYSTEM})
     ),
     (S.DELIVERY_FAILED, E.REDISPATCH): Transition(
-        S.OUT_FOR_DELIVERY, frozenset({A.OPERATOR, A.COURIER, A.ADMIN})
+        S.OUT_FOR_DELIVERY, frozenset({A.OPERATOR, A.COURIER, A.ADMIN, A.SYSTEM})
     ),
     (S.CONFIRMED, E.CANCEL): Transition(S.CANCELLED, frozenset({A.CUSTOMER, A.OPERATOR, A.ADMIN})),
     (S.PICKING, E.CANCEL): Transition(S.CANCELLED, STAFF_CANCEL, True),

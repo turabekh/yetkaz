@@ -1064,11 +1064,14 @@ class DeliveryRow(IdMixin, StoreScopedMixin, Base):
             name="cash_non_negative",
         ),
         CheckConstraint(
-            "(provider = 'own' AND courier_id IS NOT NULL)"
-            " OR (provider = 'yandex' AND courier_id IS NULL AND tracking_url IS NOT NULL)",
+            "(provider = 'own' AND courier_id IS NOT NULL AND booking = 'manual')"
+            " OR (provider = 'yandex' AND courier_id IS NULL AND (tracking_url IS NOT NULL"
+            " OR external_id IS NOT NULL OR booking = 'api'))",
             name="provider_courier",
         ),
         CheckConstraint("fee IS NULL OR fee >= 0", name="fee_non_negative"),
+        CheckConstraint("booking IN ('manual', 'api')", name="booking_valid"),
+        Index("ix_deliveries_api_active", "store_id", postgresql_where=text("booking = 'api'")),
         Index(
             "uq_deliveries_active_order",
             "order_id",
@@ -1089,6 +1092,11 @@ class DeliveryRow(IdMixin, StoreScopedMixin, Base):
     tracking_notified_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     external_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     fee: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    booking: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="manual", server_default="manual"
+    )
+    external_status: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    external_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     assigned_by: Mapped[str | None] = mapped_column(

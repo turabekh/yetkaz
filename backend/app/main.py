@@ -74,7 +74,7 @@ from app.infra.catalog import (
     product_service_factory,
     storefront_service_factory,
 )
-from app.infra.couriers import delivery_service_factory
+from app.infra.couriers import delivery_service_factory, yandex_estimator_factory
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.health import SqlHealthProbe
 from app.infra.delivery import cart_delivery_service_factory, delivery_zone_service_factory
@@ -189,6 +189,7 @@ def create_app(
     application.state.order_status_service = order_status_service_factory(clock)
     application.state.picking_service = picking_service_factory(clock)
     application.state.delivery_service = delivery_service_factory(clock)
+    application.state.yandex_estimator = yandex_estimator_factory(clock)
     application.state.payment_service = payment_service_factory(clock)
     application.state.board_service = board_service_factory(clock)
     application.state.report_service = report_service_factory(clock)

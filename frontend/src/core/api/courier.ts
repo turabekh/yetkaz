@@ -31,6 +31,8 @@ export interface Delivery {
   tracking_url?: string | null
   external_id?: string | null
   fee?: number | null
+  booking?: 'manual' | 'api'
+  external_status?: string | null
   status: DeliveryStatus
   courier: { id: string; name: string | null; phone: string | null } | null
   customer_first_name: string | null

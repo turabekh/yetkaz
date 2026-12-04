@@ -57,6 +57,8 @@ class DeliveryOut(BaseModel):
     tracking_url: str | None = None
     external_id: str | None = None
     fee: int | None = None
+    booking: str = "manual"
+    external_status: str | None = None
     problem: DeliveryProblemOut | None
     assigned_at: datetime
     picked_up_at: datetime | None
@@ -116,6 +118,8 @@ def delivery_out(view: DeliveryView) -> DeliveryOut:
         tracking_url=d.tracking_url,
         external_id=d.external_id,
         fee=d.fee,
+        booking=d.booking,
+        external_status=d.external_status,
         problem=DeliveryProblemOut(reason=d.problem_reason, note=d.problem_note)
         if d.problem_reason
         else None,

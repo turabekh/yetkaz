@@ -9,6 +9,7 @@ from app.core.clock import Clock
 from app.core.settings.entities import (
     COURIER_FIELDS,
     COURIER_TEMPLATE,
+    EMAIL,
     HOST_LIST,
     HTTPS_URL,
     ORDER_TEMPLATE,
@@ -21,15 +22,18 @@ from app.core.settings.entities import (
     SUBSTITUTE_TEMPLATE,
     TEMPLATE_MAX_LENGTH,
     TILE_URL,
+    YANDEX_API_URL,
     ConfigValue,
     SettingDef,
     SettingType,
     SettingView,
+    is_email,
     is_host_list,
     is_https_url,
     is_order_template,
     is_plain_text,
     is_tile_url,
+    is_yandex_api_url,
 )
 from app.core.settings.errors import (
     EnvOnly,
@@ -95,6 +99,10 @@ def coerce_text(definition: SettingDef, raw: Any) -> str:
     if definition.format == HTTPS_URL and value and not is_https_url(value):
         raise InvalidType(definition.key)
     if definition.format == HOST_LIST and not is_host_list(value):
+        raise InvalidType(definition.key)
+    if definition.format == YANDEX_API_URL and not is_yandex_api_url(value):
+        raise InvalidType(definition.key)
+    if definition.format == EMAIL and value and not is_email(value):
         raise InvalidType(definition.key)
     if definition.format == TILE_URL and not is_tile_url(value):
         raise InvalidType(definition.key)

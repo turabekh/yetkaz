@@ -21,6 +21,9 @@ from app.core.jobs.registry import (
     VOICE_PROPOSAL_SEND,
     VOICE_RETENTION,
     VOICE_STUCK_SWEEP,
+    YANDEX_BOOK,
+    YANDEX_CANCEL,
+    YANDEX_POLL,
     YANDEX_TRACKING,
     Handler,
 )
@@ -69,7 +72,13 @@ def worker_handlers(
     picker: LlmProductPicker | None = None,
 ) -> dict[str, Handler]:
     # AI-CONTEXT: imported here because app.infra.addresses imports this module (cycle).
-    from app.infra.couriers import courier_card_job, yandex_tracking_job
+    from app.infra.couriers import (
+        courier_card_job,
+        yandex_book_job,
+        yandex_cancel_job,
+        yandex_poll_job,
+        yandex_tracking_job,
+    )
     from app.infra.picking import substitution_expire_job, substitution_notify_job
     from app.infra.voice_proposals import (
         operator_alert_job,
@@ -89,6 +98,9 @@ def worker_handlers(
         SUBSTITUTION_NOTIFY: substitution_notify_job(clock, messenger),
         COURIER_CARD: courier_card_job(clock, messenger),
         YANDEX_TRACKING: yandex_tracking_job(clock, messenger),
+        YANDEX_BOOK: yandex_book_job(clock),
+        YANDEX_POLL: yandex_poll_job(clock),
+        YANDEX_CANCEL: yandex_cancel_job(clock),
         VOICE_PROCESS: voice_process_job(clock, messenger, files, stt, llm, picker),
         VOICE_RETENTION: voice_retention_job(clock, files),
         VOICE_STUCK_SWEEP: stuck_sweep_job(clock, messenger, files),
@@ -105,12 +117,16 @@ def schedule_on_start(clock: Clock) -> Any:
     cart_scheduler = cart_prune_scheduler_factory(clock)
     voice_scheduler = voice_retention_scheduler_factory(clock)
     stuck_scheduler = stuck_sweep_scheduler_factory(clock)
+    from app.infra.couriers import yandex_poll_scheduler_factory
+
+    yandex_scheduler = yandex_poll_scheduler_factory(clock)
 
     async def on_start(session: Any, store_id: str) -> None:
         await scheduler(session).ensure_daily(store_id)
         await cart_scheduler(session).ensure_daily(store_id)
         await voice_scheduler(session).ensure_daily(store_id)
         await stuck_scheduler(session).ensure_next(store_id)
+        await yandex_scheduler(session).ensure_next(store_id)
 
     return on_start
 

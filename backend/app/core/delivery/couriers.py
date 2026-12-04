@@ -16,6 +16,7 @@ from app.core.delivery.errors import (
     DeliveryPrepaymentRequired,
     DeliveryProblemInvalid,
     DeliveryWrongProvider,
+    DeliveryYandexApiManaged,
     DeliveryYandexDisabled,
 )
 from app.core.delivery.prepayment import COD_ALLOWED, ENABLED
@@ -30,6 +31,8 @@ from app.core.delivery.yandex import (
     valid_fee,
     valid_tracking_url,
 )
+from app.core.delivery.yandex_api import BOOK_JOB, BOOKING_API, CANCEL_JOB
+from app.core.delivery.yandex_location import require_locations
 from app.core.fulfilment.packing import amount_to_collect
 from app.core.ids import new_id
 from app.core.inventory.ports import SettingsReader
@@ -86,6 +89,9 @@ class Delivery:
     problem_note: str | None = None
     cash_expected: int | None = None
     cash_collected: int | None = None
+    booking: str = "manual"
+    external_status: str | None = None
+    external_version: int | None = None
 
 
 @dataclass(frozen=True)
@@ -117,6 +123,8 @@ class DeliveryRepo(Protocol):
     async def active_for_order(self, store_id: str, order_id: str) -> Delivery | None: ...
 
     async def latest_for_order(self, store_id: str, order_id: str) -> Delivery | None: ...
+
+    async def active_api(self, store_id: str) -> list[Delivery]: ...
 
     async def for_courier(
         self, store_id: str, courier_id: str, done_since: datetime
@@ -169,7 +177,7 @@ class DeliveryService:
     async def assign_yandex(
         self,
         order_id: str,
-        tracking_url: str,
+        tracking_url: str | None,
         external_id: str | None,
         fee: int | None,
         actor: OrderActor,
@@ -178,10 +186,15 @@ class DeliveryService:
         store_id = actor.store_id
         if not await self.setting(ENABLED, store_id):
             raise DeliveryYandexDisabled()
-        url = valid_tracking_url(
-            tracking_url, allowed_hosts(await self.setting(TRACKING_HOSTS, store_id))
-        )
         provider = await yandex_provider(self.settings, store_id)
+        api = provider.booking == BOOKING_API
+        url = (
+            None
+            if api
+            else valid_tracking_url(
+                tracking_url, allowed_hosts(await self.setting(TRACKING_HOSTS, store_id))
+            )
+        )
         ref = clean_external_id(external_id)
         cost = valid_fee(fee)
         await self.repo.lock_order(store_id, order_id)
@@ -194,9 +207,15 @@ class DeliveryService:
         if order.status not in (OrderStatus.PACKED.value, OrderStatus.DELIVERY_FAILED.value):
             raise DeliveryOrderNotReady(fields={"status": order.status})
         await self.prepaid(order, store_id)
+        if api and self.settings is not None:
+            await require_locations(self.settings, store_id, order)
         booking = await provider.book(order_id, url, ref, cost)
         url = booking.tracking_url or url
         ref, cost = booking.external_id, booking.fee
+        if api and active is not None and active.provider == YANDEX:
+            if active.booking == BOOKING_API and not active.external_id:
+                await self.enqueue_book(active)
+            return await self.view(active)
         if active is not None and active.provider == YANDEX:
             before = {
                 "tracking_url": active.tracking_url,
@@ -231,6 +250,7 @@ class DeliveryService:
             url,
             ref,
             cost,
+            booking=booking.booking,
         )
         await self.repo.add(delivery)
         await self.audit.record(
@@ -244,11 +264,22 @@ class DeliveryService:
                 "tracking_url": url,
                 "external_id": ref,
                 "fee": cost,
+                "booking": delivery.booking,
             },
             store_id=store_id,
         )
+        if api:
+            await self.enqueue_book(delivery)
         await self.tracking(delivery)
         return await self.view(delivery)
+
+    async def enqueue_book(self, delivery: Delivery) -> None:
+        await self.jobs.enqueue(
+            BOOK_JOB,
+            {"delivery_id": delivery.id},
+            delivery.store_id,
+            dedupe_key=f"{BOOK_JOB}:{delivery.id}",
+        )
 
     async def prepaid(self, order: Order, store_id: str) -> None:
         due = amount_to_collect(order)
@@ -293,6 +324,7 @@ class DeliveryService:
             active.status = DeliveryStatus.REASSIGNED.value
             await self.repo.save(active)
             await self.card(active)
+            await enqueue_yandex_cancel(self.jobs, active)
         delivery = Delivery(
             new_id(),
             actor.store_id,
@@ -316,6 +348,7 @@ class DeliveryService:
 
     async def picked_up(self, delivery_id: str, actor: OrderActor) -> DeliveryView:
         delivery, order = await self.locked(delivery_id, actor)
+        self.manual_step(delivery, actor)
         if delivery.status == DeliveryStatus.PICKED_UP.value:
             return await self.view(delivery)
         if delivery.status != DeliveryStatus.ASSIGNED.value:
@@ -337,6 +370,7 @@ class DeliveryService:
         self, delivery_id: str, cash_collected: int | None, actor: OrderActor
     ) -> DeliveryView:
         delivery, order = await self.locked(delivery_id, actor)
+        self.manual_step(delivery, actor)
         if delivery.status == DeliveryStatus.DELIVERED.value:
             return await self.view(delivery)
         if delivery.status != DeliveryStatus.PICKED_UP.value:
@@ -370,6 +404,7 @@ class DeliveryService:
             raise DeliveryProblemInvalid(fields={"reason": "invalid"}) from error
         text = clean_note(note)
         delivery, order = await self.locked(delivery_id, actor)
+        self.manual_step(delivery, actor)
         if delivery.status == DeliveryStatus.FAILED.value:
             return await self.view(delivery)
         if delivery.status != DeliveryStatus.PICKED_UP.value:
@@ -381,6 +416,19 @@ class DeliveryService:
         delivery.failed_at = self.clock.now()
         delivery.problem_reason = problem.value
         delivery.problem_note = text
+        await self.finish(delivery, actor, "delivery.problem")
+        return await self.view(delivery)
+
+    async def failed_before_pickup(
+        self, delivery_id: str, note: str, actor: OrderActor
+    ) -> DeliveryView:
+        delivery, _order = await self.locked(delivery_id, actor)
+        if delivery.status != DeliveryStatus.ASSIGNED.value:
+            return await self.view(delivery)
+        delivery.status = DeliveryStatus.FAILED.value
+        delivery.failed_at = self.clock.now()
+        delivery.problem_reason = ProblemReason.OTHER.value
+        delivery.problem_note = clean_note(note)
         await self.finish(delivery, actor, "delivery.problem")
         return await self.view(delivery)
 
@@ -430,9 +478,15 @@ class DeliveryService:
         if not actor.actors & DISPATCHERS:
             raise DeliveryForbidden()
 
+    def manual_step(self, delivery: Delivery, actor: OrderActor) -> None:
+        if delivery.booking == BOOKING_API and Actor.SYSTEM not in actor.actors:
+            raise DeliveryYandexApiManaged()
+
     def owns(self, delivery: Delivery, actor: OrderActor) -> bool:
-        return bool(actor.actors & DISPATCHERS) or (
-            Actor.COURIER in actor.actors and delivery.courier_id == actor.user_id
+        return (
+            bool(actor.actors & DISPATCHERS)
+            or (Actor.COURIER in actor.actors and delivery.courier_id == actor.user_id)
+            or (Actor.SYSTEM in actor.actors and delivery.booking == BOOKING_API)
         )
 
     async def locked(self, delivery_id: str, actor: OrderActor) -> tuple[Delivery, Order]:
@@ -450,7 +504,9 @@ class DeliveryService:
         self, delivery: Delivery, actor: OrderActor, action: str, force: bool = False
     ) -> None:
         await self.repo.save(delivery)
-        on_behalf = actor.user_id != delivery.courier_id and bool(actor.actors & DISPATCHERS)
+        on_behalf = Actor.SYSTEM in actor.actors or (
+            actor.user_id != delivery.courier_id and bool(actor.actors & DISPATCHERS)
+        )
         if on_behalf or force:
             await self.audit.record(
                 action,
@@ -503,6 +559,17 @@ async def enqueue_card(jobs: JobsService, delivery: Delivery) -> None:
     )
 
 
+async def enqueue_yandex_cancel(jobs: JobsService, delivery: Delivery) -> None:
+    if delivery.booking != BOOKING_API or not delivery.external_id:
+        return
+    await jobs.enqueue(
+        CANCEL_JOB,
+        {"delivery_id": delivery.id},
+        delivery.store_id,
+        dedupe_key=f"{CANCEL_JOB}:{delivery.id}",
+    )
+
+
 @dataclass
 class ActiveDeliveryCloser:
     repo: DeliveryRepo
@@ -516,3 +583,4 @@ class ActiveDeliveryCloser:
         await self.repo.save(active)
         if active.provider != YANDEX:
             await enqueue_card(self.jobs, active)
+        await enqueue_yandex_cancel(self.jobs, active)

@@ -69,3 +69,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 ## voice
 
 - Russian inflected product words (моркови 0.75, помидоров 0.7 word_similarity) stay below voice.match_sure 0.80 in production too; learned aliases or a stemming step are the fix, not threshold changes. (2026-11-23)
+
+## verify
+
+- make verify takes ~12 min with e2e; builders cut off at 15 min should each take one narrow slice (port+adapter, jobs, endpoints+cancel) rather than a whole Part A (2026-12-04)

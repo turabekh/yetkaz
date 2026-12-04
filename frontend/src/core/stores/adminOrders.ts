@@ -7,7 +7,8 @@ import {
   type AdminOrdersApi,
   type OrderEventKind,
   type PaymentStatus,
-  type YandexAssignInput
+  type YandexAssignInput,
+  type YandexEstimate
 } from '../api/adminOrders'
 import type { ApprovalDecision, PaymentMethod } from '../api/orders'
 import { presetRange, type RangePreset } from '../domain/reportRange'
@@ -23,6 +24,7 @@ import { ApiError } from '../api/errors'
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 export type DeliveryActionKind = 'picked_up' | 'delivered' | 'problem' | 'void_payment' | 'refund'
 export type YandexActionKind = 'yandex_assign' | 'yandex_picked_up' | 'yandex_delivered' | 'yandex_failed'
+export type YandexMode = 'unknown' | 'manual' | 'api'
 export const adminOrdersPageSize = 50
 
 export const useAdminOrdersStore = defineStore('adminOrders', {
@@ -150,11 +152,18 @@ export const useAdminOrderStore = defineStore('adminOrder', {
     actionDone: false,
     couriers: [] as CourierOption[],
     couriersState: 'idle' as LoadState,
-    couriersSeq: 0
+    couriersSeq: 0,
+    yandexMode: 'unknown' as YandexMode,
+    estimate: null as YandexEstimate | null,
+    estimateState: 'idle' as LoadState,
+    estimateErrorCode: null as string | null,
+    estimateFields: null as Record<string, string> | null,
+    estimateSeq: 0
   }),
   actions: {
     async load(id: string, client: AdminOrdersApi = adminOrdersApi()) {
       this.orderId = id
+      this.resetYandex()
       this.order = null
       this.state = 'loading'
       this.errorCode = null
@@ -239,6 +248,46 @@ export const useAdminOrderStore = defineStore('adminOrder', {
       if (ref) input.external_id = ref
       if (fee !== null) input.fee = fee
       return this.run('yandex_assign', (id) => client.assignYandex(id, input), client)
+    },
+    resetYandex() {
+      this.yandexMode = 'unknown'
+      this.estimate = null
+      this.estimateState = 'idle'
+      this.estimateErrorCode = null
+      this.estimateFields = null
+      this.estimateSeq += 1
+    },
+    async estimateYandex(client: AdminOrdersApi = adminOrdersApi()) {
+      const id = this.orderId
+      if (!id) return
+      const seq = this.estimateSeq + 1
+      this.estimateSeq = seq
+      this.estimateState = 'loading'
+      this.estimateErrorCode = null
+      this.estimateFields = null
+      try {
+        const estimate = await client.estimateYandex(id)
+        if (seq !== this.estimateSeq || this.orderId !== id) return
+        this.estimate = estimate
+        this.estimateState = 'ready'
+        this.yandexMode = 'api'
+      } catch (error) {
+        if (seq !== this.estimateSeq || this.orderId !== id) return
+        const code = errorCodeOf(error)
+        this.estimate = null
+        if (code === 'delivery.yandex_api_unavailable' && this.yandexMode !== 'api') {
+          this.yandexMode = 'manual'
+          this.estimateState = 'idle'
+          return
+        }
+        if (this.yandexMode === 'unknown') this.yandexMode = 'api'
+        this.estimateErrorCode = code
+        this.estimateFields = error instanceof ApiError ? error.fields : null
+        this.estimateState = 'error'
+      }
+    },
+    callYandex(client: AdminOrdersApi = adminOrdersApi()) {
+      return this.run('yandex_assign', (id) => client.assignYandex(id, {}), client)
     },
     yandexPickedUp(client: AdminOrdersApi = adminOrdersApi()) {
       return this.run('yandex_picked_up', (id) => client.yandexStep(id, 'picked-up'), client)
