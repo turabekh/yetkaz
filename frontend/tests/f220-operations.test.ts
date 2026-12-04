@@ -182,6 +182,16 @@ describe('operations page', () => {
     expect(flagLook('click_unpaid')).toEqual({ icon: 'o_hourglass_empty', tone: 'attention' })
   })
 
+  it('shows the Payme unpaid flag as a word with an icon', async () => {
+    stubApi((url) => url.endsWith('/staff/operations/board') ? json(board([
+      card({ flags: ['payme_unpaid'], payment_method: 'payme' })
+    ])) : undefined)
+    const wrapper = await mountPage()
+    const flag = wrapper.find('[data-test="card-o1"] [data-test="flag-payme_unpaid"]')
+    expect(flag.text()).toContain('Payme kutilmoqda')
+    expect(flagLook('payme_unpaid')).toEqual({ icon: 'o_hourglass_empty', tone: 'attention' })
+  })
+
   it('switches the visible column with the phone chips', async () => {
     stubApi((url) => url.endsWith('/board') ? json(board([card()])) : undefined)
     const wrapper = await mountPage()

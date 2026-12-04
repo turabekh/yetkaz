@@ -41,6 +41,7 @@ from app.api.impersonation import ImpersonationAuditMiddleware
 from app.api.impersonation import router as impersonation_router
 from app.api.orders.router import checkout_router
 from app.api.orders.router import router as orders_router
+from app.api.payme import payme_router
 from app.api.staff.barcodes import router as staff_barcodes_router
 from app.api.staff.courier import router as staff_courier_router
 from app.api.staff.operations import router as staff_operations_router
@@ -104,6 +105,7 @@ from app.infra.orders import cart_service_factory
 from app.infra.payments import (
     board_service_factory,
     click_callbacks_factory,
+    payme_callbacks_factory,
     payment_service_factory,
 )
 from app.infra.picking import picking_service_factory
@@ -202,6 +204,8 @@ def create_app(
     application.state.payment_service = payment_service_factory(clock)
     application.state.click_callbacks = click_callbacks_factory(clock)
     application.state.click_throttle = ClickThrottle()
+    application.state.payme_callbacks = payme_callbacks_factory(clock)
+    application.state.payme_throttle = ClickThrottle()
     application.state.board_service = board_service_factory(clock)
     application.state.report_service = report_service_factory(clock)
     application.state.messenger = build_messenger()
@@ -250,6 +254,7 @@ def create_app(
     install_import_handlers(application)
     application.include_router(health_router)
     application.include_router(click_router)
+    application.include_router(payme_router)
     application.include_router(auth_router)
     application.include_router(public_telegram_router)
     application.include_router(audit_router)

@@ -20,6 +20,7 @@ STUCK_STATUSES = frozenset({OrderStatus.CONFIRMED.value, OrderStatus.PACKED.valu
 COLUMN_LIMIT = 100
 TRANSFER = "transfer"
 CLICK = "click"
+PAYME = "payme"
 
 
 @dataclass(frozen=True)
@@ -132,6 +133,8 @@ def card_for(row: BoardRow, now: datetime, late_minutes: int, stuck_minutes: int
         flags.append("transfer_unpaid")
     if row.payment_method == CLICK and due > 0:
         flags.append("click_unpaid")
+    if row.payment_method == PAYME and due > 0:
+        flags.append("payme_unpaid")
     if row.status == OrderStatus.AWAITING_CUSTOMER.value:
         flags.append("awaiting_customer")
     if row.status == OrderStatus.DELIVERY_FAILED.value:

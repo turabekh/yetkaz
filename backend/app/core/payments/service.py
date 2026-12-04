@@ -47,7 +47,12 @@ NOTE_MIN = 5
 NOTE_MAX = 500
 CASHIERS = frozenset({Actor.OPERATOR, Actor.ADMIN})
 REFUND_METHODS = frozenset(
-    {PaymentMethod.CASH.value, PaymentMethod.TRANSFER.value, PaymentMethod.CLICK.value}
+    {
+        PaymentMethod.CASH.value,
+        PaymentMethod.TRANSFER.value,
+        PaymentMethod.CLICK.value,
+        PaymentMethod.PAYME.value,
+    }
 )
 
 
@@ -189,6 +194,47 @@ class PaymentService:
         )
         await self.receive(payment, order, OrderActor(order.store_id, None, frozenset()))
         return payment
+
+    async def record_payme(self, order: Order, amount: int, payme_id: str) -> Payment:
+        payment = Payment(
+            new_id(),
+            order.store_id,
+            order.id,
+            PaymentMethod.PAYME.value,
+            amount,
+            PaymentState.RECEIVED.value,
+            None,
+            self.clock.now(),
+            note=f"Payme {payme_id}",
+        )
+        await self.receive(payment, order, OrderActor(order.store_id, None, frozenset()))
+        return payment
+
+    async def record_payme_refund(self, order: Order, amount: int, payme_id: str) -> Payment:
+        refund = Payment(
+            new_id(),
+            order.store_id,
+            order.id,
+            PaymentMethod.PAYME.value,
+            amount,
+            PaymentState.RECEIVED.value,
+            None,
+            self.clock.now(),
+            note=f"Payme {payme_id}",
+            kind=PaymentKind.REFUND.value,
+        )
+        await self.repo.add(refund)
+        status = await self.resummarise(order)
+        await self.audit.record(
+            "payment.refunded",
+            "payment",
+            refund.id,
+            {"amount_paid": order.amount_paid},
+            {**payment_record(refund), "kind": refund.kind, "payment_status": status},
+            store_id=order.store_id,
+            actor_id=None,
+        )
+        return refund
 
     async def record_refund(
         self, order_id: str, amount: int, method: str, note: str | None, actor: OrderActor

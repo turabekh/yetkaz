@@ -24,7 +24,7 @@ export function orderStatusLook(status: OrderStatus): { tone: StatusToneName; ic
 
 export function paymentMethodsOf(options: CheckoutOptions | null): PaymentMethod[] {
   if (!options) return ['cash']
-  return options.payment_methods.filter((method) => method === 'cash' || (method === 'transfer' && !!options.transfer_card) || (method === 'click' && options.click_available === true))
+  return options.payment_methods.filter((method) => method === 'cash' || (method === 'transfer' && !!options.transfer_card) || (method === 'click' && options.click_available === true) || (method === 'payme' && options.payme_available === true))
 }
 
 export interface CheckoutForm {

@@ -1,7 +1,7 @@
 import { api, type ApiClient } from './client'
 import type { OrderStatus } from './orders'
 
-export const refundMethods = ['cash', 'transfer', 'click'] as const
+export const refundMethods = ['cash', 'transfer', 'click', 'payme'] as const
 export type RefundMethod = (typeof refundMethods)[number]
 
 export interface PersonRef {
@@ -24,7 +24,7 @@ export interface AwaitingTransfer {
 export interface Payment {
   id: string
   order_id: string
-  method: 'cash' | 'transfer' | 'click'
+  method: 'cash' | 'transfer' | 'click' | 'payme'
   kind?: 'payment' | 'refund'
   amount: number
   status: 'received' | 'voided'

@@ -9,6 +9,7 @@ const flagIcons: Record<BoardFlag, string> = {
   stuck: 'o_hourglass_bottom',
   transfer_unpaid: 'o_credit_card_off',
   click_unpaid: 'o_hourglass_empty',
+  payme_unpaid: 'o_hourglass_empty',
   awaiting_customer: 'o_help_outline',
   delivery_failed: 'o_report'
 }

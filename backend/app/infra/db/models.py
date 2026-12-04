@@ -14,6 +14,7 @@ from sqlalchemy import (
     Index,
     Integer,
     Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -813,7 +814,9 @@ class OrderRow(IdMixin, StoreScopedMixin, Base):
             "substitution_policy IN ('call_me', 'best_match', 'no_substitute')",
             name="substitution_policy",
         ),
-        CheckConstraint("payment_method IN ('cash', 'transfer', 'click')", name="payment_method"),
+        CheckConstraint(
+            "payment_method IN ('cash', 'transfer', 'click', 'payme')", name="payment_method"
+        ),
         CheckConstraint("payment_status IN ('unpaid', 'paid')", name="payment_status"),
         CheckConstraint("number > 0", name="number_positive"),
         CheckConstraint(
@@ -1123,7 +1126,7 @@ class DeliveryRow(IdMixin, StoreScopedMixin, Base):
 class PaymentRow(IdMixin, StoreScopedMixin, Base):
     __tablename__ = "payments"
     __table_args__ = (
-        CheckConstraint("method IN ('cash', 'transfer', 'click')", name="method"),
+        CheckConstraint("method IN ('cash', 'transfer', 'click', 'payme')", name="method"),
         CheckConstraint("status IN ('received', 'voided')", name="status"),
         CheckConstraint("kind IN ('payment', 'refund')", name="kind"),
         CheckConstraint("amount > 0", name="amount_positive"),
@@ -1341,3 +1344,40 @@ class ClickTransactionRow(StoreScopedMixin, Base):
         index=True,
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PaymeTransactionRow(StoreScopedMixin, Base):
+    __tablename__ = "payme_transactions"
+    __table_args__ = (
+        CheckConstraint("state IN (1, 2, -1, -2)", name="state"),
+        CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("state <> 2 OR payment_id IS NOT NULL", name="performed_has_payment"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    order_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("orders.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    payme_id: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
+    time: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    state: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    reason: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    create_time: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    perform_time: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    cancel_time: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    payment_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("payments.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    refund_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("payments.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )

@@ -9,7 +9,7 @@ from app.core.catalog.csv_import import MAX_IMPORT_BYTES
 from app.core.catalog.errors import ImportFileTooLarge, ProductPhotoTooLarge
 from app.core.catalog.photos import MAX_PHOTO_BYTES
 from app.core.errors import DomainError
-from app.core.payments.errors import ClickRequestTooLarge
+from app.core.payments.errors import ClickRequestTooLarge, PaymeRequestTooLarge
 from app.core.settings.registry import REGISTRY
 from app.core.voice.errors import VoiceTooLarge
 
@@ -22,11 +22,14 @@ VOICE_UPLOAD_LIMIT = int(REGISTRY["voice.max_bytes"].max or 0) + MULTIPART_OVERH
 VOICE_UPLOAD_PATH = re.compile(r"^/api/voice/requests/?$")
 CLICK_CALLBACK_LIMIT = 8 * 1024
 CLICK_CALLBACK_PATH = re.compile(r"^/api/click/(prepare|complete)/?$")
+PAYME_CALLBACK_LIMIT = 16 * 1024
+PAYME_CALLBACK_PATH = re.compile(r"^/api/payme/?$")
 UPLOAD_RULES: tuple[tuple[re.Pattern[str], int, type[DomainError]], ...] = (
     (PHOTO_UPLOAD_PATH, PHOTO_UPLOAD_LIMIT, ProductPhotoTooLarge),
     (IMPORT_UPLOAD_PATH, IMPORT_UPLOAD_LIMIT, ImportFileTooLarge),
     (VOICE_UPLOAD_PATH, VOICE_UPLOAD_LIMIT, VoiceTooLarge),
     (CLICK_CALLBACK_PATH, CLICK_CALLBACK_LIMIT, ClickRequestTooLarge),
+    (PAYME_CALLBACK_PATH, PAYME_CALLBACK_LIMIT, PaymeRequestTooLarge),
 )
 
 

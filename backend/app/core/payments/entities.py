@@ -9,6 +9,7 @@ class PaymentMethod(StrEnum):
     CASH = "cash"
     TRANSFER = "transfer"
     CLICK = "click"
+    PAYME = "payme"
 
 
 class PaymentKind(StrEnum):

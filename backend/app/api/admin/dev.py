@@ -13,8 +13,10 @@ from app.core.dev.service import DevService
 from app.core.flags.service import FlagsService
 from app.core.orders.payment_due import amount_due
 from app.core.payments.click_config import click_config
-from app.core.payments.errors import ClickUnavailable
+from app.core.payments.errors import ClickUnavailable, PaymeUnavailable
+from app.core.payments.payme_config import payme_config
 from app.infra.click.fake import ClickSimulator
+from app.infra.payme.fake import PaymeSimulator
 from app.settings import INSECURE_ENVS
 
 router = APIRouter(prefix="/api/admin/dev", tags=["admin"])
@@ -113,3 +115,54 @@ async def simulate_click(
         store_id=claims.store_id,
     )
     return ClickSimulateOut(prepare=prepared, complete=completed)
+
+
+class PaymeSimulateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    order_id: UUID
+
+
+class PaymeSimulateOut(BaseModel):
+    steps: list[dict[str, Any]]
+
+
+@router.post("/payme/simulate", response_model=PaymeSimulateOut, dependencies=[NotImpersonating])
+async def simulate_payme(
+    body: PaymeSimulateIn,
+    request: Request,
+    claims: AvailableClaims,
+    session: DbSession,
+    settings: Settings,
+    flags: Flags,
+    audit: Audit,
+) -> PaymeSimulateOut:
+    if request.app.state.app_env not in INSECURE_ENVS:
+        raise DevPageUnavailable()
+    config = await payme_config(settings, claims.store_id)
+    if config is None or not await flags.is_on("pay.payme", claims.store_id):
+        raise PaymeUnavailable()
+    callbacks = request.app.state.payme_callbacks(session)
+    order = await callbacks.orders.lock(claims.store_id, str(body.order_id))
+    due = amount_due(order.total, order.amount_paid, order.status) if order else 0
+    if order is None or due == 0:
+        raise PaymeUnavailable()
+    simulator = PaymeSimulator(config.login, config.secret_key)
+    auth = simulator.authorization()
+    payme_id = secrets.token_hex(12)
+    amount = due * 100
+    steps = [await callbacks.handle(simulator.check_perform(str(order.id), amount), auth)]
+    if "result" in steps[-1]:
+        steps.append(
+            await callbacks.handle(simulator.create(payme_id, str(order.id), amount), auth)
+        )
+    if "result" in steps[-1] and len(steps) == 2:
+        steps.append(await callbacks.handle(simulator.perform(payme_id), auth))
+    await audit.record(
+        "dev.payme_simulated",
+        "order",
+        str(order.id),
+        None,
+        {"amount": due, "errors": [s.get("error", {}).get("code") for s in steps]},
+        store_id=claims.store_id,
+    )
+    return PaymeSimulateOut(steps=steps)

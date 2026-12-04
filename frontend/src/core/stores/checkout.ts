@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ApiError } from '../api/errors'
-import { ordersApi, type CheckoutOptions, type Order, type OrdersApi } from '../api/orders'
+import { ordersApi, type CheckoutOptions, type Order, type PaymentMethod, type OrdersApi } from '../api/orders'
 import { cartSignature, defaultForm, newTotalsOf, orderSignature, placePayload, problemLinesOf, type NewTotals } from '../domain/orders'
 import { errorCodeOf } from '../i18n/errors'
 import { useBuyAgainStore } from './buyAgain'
@@ -24,8 +24,16 @@ function initial() {
     seq: 0,
     generation: 0,
     prepaymentRequired: false,
-    clickUnavailable: false
+    clickUnavailable: false,
+    paymeUnavailable: false
   }
+}
+
+function prepaidFallback(options: CheckoutOptions): PaymentMethod {
+  if (options.transfer_card) return 'transfer'
+  if (options.click_available === true) return 'click'
+  if (options.payme_available === true) return 'payme'
+  return 'transfer'
 }
 
 export const useCheckoutStore = defineStore('checkout', {
@@ -42,6 +50,7 @@ export const useCheckoutStore = defineStore('checkout', {
         if (this.form.addressId === null) this.form.addressId = options.default_address?.id ?? null
         if (this.form.payment === 'transfer' && !options.transfer_card) this.form.payment = 'cash'
         if (this.form.payment === 'click' && options.click_available !== true) this.form.payment = this.prepaymentRequired && options.transfer_card ? 'transfer' : 'cash'
+        if (this.form.payment === 'payme' && options.payme_available !== true) this.form.payment = this.prepaymentRequired ? prepaidFallback(options) : 'cash'
         this.state = 'ready'
       } catch {
         if (seq !== this.seq) return
@@ -50,7 +59,7 @@ export const useCheckoutStore = defineStore('checkout', {
     },
     requirePrepayment(required: boolean) {
       this.prepaymentRequired = required
-      if (required && this.form.payment === 'cash') this.form.payment = this.options && !this.options.transfer_card && this.options.click_available === true ? 'click' : 'transfer'
+      if (required && this.form.payment === 'cash') this.form.payment = this.options ? prepaidFallback(this.options) : 'transfer'
     },
     chooseAddress(id: string) {
       this.form.addressId = id
@@ -79,6 +88,7 @@ export const useCheckoutStore = defineStore('checkout', {
       this.newTotals = null
       this.problemLines = []
       this.clickUnavailable = false
+      this.paymeUnavailable = false
       try {
         const order = await client.place(payload)
         if (generation !== this.generation) return null
@@ -101,8 +111,9 @@ export const useCheckoutStore = defineStore('checkout', {
         if (code === 'order.below_minimum') this.minTotal = Number(fields?.min_total ?? this.options?.min_total ?? 0)
         if (code === 'order.total_changed') this.newTotals = newTotalsOf(fields)
         if (code === 'order.prepayment_required') this.requirePrepayment(true)
-        if (code === 'order.payment_invalid' && fields?.payment_method === 'unavailable' && payload.payment_method === 'click') {
-          this.clickUnavailable = true
+        if (code === 'order.payment_invalid' && fields?.payment_method === 'unavailable' && (payload.payment_method === 'click' || payload.payment_method === 'payme')) {
+          if (payload.payment_method === 'click') this.clickUnavailable = true
+          else this.paymeUnavailable = true
           void this.load(client)
         }
         this.problemLines = problemLinesOf(fields)
@@ -115,6 +126,7 @@ export const useCheckoutStore = defineStore('checkout', {
     clearProblems() {
       this.problemLines = []
       this.clickUnavailable = false
+      this.paymeUnavailable = false
       this.problemSignature = null
     },
     cartChanged(signature: string) {

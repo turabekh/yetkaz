@@ -14,6 +14,7 @@ import DevAgentsTab from './DevAgentsTab.vue'
 import DevHealthTab from './DevHealthTab.vue'
 import DevKitTab from './DevKitTab.vue'
 import DevClickSimulate from './DevClickSimulate.vue'
+import DevPaymeSimulate from './DevPaymeSimulate.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -95,6 +96,7 @@ onUnmounted(() => dev.stopPolling())
       <DevHealthTab v-else-if="tab === 'health' && dev.health" :health="dev.health" />
       <DevKitTab v-else-if="tab === 'kit' && dev.summary" :summary="dev.summary" />
       <DevClickSimulate v-if="tab === 'health' && canSimulatePayments(dev.health?.app_env)" />
+      <DevPaymeSimulate v-if="tab === 'health' && canSimulatePayments(dev.health?.app_env)" />
     </template>
   </q-page>
 </template>

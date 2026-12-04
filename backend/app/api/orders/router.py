@@ -45,7 +45,7 @@ class PlaceIn(BaseModel):
     client_id: UUID
     address_id: UUID
     substitution_policy: Literal["call_me", "best_match", "no_substitute"] = "call_me"
-    payment_method: Literal["cash", "transfer", "click"]
+    payment_method: Literal["cash", "transfer", "click", "payme"]
     note: Annotated[str, Field(max_length=NOTE_MAX)] | None = None
     expected_total: Annotated[int, Field(ge=0, le=MONEY_MAX, strict=True)] | None = None
 
@@ -123,6 +123,10 @@ class ClickLinkOut(BaseModel):
     url: str
 
 
+class PaymeLinkOut(BaseModel):
+    url: str
+
+
 class OrderStatusOut(BaseModel):
     status: str
     version: str
@@ -168,6 +172,7 @@ class CheckoutOptionsOut(BaseModel):
     ordering_enabled: bool
     store_phone: str | None
     click_available: bool
+    payme_available: bool
 
 
 def order_out(order: Order) -> OrderOut:
@@ -237,6 +242,7 @@ def options_out(options: CheckoutOptions) -> CheckoutOptionsOut:
         ordering_enabled=options.ordering_enabled,
         store_phone=options.store_phone,
         click_available=options.click_available,
+        payme_available=options.payme_available,
     )
 
 
@@ -407,3 +413,16 @@ async def click_pay_link(
     no_store(response)
     owner = customer_owner(request, claims)
     return ClickLinkOut(url=await orders.click_pay_link(owner, str(order_id)))
+
+
+@router.get("/{order_id}/payme-link", response_model=PaymeLinkOut, dependencies=[NotImpersonating])
+async def payme_pay_link(
+    order_id: UUID,
+    request: Request,
+    response: Response,
+    claims: CurrentClaims,
+    orders: OrderPlacement,
+) -> PaymeLinkOut:
+    no_store(response)
+    owner = customer_owner(request, claims)
+    return PaymeLinkOut(url=await orders.payme_pay_link(owner, str(order_id)))

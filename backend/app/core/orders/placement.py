@@ -34,7 +34,8 @@ from app.core.orders.errors import (
 )
 from app.core.orders.payment_due import amount_due
 from app.core.payments.click_config import click_available, click_config, click_link
-from app.core.payments.errors import ClickUnavailable
+from app.core.payments.errors import ClickUnavailable, PaymeUnavailable
+from app.core.payments.payme_config import payme_available, payme_config, payme_link
 
 FIRST_NUMBER = 1001
 NOTE_MAX = 500
@@ -66,6 +67,7 @@ class OrderPayment(StrEnum):
     CASH = "cash"
     TRANSFER = "transfer"
     CLICK = "click"
+    PAYME = "payme"
 
 
 @dataclass(frozen=True)
@@ -202,6 +204,7 @@ class CheckoutOptions:
     ordering_enabled: bool = True
     store_phone: str | None = None
     click_available: bool = False
+    payme_available: bool = False
 
 
 class OrderRepo(Protocol):
@@ -280,12 +283,14 @@ def tracking_steps(events: Sequence[OrderEvent]) -> list[TrackingStep]:
     ]
 
 
-def payment_methods(transfer_card: str, click: bool = False) -> list[str]:
+def payment_methods(transfer_card: str, click: bool = False, payme: bool = False) -> list[str]:
     methods = [OrderPayment.CASH.value]
     if transfer_card.strip():
         methods.append(OrderPayment.TRANSFER.value)
     if click:
         methods.append(OrderPayment.CLICK.value)
+    if payme:
+        methods.append(OrderPayment.PAYME.value)
     return methods
 
 
@@ -311,8 +316,9 @@ class OrderPlacementService:
         saved = await self.addresses.addresses.list(user.store_id, user.id)
         chosen = next((a for a in saved if a.is_default), saved[0] if saved else None)
         click = await click_available(self.flags, self.settings, user.store_id)
+        payme = await payme_available(self.flags, self.settings, user.store_id)
         return CheckoutOptions(
-            payment_methods(card, click=click),
+            payment_methods(card, click=click, payme=payme),
             card.strip() or None,
             int(await self.settings.get("order.min_total", user.store_id)),
             [p.value for p in SubstitutionPolicy],
@@ -320,6 +326,7 @@ class OrderPlacementService:
             await self.flags.is_on("orders.enabled", user.store_id),
             str(await self.settings.get("store.phone", user.store_id) or "").strip() or None,
             click_available=click,
+            payme_available=payme,
         )
 
     async def place(self, owner: CartOwner, request: PlaceRequest) -> tuple[Order, bool]:
@@ -341,6 +348,7 @@ class OrderPlacementService:
         allowed = payment_methods(
             await self.transfer_card(store_id),
             click=await click_available(self.flags, self.settings, store_id),
+            payme=await payme_available(self.flags, self.settings, store_id),
         )
         if request.payment_method not in allowed:
             raise OrderPaymentInvalid(fields={"payment_method": "unavailable"})
@@ -497,3 +505,22 @@ class OrderPlacementService:
         base = str(await self.settings.get(WEBAPP_URL_KEY, order.store_id) or "").strip()
         return_url = f"{base.rstrip('/')}/orders/{order.id}" if base else None
         return click_link(config, order.id, due, return_url)
+
+    async def payme_pay_link(self, owner: CartOwner, order_id: str) -> str:
+        if owner.impersonator_id is not None:
+            raise OrderImpersonationBlocked()
+        user = await self.addresses.customer(owner.user_id or "")
+        order = await self.get(owner, order_id)
+        config = await payme_config(self.settings, order.store_id)
+        due = amount_due(order.total, order.amount_paid, order.status)
+        if (
+            config is None
+            or not await self.flags.is_on("pay.payme", order.store_id)
+            or order.payment_method != OrderPayment.PAYME
+            or order.status == OrderStatus.CANCELLED
+            or due <= 0
+        ):
+            raise PaymeUnavailable()
+        base = str(await self.settings.get(WEBAPP_URL_KEY, order.store_id) or "").strip()
+        return_url = f"{base.rstrip('/')}/orders/{order.id}" if base else None
+        return payme_link(config, order.id, due, user.locale, return_url)

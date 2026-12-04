@@ -1358,7 +1358,9 @@
         "Behind flag `pay.payme`; adapter and callbacks written from current Payme documentation; idempotent",
         "Tested with a fake provider; live check listed"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-12-04T20:08:23Z",
+      "finished_at": "2026-12-04T20:49:00Z"
     },
     {
       "id": "F-406",

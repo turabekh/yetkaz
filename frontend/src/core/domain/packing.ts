@@ -18,7 +18,7 @@ export function clampBags(value: number): number {
 }
 
 export function isPrepaid(slip: Pick<PackingSlip, 'payment_method' | 'payment_status'>): boolean {
-  return (slip.payment_method === 'transfer' || slip.payment_method === 'click') && slip.payment_status === 'paid'
+  return (slip.payment_method === 'transfer' || slip.payment_method === 'click' || slip.payment_method === 'payme') && slip.payment_status === 'paid'
 }
 
 export function subtotalChanged(slip: Pick<PackingSlip, 'original_subtotal' | 'subtotal'>): boolean {

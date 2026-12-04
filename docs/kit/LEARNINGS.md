@@ -77,3 +77,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 ## external docs
 
 - docs.click.uz is client-rendered (fetch returns a shell); Click's own SDKs on github.com/click-llc (raw.githubusercontent) carry the Prepare/Complete contract (2026-12-04)
+
+## payments
+
+- Public payment callbacks: review twice found 500s from header/body parsing (non-ASCII base64, RecursionError) and refund math vs DB CHECKs; test hostile headers/bodies and refunds after staff refunds up front (2026-12-04)

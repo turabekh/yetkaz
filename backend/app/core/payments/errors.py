@@ -86,3 +86,20 @@ class ClickThrottled(DomainError):
 class ClickUnavailable(Conflict):
     code = "payment.click_unavailable"
     default_message = "Click payment is not available for this order."
+
+
+class PaymeUnavailable(Conflict):
+    code = "payment.payme_unavailable"
+    default_message = "Payme payment is not available for this order."
+
+
+class PaymeRequestTooLarge(ValidationFailed):
+    code = "payme.request_too_large"
+    status = 413
+    default_message = "The Payme request is too large."
+
+
+class PaymeThrottled(DomainError):
+    code = "payme.too_many_requests"
+    status = 429
+    default_message = "Too many Payme requests; try again later."
