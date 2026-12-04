@@ -8,13 +8,14 @@ export interface ZoneDraft {
   fee: string
   freeFrom: string
   active: boolean
+  yandexOnly: boolean
 }
 
 export const maxRadiusKm = 50
 export const maxAmount = 1_000_000_000
 
 export function emptyDraft(): ZoneDraft {
-  return { name: '', centre: null, radiusKm: '', fee: '', freeFrom: '', active: true }
+  return { name: '', centre: null, radiusKm: '', fee: '', freeFrom: '', active: true, yandexOnly: false }
 }
 
 export function draftOf(zone: DeliveryZone): ZoneDraft {
@@ -24,7 +25,8 @@ export function draftOf(zone: DeliveryZone): ZoneDraft {
     radiusKm: String(Number(zone.radius_km)),
     fee: String(zone.fee),
     freeFrom: zone.free_from === null ? '' : String(zone.free_from),
-    active: zone.active
+    active: zone.active,
+    yandexOnly: zone.yandex_only === true
   }
 }
 
@@ -56,7 +58,8 @@ export function validateZone(draft: ZoneDraft): { input: DeliveryZoneInput | nul
       radius_km: radius.toFixed(2),
       fee,
       free_from: freeFrom,
-      active: draft.active
+      active: draft.active,
+      yandex_only: draft.yandexOnly
     },
     fields
   }

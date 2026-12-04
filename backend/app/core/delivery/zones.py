@@ -26,7 +26,7 @@ RADIUS_MAX = Decimal("50")
 MONEY_MAX = 1_000_000_000
 FREE_FROM_SETTING = "delivery.free_from"
 EDITABLE = frozenset(
-    {"name", "centre_lat", "centre_lng", "radius_km", "fee", "free_from", "active"}
+    {"name", "centre_lat", "centre_lng", "radius_km", "fee", "free_from", "active", "yandex_only"}
 )
 
 
@@ -43,6 +43,7 @@ class DeliveryZone:
     active: bool
     created_at: datetime | None = None
     updated_at: datetime | None = None
+    yandex_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,7 @@ class ZoneInput:
     fee: Any
     free_from: Any = None
     active: bool = True
+    yandex_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -185,6 +187,7 @@ def zone_snapshot(zone: DeliveryZone) -> dict:
         "fee": zone.fee,
         "free_from": zone.free_from,
         "active": zone.active,
+        "yandex_only": zone.yandex_only,
     }
 
 
@@ -232,6 +235,7 @@ class DeliveryZoneService:
             fee=money(data.fee, "fee") or 0,
             free_from=money(data.free_from, "free_from", nullable=True),
             active=bool(data.active),
+            yandex_only=bool(data.yandex_only),
             created_at=now,
             updated_at=now,
         )
@@ -266,7 +270,7 @@ class DeliveryZoneService:
                 values[key] = money(value, key, nullable=True)
             else:
                 if not isinstance(value, bool):
-                    raise DeliveryZoneInvalid(fields={"active": "invalid"})
+                    raise DeliveryZoneInvalid(fields={key: "invalid"})
                 values[key] = value
         updated = replace(current, **values)
         if updated == current:

@@ -65,6 +65,7 @@ async def test_admin_creates_lists_updates_and_deletes_zones_with_audit(
         "fee": 8000,
         "free_from": 150000,
         "active": True,
+        "yandex_only": False,
     }
     patched = await client.patch(f"{ZONES}/{body['id']}", json={"fee": 9000, "free_from": None})
     assert patched.status_code == 200
@@ -192,6 +193,7 @@ async def test_address_outside_every_zone_is_200_not_deliverable(client, shop):
         "free": None,
         "distance_km": None,
         "total": None,
+        "requires_prepayment": None,
     }
     chosen = await client.get("/api/cart/delivery", params={"address_id": inside["id"]})
     assert chosen.json()["deliverable"] is True
@@ -219,3 +221,22 @@ async def test_staff_get_403_and_anonymous_401_on_cart_delivery(client, store_id
     response = await client.get("/api/cart/delivery")
     assert response.status_code == 403
     assert response.json()["code"] == "delivery.customers_only"
+
+
+async def test_admin_marks_zone_yandex_only_and_it_is_audited(client, store_id, db_session):
+    await f007.login(client)
+    created = (await client.post(ZONES, json={**ZONE, "yandex_only": True})).json()
+    assert created["yandex_only"] is True
+    patched = await client.patch(f"{ZONES}/{created['id']}", json={"yandex_only": False})
+    assert patched.json()["yandex_only"] is False
+    rows = (
+        await db_session.scalars(
+            select(AuditLogRow).where(
+                AuditLogRow.store_id == store_id,
+                AuditLogRow.entity_id == created["id"],
+                AuditLogRow.action == "delivery_zone.update",
+            )
+        )
+    ).all()
+    assert [(r.before["yandex_only"], r.after["yandex_only"]) for r in rows] == [(True, False)]
+    assert (await client.delete(f"{ZONES}/{created['id']}")).status_code == 204

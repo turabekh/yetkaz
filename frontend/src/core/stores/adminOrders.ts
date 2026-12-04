@@ -6,7 +6,8 @@ import {
   type AdminOrderStatus,
   type AdminOrdersApi,
   type OrderEventKind,
-  type PaymentStatus
+  type PaymentStatus,
+  type YandexAssignInput
 } from '../api/adminOrders'
 import type { ApprovalDecision, PaymentMethod } from '../api/orders'
 import { presetRange, type RangePreset } from '../domain/reportRange'
@@ -16,9 +17,12 @@ import { courierApi, type CourierApi, type CourierOption, type Delivery, type Pr
 import { collectsCash, parseCash, problemNoteMax } from '../domain/courier'
 import { paymentsApi, type PaymentsApi } from '../api/payments'
 import { parseRefundAmount, refundNoteMax } from '../domain/orderCancel'
+import { externalIdMax, parseYandexFee, trackingUrlProblem } from '../domain/yandex'
+import { ApiError } from '../api/errors'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 export type DeliveryActionKind = 'picked_up' | 'delivered' | 'problem' | 'void_payment' | 'refund'
+export type YandexActionKind = 'yandex_assign' | 'yandex_picked_up' | 'yandex_delivered' | 'yandex_failed'
 export const adminOrdersPageSize = 50
 
 export const useAdminOrdersStore = defineStore('adminOrders', {
@@ -140,8 +144,9 @@ export const useAdminOrderStore = defineStore('adminOrder', {
     state: 'idle' as LoadState,
     errorCode: null as string | null,
     pending: false,
-    pendingAction: null as OrderEventKind | 'override' | 'assign' | DeliveryActionKind | ApprovalDecision | null,
+    pendingAction: null as OrderEventKind | 'override' | 'assign' | DeliveryActionKind | YandexActionKind | ApprovalDecision | null,
     actionErrorCode: null as string | null,
+    actionFields: null as Record<string, string> | null,
     actionDone: false,
     couriers: [] as CourierOption[],
     couriersState: 'idle' as LoadState,
@@ -176,12 +181,13 @@ export const useAdminOrderStore = defineStore('adminOrder', {
         return
       }
     },
-    async run(kind: OrderEventKind | 'override' | 'assign' | ApprovalDecision, action: (id: string) => Promise<AdminOrderDetail>, client: AdminOrdersApi): Promise<boolean> {
+    async run(kind: OrderEventKind | 'override' | 'assign' | YandexActionKind | ApprovalDecision, action: (id: string) => Promise<AdminOrderDetail>, client: AdminOrdersApi): Promise<boolean> {
       const id = this.orderId
       if (!id || this.pending) return false
       this.pending = true
       this.pendingAction = kind
       this.actionErrorCode = null
+      this.actionFields = null
       this.actionDone = false
       try {
         const order = await action(id)
@@ -190,6 +196,7 @@ export const useAdminOrderStore = defineStore('adminOrder', {
         return true
       } catch (error) {
         this.actionErrorCode = errorCodeOf(error)
+        this.actionFields = error instanceof ApiError ? error.fields : null
         await this.refresh(client)
         return false
       } finally {
@@ -217,6 +224,31 @@ export const useAdminOrderStore = defineStore('adminOrder', {
       const ok = await this.run('assign', (id) => client.assign(id, courierId), client)
       if (ok) void this.loadCouriers(client)
       return ok
+    },
+    assignYandex(trackingUrl: string, externalId: string, feeText: string, client: AdminOrdersApi = adminOrdersApi()) {
+      const problem = trackingUrlProblem(trackingUrl)
+      const fee = parseYandexFee(feeText)
+      const ref = externalId.trim()
+      const invalid = problem !== null || fee === 'invalid' || ref.length > externalIdMax
+      if (invalid) {
+        this.actionErrorCode = 'delivery.tracking_invalid'
+        this.actionFields = problem !== null ? { tracking_url: problem } : fee === 'invalid' ? { fee: 'invalid' } : { external_id: 'length' }
+        return Promise.resolve(false)
+      }
+      const input: YandexAssignInput = { tracking_url: trackingUrl.trim() }
+      if (ref) input.external_id = ref
+      if (fee !== null) input.fee = fee
+      return this.run('yandex_assign', (id) => client.assignYandex(id, input), client)
+    },
+    yandexPickedUp(client: AdminOrdersApi = adminOrdersApi()) {
+      return this.run('yandex_picked_up', (id) => client.yandexStep(id, 'picked-up'), client)
+    },
+    yandexDelivered(client: AdminOrdersApi = adminOrdersApi()) {
+      return this.run('yandex_delivered', (id) => client.yandexStep(id, 'delivered'), client)
+    },
+    yandexFailed(reason: ProblemReason, note: string, client: AdminOrdersApi = adminOrdersApi()) {
+      const cleaned = note.trim().slice(0, problemNoteMax) || null
+      return this.run('yandex_failed', (id) => client.yandexFailed(id, reason, cleaned), client)
     },
     answer(requestId: string, decision: ApprovalDecision, note: string = '', client: AdminOrdersApi = adminOrdersApi()) {
       const cleaned = normalizeReason(note) || null

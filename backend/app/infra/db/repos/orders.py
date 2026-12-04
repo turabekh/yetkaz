@@ -1,3 +1,4 @@
+import hashlib
 from collections import defaultdict
 from dataclasses import replace
 from typing import Any
@@ -22,6 +23,7 @@ from app.core.orders.status import (
     TimelineEntry,
 )
 from app.infra.db.models import (
+    DeliveryRow,
     OrderEventRow,
     OrderItemRow,
     OrderRow,
@@ -303,6 +305,23 @@ class SqlOrderRepo(OrderRepo):
             for e in rows
         ]
 
+    async def tracking_link(self, store_id: str, order_id: str) -> tuple[str, str] | None:
+        row = (
+            await self.session.execute(
+                select(DeliveryRow.provider, DeliveryRow.tracking_url)
+                .where(
+                    DeliveryRow.store_id == store_id,
+                    DeliveryRow.order_id == order_id,
+                    DeliveryRow.provider == "yandex",
+                    DeliveryRow.status.in_(("assigned", "picked_up", "delivered")),
+                    DeliveryRow.tracking_url.is_not(None),
+                )
+                .order_by(DeliveryRow.assigned_at.desc(), DeliveryRow.id.desc())
+                .limit(1)
+            )
+        ).first()
+        return (row[0], row[1]) if row else None
+
     async def status_for_customer(
         self, store_id: str, customer_id: str, order_id: str
     ) -> tuple[str, int, str] | None:
@@ -324,9 +343,22 @@ class SqlOrderRepo(OrderRepo):
             )
             .scalar_subquery()
         )
+        link = (
+            select(DeliveryRow.tracking_url)
+            .where(
+                DeliveryRow.store_id == OrderRow.store_id,
+                DeliveryRow.order_id == OrderRow.id,
+                DeliveryRow.provider == "yandex",
+                DeliveryRow.status.in_(("assigned", "picked_up", "delivered")),
+                DeliveryRow.tracking_url.is_not(None),
+            )
+            .order_by(DeliveryRow.assigned_at.desc(), DeliveryRow.id.desc())
+            .limit(1)
+            .scalar_subquery()
+        )
         row = (
             await self.session.execute(
-                select(OrderRow.status, count, requests, answered, OrderRow.total).where(
+                select(OrderRow.status, count, requests, answered, OrderRow.total, link).where(
                     OrderRow.store_id == store_id,
                     OrderRow.customer_id == customer_id,
                     OrderRow.id == order_id,
@@ -335,9 +367,10 @@ class SqlOrderRepo(OrderRepo):
         ).first()
         if row is None:
             return None
-        status, events, asked, done, total = row
-        # AI-CONTEXT: A-128 version must also change on weight requests and totals.
-        return status, int(events), f"{int(events)}.{int(asked)}.{int(done)}.{int(total)}"
+        status, events, asked, done, total, url = row
+        tag = hashlib.sha256(url.encode()).hexdigest()[:12] if url else "0"
+        # AI-CONTEXT: A-128 version must also change on weight requests, totals and the Yandex link.
+        return status, int(events), f"{int(events)}.{int(asked)}.{int(done)}.{int(total)}.{tag}"
 
 
 def like_pattern(text_value: str) -> str:

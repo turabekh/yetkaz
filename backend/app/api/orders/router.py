@@ -105,6 +105,8 @@ class TimelineStepOut(BaseModel):
 class OrderTrackOut(OrderOut):
     timeline: list[TimelineStepOut]
     version: str
+    tracking_url: str | None = None
+    delivery_provider: str | None = None
 
 
 class OrderStatusOut(BaseModel):
@@ -198,6 +200,8 @@ def track_out(tracking: OrderTracking) -> OrderTrackOut:
             for s in tracking.timeline
         ],
         version=tracking.version,
+        tracking_url=tracking.tracking_url,
+        delivery_provider=tracking.delivery_provider,
     )
 
 

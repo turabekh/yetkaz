@@ -28,6 +28,9 @@ export interface BoardCard {
   courier: (BoardPerson & { delivery_status: 'assigned' | 'picked_up' | 'delivered' | 'failed' }) | null
   pending_requests: number
   flags: BoardFlag[]
+  delivery_provider?: 'own' | 'yandex' | null
+  delivery_status?: string | null
+  tracking_url?: string | null
 }
 
 export interface BoardColumn {

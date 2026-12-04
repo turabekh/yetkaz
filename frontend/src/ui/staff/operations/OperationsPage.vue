@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
             <span class="ops__count" data-test="column-count">{{ t('operations.count', { n: column.count }) }}</span>
           </h2>
           <EmptyState v-if="column.cards.length === 0" :text="t('operations.empty')" data-test="column-empty" />
-          <OperationsCard v-for="card in column.cards" :key="card.id" :card="card" :fresh="store.freshIds.includes(card.id)" @open="open" @changed="store.load()" />
+          <OperationsCard v-for="card in column.cards" :key="card.id" :card="card" :fresh="store.freshIds.includes(card.id)" :drawer-open="openId !== null" @open="open" @changed="store.load()" />
         </section>
       </div>
     </template>

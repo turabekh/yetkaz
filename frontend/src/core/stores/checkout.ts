@@ -22,7 +22,8 @@ function initial() {
     problemSignature: null as string | null,
     attemptSignature: null as string | null,
     seq: 0,
-    generation: 0
+    generation: 0,
+    prepaymentRequired: false
   }
 }
 
@@ -44,6 +45,10 @@ export const useCheckoutStore = defineStore('checkout', {
         if (seq !== this.seq) return
         this.state = 'error'
       }
+    },
+    requirePrepayment(required: boolean) {
+      this.prepaymentRequired = required
+      if (required && this.form.payment === 'cash') this.form.payment = 'transfer'
     },
     chooseAddress(id: string) {
       this.form.addressId = id
@@ -92,6 +97,7 @@ export const useCheckoutStore = defineStore('checkout', {
         this.errorCode = code
         if (code === 'order.below_minimum') this.minTotal = Number(fields?.min_total ?? this.options?.min_total ?? 0)
         if (code === 'order.total_changed') this.newTotals = newTotalsOf(fields)
+        if (code === 'order.prepayment_required') this.requirePrepayment(true)
         this.problemLines = problemLinesOf(fields)
         this.problemSignature = signature
         return null

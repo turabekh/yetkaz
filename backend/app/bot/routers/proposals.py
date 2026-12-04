@@ -19,10 +19,12 @@ ANSWERS = {
     TapStep.STALE: "proposal_stale",
     TapStep.OPERATOR: "proposal_operator",
 }
+PREPAYMENT_REQUIRED = "order.prepayment_required"
 REFUSALS = {
     "proposal.choice_pending": "proposal_refused_choice_pending",
     "proposal.empty": "proposal_refused_empty",
     "delivery.outside_zones": "proposal_refused_outside_zones",
+    PREPAYMENT_REQUIRED: "proposal_refused_prepayment_required",
 }
 
 
@@ -54,6 +56,14 @@ async def render(query: CallbackQuery, services: BotServices, result: TapResult)
             await taps.renotice(result.proposal_id or "", result.notice)
     if result.step in ANSWERS:
         await messenger.answer_callback(query.id, t(result.locale, answer_key(result)))
+        if result.step is TapStep.REFUSED and result.reason == PREPAYMENT_REQUIRED:
+            async with services.chats() as chats:
+                view = await chats.current(chat_id)
+            await messenger.send(
+                chat_id,
+                t(result.locale, answer_key(result)),
+                main_menu(result.locale, view.webapp_url),
+            )
         return
     await messenger.answer_callback(query.id)
     if result.step is TapStep.ADDRESS:

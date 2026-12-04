@@ -50,6 +50,8 @@ export interface Order {
   total: number
   note: string | null
   items: OrderItem[]
+  tracking_url?: string | null
+  delivery_provider?: 'yandex' | null
 }
 
 export type ApprovalDecision = 'approve' | 'reject'

@@ -140,6 +140,11 @@ onMounted(() => {
           <input v-model="draft.active" type="checkbox" data-test="zone-active">
           <span>{{ t('deliveryZones.active') }}</span>
         </label>
+        <label class="zone-check">
+          <input v-model="draft.yandexOnly" type="checkbox" data-test="zone-yandex-only">
+          <span>{{ t('yandex.zoneOnly') }}</span>
+        </label>
+        <small class="zone-field__hint" data-test="zone-yandex-hint">{{ t('yandex.zoneOnlyHint') }}</small>
       </template>
       <p v-else class="zone-panel__text">{{ t('deliveryZones.deleteText') }}</p>
       <p v-if="actionError" class="zone-panel__error" role="alert" data-test="zone-action-error">
@@ -192,6 +197,7 @@ onMounted(() => {
                 :label="zone.active ? t('deliveryZones.on') : t('deliveryZones.off')"
                 data-test="zone-row-status"
               />
+              <small v-if="zone.yandex_only" class="zone-field__hint" data-test="zone-row-yandex">{{ t('yandex.zoneTag') }}</small>
             </td>
             <td class="zones-table__actions">
               <AppButton variant="secondary" icon="o_edit" :label="t('deliveryZones.edit')" :aria-label="t('deliveryZones.editTitle', { name: zone.name })" data-test="zone-edit" @click="open({ kind: 'edit', zone })" />

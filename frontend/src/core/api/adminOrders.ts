@@ -1,5 +1,5 @@
 import type { PackingSlip } from './picking'
-import type { CourierOption, Delivery } from './courier'
+import type { CourierOption, Delivery, ProblemReason } from './courier'
 import { api, type ApiClient } from './client'
 import type { ApprovalDecision, OrderStatus, PaymentMethod, SubstitutionPolicy } from './orders'
 import type { WeightApproval, WeightRequest } from './picking'
@@ -143,6 +143,14 @@ export function adminOrderQueryString(query: AdminOrderQuery): string {
   return params.toString()
 }
 
+export interface YandexAssignInput {
+  tracking_url: string
+  external_id?: string
+  fee?: number
+}
+
+export type YandexStep = 'picked-up' | 'delivered'
+
 const jsonHeaders = { 'Content-Type': 'application/json' }
 
 export function adminOrdersApi(client: ApiClient = api) {
@@ -157,6 +165,12 @@ export function adminOrdersApi(client: ApiClient = api) {
     couriers: () => client.request<{ items: CourierOption[] }>('/admin/couriers'),
     assign: (id: string, courierId: string) =>
       client.request<AdminOrderDetail>(`${path(id)}/delivery`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ courier_id: courierId }) }),
+    assignYandex: (id: string, input: YandexAssignInput) =>
+      client.request<AdminOrderDetail>(`${path(id)}/delivery/yandex`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(input) }),
+    yandexStep: (id: string, step: YandexStep) =>
+      client.request<AdminOrderDetail>(`${path(id)}/delivery/yandex/${step}`, { method: 'POST' }),
+    yandexFailed: (id: string, reason: ProblemReason, note: string | null) =>
+      client.request<AdminOrderDetail>(`${path(id)}/delivery/yandex/failed`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(note ? { reason, note } : { reason }) }),
     answer: (id: string, requestId: string, decision: ApprovalDecision, note: string | null) =>
       client.request<AdminOrderDetail>(`${path(id)}/approvals/${encodeURIComponent(requestId)}`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(note ? { decision, note } : { decision }) })
   }

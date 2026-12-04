@@ -106,8 +106,8 @@ describe('delivery domain', () => {
     expect(Object.keys(empty.fields).sort()).toEqual(['centre', 'fee', 'name', 'radius_km'])
     expect(validateZone({ ...emptyDraft(), name: 'A', centre: { lat: 1, lng: 2 }, radiusKm: '51', fee: '0' }).fields).toEqual({ radius_km: 'invalid' })
     expect(validateZone({ ...emptyDraft(), name: 'A', centre: { lat: 1, lng: 2 }, radiusKm: '2', fee: '1', freeFrom: 'x' }).fields).toEqual({ free_from: 'invalid' })
-    const ok = validateZone({ name: ' Markaz ', centre: { lat: 40.7821, lng: 72.3442 }, radiusKm: '2,5', fee: '8 000', freeFrom: '', active: false })
-    expect(ok.input).toEqual({ name: 'Markaz', centre_lat: '40.782100', centre_lng: '72.344200', radius_km: '2.50', fee: 8000, free_from: null, active: false })
+    const ok = validateZone({ name: ' Markaz ', centre: { lat: 40.7821, lng: 72.3442 }, radiusKm: '2,5', fee: '8 000', freeFrom: '', active: false, yandexOnly: false })
+    expect(ok.input).toEqual({ name: 'Markaz', centre_lat: '40.782100', centre_lng: '72.344200', radius_km: '2.50', fee: 8000, free_from: null, active: false, yandex_only: false })
   })
 
   it('shows how much is left to free delivery only below the threshold', () => {
@@ -190,7 +190,7 @@ describe('admin delivery zones page', () => {
     expect(leafletState.circles.find((circle) => circle.className === 'zone-map__editing')).toEqual({ at: [40.8, 72.3], radius: 2000, className: 'zone-map__editing' })
     await wrapper.find('[data-test="zone-panel"]').trigger('submit')
     await flushPromises()
-    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ name: 'Janub', centre_lat: '40.800000', centre_lng: '72.300000', radius_km: '2.00', fee: 5000, free_from: null, active: true })
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ name: 'Janub', centre_lat: '40.800000', centre_lng: '72.300000', radius_km: '2.00', fee: 5000, free_from: null, active: true, yandex_only: false })
     expect(wrapper.find('[data-test="zone-panel"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-test="zone-row-name"]').map((cell) => cell.text())).toEqual(['Janub', 'Markaz', 'Shimol'])
   })

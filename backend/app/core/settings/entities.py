@@ -81,6 +81,20 @@ def is_https_url(value: str) -> bool:
     return bool(HTTPS_URL_SHAPE.fullmatch(value))
 
 
+HOST_LIST = "host_list"
+HOST_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+
+
+def is_host_list(value: str) -> bool:
+    hosts = value.split(",")
+    return bool(value) and all(
+        0 < len(h) <= 253
+        and "." in h
+        and all(HOST_LABEL.fullmatch(label) for label in h.split("."))
+        for h in hosts
+    )
+
+
 TILE_URL = "tile_url"
 PLAIN_TEXT = "plain_text"
 TILE_PLACEHOLDER = re.compile(r"\{([^{}]*)\}")

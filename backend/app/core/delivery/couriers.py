@@ -13,10 +13,26 @@ from app.core.delivery.errors import (
     DeliveryIllegalState,
     DeliveryNotFound,
     DeliveryOrderNotReady,
+    DeliveryPrepaymentRequired,
     DeliveryProblemInvalid,
+    DeliveryWrongProvider,
+    DeliveryYandexDisabled,
+)
+from app.core.delivery.prepayment import COD_ALLOWED, ENABLED
+from app.core.delivery.providers import yandex_provider
+from app.core.delivery.yandex import (
+    TRACKING_HOSTS,
+    TRACKING_JOB,
+    YANDEX,
+    allowed_hosts,
+    clean_external_id,
+    tracking_dedupe,
+    valid_fee,
+    valid_tracking_url,
 )
 from app.core.fulfilment.packing import amount_to_collect
 from app.core.ids import new_id
+from app.core.inventory.ports import SettingsReader
 from app.core.jobs.registry import COURIER_CARD
 from app.core.jobs.service import JobsService
 from app.core.orders.errors import OrderNotFound
@@ -55,11 +71,14 @@ class Delivery:
     id: str
     store_id: str
     order_id: str
-    courier_id: str
+    courier_id: str | None
     status: str
     assigned_at: datetime
     assigned_by: str | None
     provider: str = OWN
+    tracking_url: str | None = None
+    external_id: str | None = None
+    fee: int | None = None
     picked_up_at: datetime | None = None
     delivered_at: datetime | None = None
     failed_at: datetime | None = None
@@ -80,7 +99,7 @@ class Courier:
 @dataclass(frozen=True)
 class DeliveryView:
     delivery: Delivery
-    courier: PersonRef
+    courier: PersonRef | None
     order: Order
     customer: PersonRef
     amount_to_collect: int
@@ -110,7 +129,12 @@ class DeliveryRepo(Protocol):
 
 class CashRecorder(Protocol):
     async def record_cash(
-        self, order: Order, delivery_id: str, amount: int, actor: OrderActor
+        self,
+        order: Order,
+        delivery_id: str,
+        amount: int,
+        actor: OrderActor,
+        note: str | None = None,
     ) -> object: ...
 
 
@@ -137,6 +161,109 @@ class DeliveryService:
     audit: AuditService
     clock: Clock
     cash: CashRecorder | None = None
+    settings: SettingsReader | None = None
+
+    async def setting(self, key: str, store_id: str) -> object:
+        return await self.settings.get(key, store_id) if self.settings else None
+
+    async def assign_yandex(
+        self,
+        order_id: str,
+        tracking_url: str,
+        external_id: str | None,
+        fee: int | None,
+        actor: OrderActor,
+    ) -> DeliveryView:
+        self.dispatcher(actor)
+        store_id = actor.store_id
+        if not await self.setting(ENABLED, store_id):
+            raise DeliveryYandexDisabled()
+        url = valid_tracking_url(
+            tracking_url, allowed_hosts(await self.setting(TRACKING_HOSTS, store_id))
+        )
+        provider = await yandex_provider(self.settings, store_id)
+        ref = clean_external_id(external_id)
+        cost = valid_fee(fee)
+        await self.repo.lock_order(store_id, order_id)
+        order = await self.status.orders.lock(store_id, order_id)
+        if order is None:
+            raise OrderNotFound()
+        active = await self.repo.active_for_order(store_id, order_id)
+        if active is not None and active.status == DeliveryStatus.PICKED_UP.value:
+            raise DeliveryAlreadyPickedUp()
+        if order.status not in (OrderStatus.PACKED.value, OrderStatus.DELIVERY_FAILED.value):
+            raise DeliveryOrderNotReady(fields={"status": order.status})
+        await self.prepaid(order, store_id)
+        booking = await provider.book(order_id, url, ref, cost)
+        url = booking.tracking_url or url
+        ref, cost = booking.external_id, booking.fee
+        if active is not None and active.provider == YANDEX:
+            before = {
+                "tracking_url": active.tracking_url,
+                "external_id": active.external_id,
+                "fee": active.fee,
+            }
+            active.tracking_url, active.external_id, active.fee = url, ref, cost
+            await self.repo.save(active)
+            await self.audit.record(
+                "delivery.yandex_update",
+                "delivery",
+                active.id,
+                before,
+                {"tracking_url": url, "external_id": ref, "fee": cost},
+                store_id=store_id,
+            )
+            await self.tracking(active)
+            return await self.view(active)
+        if active is not None:
+            active.status = DeliveryStatus.REASSIGNED.value
+            await self.repo.save(active)
+            await self.card(active)
+        delivery = Delivery(
+            new_id(),
+            store_id,
+            order_id,
+            None,
+            DeliveryStatus.ASSIGNED.value,
+            self.clock.now(),
+            actor.user_id,
+            YANDEX,
+            url,
+            ref,
+            cost,
+        )
+        await self.repo.add(delivery)
+        await self.audit.record(
+            "delivery.assign",
+            "delivery",
+            delivery.id,
+            {"courier_id": active.courier_id, "provider": active.provider} if active else None,
+            {
+                "order_id": order_id,
+                "provider": YANDEX,
+                "tracking_url": url,
+                "external_id": ref,
+                "fee": cost,
+            },
+            store_id=store_id,
+        )
+        await self.tracking(delivery)
+        return await self.view(delivery)
+
+    async def prepaid(self, order: Order, store_id: str) -> None:
+        due = amount_to_collect(order)
+        if due > 0 and not await self.setting(COD_ALLOWED, store_id):
+            raise DeliveryPrepaymentRequired(fields={"amount_due": str(due)})
+
+    async def tracking(self, delivery: Delivery) -> None:
+        if delivery.tracking_url is None:
+            return
+        await self.jobs.enqueue(
+            TRACKING_JOB,
+            {"delivery_id": delivery.id, "tracking_url": delivery.tracking_url},
+            delivery.store_id,
+            dedupe_key=tracking_dedupe(delivery.id, delivery.tracking_url),
+        )
 
     async def couriers(self, actor: OrderActor) -> list[Courier]:
         self.dispatcher(actor)
@@ -180,8 +307,8 @@ class DeliveryService:
             "delivery.assign",
             "delivery",
             delivery.id,
-            {"courier_id": active.courier_id} if active else None,
-            {"order_id": order_id, "courier_id": courier_id},
+            {"courier_id": active.courier_id, "provider": active.provider} if active else None,
+            {"order_id": order_id, "courier_id": courier_id, "provider": OWN},
             store_id=actor.store_id,
         )
         await self.card(delivery)
@@ -193,6 +320,8 @@ class DeliveryService:
             return await self.view(delivery)
         if delivery.status != DeliveryStatus.ASSIGNED.value:
             raise DeliveryIllegalState(fields={"status": delivery.status})
+        if delivery.provider == YANDEX:
+            await self.prepaid(order, actor.store_id)
         if order.status == OrderStatus.PACKED.value:
             await self.status.transition(order.id, OrderEventKind.DISPATCH.value, actor)
         elif order.status == OrderStatus.DELIVERY_FAILED.value:
@@ -212,6 +341,8 @@ class DeliveryService:
             return await self.view(delivery)
         if delivery.status != DeliveryStatus.PICKED_UP.value:
             raise DeliveryIllegalState(fields={"status": delivery.status})
+        if delivery.provider == YANDEX:
+            await self.prepaid(order, actor.store_id)
         expected = amount_to_collect(order)
         if expected == 0:
             if cash_collected not in (None, 0):
@@ -226,7 +357,8 @@ class DeliveryService:
         delivery.cash_collected = cash
         await self.finish(delivery, actor, "delivery.delivered", force=cash != expected)
         if self.cash is not None:
-            await self.cash.record_cash(order, delivery.id, cash, actor)
+            note = "Yandex" if delivery.provider == YANDEX else None
+            await self.cash.record_cash(order, delivery.id, cash, actor, note)
         return await self.view(delivery)
 
     async def problem(
@@ -251,6 +383,26 @@ class DeliveryService:
         delivery.problem_note = text
         await self.finish(delivery, actor, "delivery.problem")
         return await self.view(delivery)
+
+    async def yandex(self, order_id: str, actor: OrderActor) -> str:
+        self.dispatcher(actor)
+        delivery = await self.repo.latest_for_order(actor.store_id, order_id)
+        if delivery is None:
+            raise DeliveryNotFound()
+        if delivery.provider != YANDEX:
+            raise DeliveryWrongProvider()
+        return delivery.id
+
+    async def yandex_picked_up(self, order_id: str, actor: OrderActor) -> DeliveryView:
+        return await self.picked_up(await self.yandex(order_id, actor), actor)
+
+    async def yandex_delivered(self, order_id: str, actor: OrderActor) -> DeliveryView:
+        return await self.delivered(await self.yandex(order_id, actor), None, actor)
+
+    async def yandex_failed(
+        self, order_id: str, reason: str, note: str | None, actor: OrderActor
+    ) -> DeliveryView:
+        return await self.problem(await self.yandex(order_id, actor), reason, note, actor)
 
     async def mine(self, actor: OrderActor) -> list[DeliveryView]:
         if actor.user_id is None:
@@ -318,17 +470,24 @@ class DeliveryService:
         await self.card(delivery)
 
     async def card(self, delivery: Delivery) -> None:
+        if delivery.provider == YANDEX:
+            return
         await enqueue_card(self.jobs, delivery)
 
     async def view(self, delivery: Delivery) -> DeliveryView:
         order = await self.status.orders.get(delivery.store_id, delivery.order_id)
         if order is None:
             raise DeliveryNotFound()
-        courier = await self.status.orders.person(delivery.store_id, delivery.courier_id)
+        courier = (
+            (await self.status.orders.person(delivery.store_id, delivery.courier_id))
+            or PersonRef(delivery.courier_id, None)
+            if delivery.courier_id
+            else None
+        )
         customer = await self.status.orders.person(delivery.store_id, order.customer_id)
         return DeliveryView(
             replace(delivery),
-            courier or PersonRef(delivery.courier_id, None),
+            courier,
             order,
             customer or PersonRef(order.customer_id, None),
             amount_to_collect(order),
@@ -355,4 +514,5 @@ class ActiveDeliveryCloser:
             return
         active.status = DeliveryStatus.CANCELLED.value
         await self.repo.save(active)
-        await enqueue_card(self.jobs, active)
+        if active.provider != YANDEX:
+            await enqueue_card(self.jobs, active)

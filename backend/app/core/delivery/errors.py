@@ -74,3 +74,28 @@ class DeliveryCashInvalid(ValidationFailed):
 class DeliveryProblemInvalid(ValidationFailed):
     code = "delivery.problem_invalid"
     default_message = "Choose a problem reason."
+
+
+class DeliveryPrepaymentRequired(Conflict):
+    code = "delivery.prepayment_required"
+    default_message = "Yandex orders must be paid by transfer before they are handed over."
+
+
+class DeliveryTrackingInvalid(ValidationFailed):
+    code = "delivery.tracking_invalid"
+    default_message = "Paste an https Yandex tracking link."
+
+
+class DeliveryYandexDisabled(Conflict):
+    code = "delivery.yandex_disabled"
+    default_message = "Yandex delivery is turned off."
+
+
+class DeliveryYandexApiUnavailable(Conflict):
+    code = "delivery.yandex_api_unavailable"
+    default_message = "Yandex API mode is not available yet; use manual mode."
+
+
+class DeliveryWrongProvider(Conflict):
+    code = "delivery.wrong_provider"
+    default_message = "This delivery is not handled by Yandex."

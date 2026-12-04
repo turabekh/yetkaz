@@ -10,16 +10,25 @@ import { usePaymentsStore } from '../../../core/stores/payments'
 import AppButton from '../../base/AppButton.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
+import YandexAssign from '../../admin/orders/YandexAssign.vue'
+import { useAdminOrderStore } from '../../../core/stores/adminOrders'
 
-const props = defineProps<{ card: BoardCard; fresh: boolean }>()
+const props = defineProps<{ card: BoardCard; fresh: boolean; drawerOpen?: boolean }>()
 const emit = defineEmits<{ open: [id: string]; changed: [] }>()
 const { t } = useI18n()
 const payments = usePaymentsStore()
+const adminOrder = useAdminOrderStore()
+const yandexOpen = ref(false)
+const yandexState = computed(() => (adminOrder.orderId === props.card.id ? adminOrder.state : 'error'))
+const isYandex = computed(() => props.card.delivery_provider === 'yandex')
 const transferOpen = ref(false)
 const amountText = ref('')
 const noteText = ref('')
 const dueChanged = computed(() => (payments.dueChanged?.id === props.card.id ? payments.dueChanged.amount : null))
 const errorText = computed(() => (payments.actionErrorCode ? translateErrorCode(t, payments.actionErrorCode) : t('operations.transferError')))
+watch(() => props.drawerOpen, (drawer) => {
+  if (drawer) yandexOpen.value = false
+})
 watch(dueChanged, (amount) => {
   if (amount !== null) amountText.value = String(amount)
 })
@@ -36,6 +45,16 @@ function openTransfer() {
   amountText.value = String(props.card.amount_due)
   noteText.value = ''
   transferOpen.value = true
+}
+
+function openYandex() {
+  yandexOpen.value = true
+  void adminOrder.load(props.card.id)
+}
+
+function yandexDone() {
+  yandexOpen.value = false
+  emit('changed')
 }
 
 async function confirmTransfer() {
@@ -76,6 +95,25 @@ async function confirmTransfer() {
     </p>
     <p v-if="card.picker" class="ops-card__muted" data-test="card-picker">{{ t('operations.picker', { name: card.picker.name ?? t('operations.noName') }) }}</p>
     <p v-if="card.courier" class="ops-card__muted" data-test="card-courier">{{ t('operations.courier', { name: card.courier.name ?? t('operations.noName') }) }}</p>
+    <p v-if="isYandex" class="ops-card__yandex" data-test="card-yandex">
+      <StatusPill tone="info" icon="o_local_shipping" :label="t('yandex.badge')" data-test="card-yandex-badge" />
+      <a v-if="card.tracking_url" :href="card.tracking_url" target="_blank" rel="noopener noreferrer" class="ops-card__link" data-test="card-yandex-link">
+        <q-icon name="o_open_in_new" size="20px" />
+        <span>{{ t('yandex.open') }}</span>
+      </a>
+    </p>
+    <div v-if="yandexOpen && !drawerOpen" class="ops-card__panel" data-test="card-yandex-panel">
+      <p v-if="yandexState === 'loading' || yandexState === 'idle'" class="ops-card__muted" role="status" data-test="card-yandex-loading">
+        <q-spinner size="20px" />
+        <span>{{ t('yandex.boardLoading') }}</span>
+      </p>
+      <p v-else-if="yandexState === 'error'" class="ops-card__danger" role="alert" data-test="card-yandex-load-error">
+        <q-icon name="o_error" size="20px" />
+        <span>{{ t('yandex.boardLoadError') }}</span>
+        <AppButton variant="quiet" type="button" :label="t('yandex.cancel')" @click="yandexOpen = false" />
+      </p>
+      <YandexAssign v-else auto-open :update="isYandex" @done="yandexDone()" @cancel="yandexOpen = false" />
+    </div>
 
     <div v-if="transferOpen" class="ops-card__panel" data-test="card-transfer-panel">
       <label class="ops-card__field">
@@ -111,6 +149,7 @@ async function confirmTransfer() {
         <span>{{ t('operations.call') }}</span>
       </a>
       <AppButton v-if="canAssignFromBoard(card.status)" variant="secondary" type="button" :label="t('operations.assign')" data-test="card-assign" @click="emit('open', card.id)" />
+      <AppButton v-if="canAssignFromBoard(card.status) && !yandexOpen && !drawerOpen" variant="secondary" type="button" icon="o_local_shipping" :label="t('yandex.boardAction')" data-test="card-yandex-open" @click="openYandex()" />
       <AppButton v-if="canMarkTransfer(card) && !transferOpen" variant="secondary" type="button" :label="t('operations.transfer')" :disabled="payments.pendingId !== null" data-test="card-transfer" @click="openTransfer()" />
       <AppButton variant="quiet" type="button" :label="t('operations.details')" data-test="card-details" @click="emit('open', card.id)" />
     </div>
@@ -139,5 +178,8 @@ async function confirmTransfer() {
 .ops-card__hint { font-weight: 400; color: var(--ink-2); }
 .ops-card__field input, .ops-card__field textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
 .ops-card__call { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--line); color: var(--primary); text-decoration: none; font-weight: 600; }
+.ops-card__yandex { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
+.ops-card__link { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); color: var(--primary); font-weight: 600; text-decoration: none; }
+.ops-card__link:focus-visible { outline: 2px solid var(--primary); }
 .ops-card__call:focus-visible { outline: 2px solid var(--primary); }
 </style>

@@ -116,3 +116,8 @@ class OrderCannotCancel(Conflict):
 class OrderReasonInvalid(ValidationFailed):
     code = "order.reason_invalid"
     default_message = "The reason is too long."
+
+
+class OrderPrepaymentRequired(ValidationFailed):
+    code = "order.prepayment_required"
+    default_message = "This address is served by Yandex; pay by transfer."

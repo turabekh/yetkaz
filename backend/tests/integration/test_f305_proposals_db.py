@@ -14,6 +14,7 @@ from app.core.voice.proposals import (
     ProposalChoicePending,
     ProposalClosed,
     ProposalNotFound,
+    ProposalRefused,
     ProposalTotalUnseen,
 )
 from app.infra.db.engine import build_session_factory, unit_of_work_factory
@@ -323,3 +324,24 @@ async def test_open_proposal_past_expiry_is_expired_before_a_new_one_starts(comm
         old_row = await session.get(VoiceProposalRow, old.id)
     assert fresh.id != old.id
     assert old_row.status == "expired"
+
+
+async def test_confirm_in_a_yandex_only_zone_needs_prepayment_and_keeps_the_proposal(committed):
+    unit_of_work, store_id, products, (user_id, _) = committed
+    async with unit_of_work() as session:
+        await session.execute(
+            text("UPDATE delivery_zones SET yandex_only = true WHERE store_id = :s"),
+            {"s": store_id},
+        )
+    _, proposal = await voice_request(unit_of_work, store_id, user_id, [sure(products[0], "1")])
+    async with unit_of_work() as session:
+        shown = (await build(session).view(store_id, proposal.id)).total
+    with pytest.raises(ProposalRefused) as refused:
+        async with unit_of_work() as session:
+            await build(session).confirm(store_id, user_id, proposal.id, shown)
+    assert refused.value.fields["reason"] == "order.prepayment_required"
+    async with unit_of_work() as session:
+        assert await count(session, OrderRow, store_id) == 0
+        row = await session.get(VoiceProposalRow, proposal.id)
+    assert row.status == "open"
+    assert row.order_id is None

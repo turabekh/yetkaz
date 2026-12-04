@@ -73,6 +73,7 @@
   "proposal_refused_choice_pending": "Iltimos, avval har bir qator uchun mahsulotni tanlang.",
   "proposal_refused_empty": "Ro‘yxatda mahsulot qolmadi. Iltimos, buyurtmani qaytadan yuboring.",
   "proposal_refused_outside_zones": "Kechirasiz, manzilingiz yetkazib berish hududidan tashqarida.",
+  "proposal_refused_prepayment_required": "Bu manzilga buyurtmani Yandex yetkazib beradi, shuning uchun o‘tkazma orqali oldindan to‘lov kerak. Iltimos, buyurtmani ilovada yakunlang.",
   "voice_ack_follow_up": "Qo‘shib qo‘yaman…",
   "text_ack": "Xabaringizni oldim, bir daqiqa…",
   "text_ack_confirm_hint": "Buyurtmani tasdiqlash uchun «Tasdiqlash» tugmasini bosing.",

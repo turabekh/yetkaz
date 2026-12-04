@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from app.core.accounts.addresses import Address, AddressService
 from app.core.delivery.errors import DeliveryNoAddress, DeliveryOutside
+from app.core.delivery.prepayment import requires_prepayment
 from app.core.delivery.zones import DeliveryQuote, DeliveryZone, DeliveryZoneService
 from app.core.orders.cart import CartOwner, CartService
 
@@ -12,6 +13,7 @@ class CartDelivery:
     subtotal: int
     quote: DeliveryQuote | None
     outside_code: str | None = None
+    requires_prepayment: bool = False
 
     @property
     def deliverable(self) -> bool:
@@ -47,7 +49,8 @@ class CartDeliveryService:
             )
         except DeliveryOutside as outside:
             return CartDelivery(address, view.subtotal, None, outside.code)
-        return CartDelivery(address, view.subtotal, quote)
+        prepay = await requires_prepayment(self.zones.settings, address.store_id, quote.zone)
+        return CartDelivery(address, view.subtotal, quote, requires_prepayment=prepay)
 
     async def public_zones(self) -> tuple[list[DeliveryZone], int]:
         store_id = await self.cart.store_id()

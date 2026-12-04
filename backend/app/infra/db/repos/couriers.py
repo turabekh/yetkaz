@@ -7,7 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from app.core.delivery.courier_card import CardMessage, CourierCardRepo, CourierChat
 from app.core.delivery.couriers import ACTIVE, Courier, Delivery, DeliveryRepo
 from app.core.delivery.errors import DeliveryAlreadyAssigned
-from app.infra.db.models import DeliveryRow, UserRow
+from app.core.delivery.tracking import TrackingRepo, TrackingTarget
+from app.infra.db.models import DeliveryRow, OrderRow, UserRow
 
 FIELDS = (
     "id",
@@ -25,6 +26,9 @@ FIELDS = (
     "problem_note",
     "cash_expected",
     "cash_collected",
+    "tracking_url",
+    "external_id",
+    "fee",
 )
 ACTIVE_ORDER_INDEX = "uq_deliveries_active_order"
 
@@ -201,4 +205,40 @@ class SqlCourierCardRepo(CourierCardRepo):
             update(DeliveryRow)
             .where(DeliveryRow.store_id == store_id, DeliveryRow.id == delivery_id)
             .values(telegram_chat_id=chat_id, telegram_message_id=message_id)
+        )
+
+
+class SqlTrackingRepo(TrackingRepo):
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    async def target(self, store_id: str, delivery_id: str) -> TrackingTarget | None:
+        row = (
+            await self.session.execute(
+                select(DeliveryRow, OrderRow.number, UserRow.telegram_id, UserRow.locale)
+                .join(OrderRow, OrderRow.id == DeliveryRow.order_id)
+                .join(UserRow, UserRow.id == OrderRow.customer_id)
+                .where(DeliveryRow.store_id == store_id, DeliveryRow.id == delivery_id)
+            )
+        ).first()
+        if row is None:
+            return None
+        delivery, number, telegram_id, locale = row
+        return TrackingTarget(
+            delivery.id,
+            delivery.order_id,
+            number,
+            delivery.provider,
+            delivery.status,
+            delivery.tracking_url,
+            delivery.tracking_notified_url,
+            telegram_id,
+            locale,
+        )
+
+    async def mark_notified(self, store_id: str, delivery_id: str, url: str) -> None:
+        await self.session.execute(
+            update(DeliveryRow)
+            .where(DeliveryRow.store_id == store_id, DeliveryRow.id == delivery_id)
+            .values(tracking_notified_url=url)
         )

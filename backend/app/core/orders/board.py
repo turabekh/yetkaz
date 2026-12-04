@@ -51,6 +51,9 @@ class BoardRow:
     picker: BoardPerson | None
     courier: BoardCourier | None
     pending_requests: int
+    delivery_provider: str | None = None
+    delivery_status: str | None = None
+    tracking_url: str | None = None
 
 
 @dataclass(frozen=True)

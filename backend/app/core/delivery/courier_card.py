@@ -173,7 +173,7 @@ class CourierCardNotifier:
     async def notify(self, store_id: str, delivery_id: str) -> Sent:
         await self.cards.repo.lock(store_id, delivery_id)
         delivery = await self.deliveries.repo.get(store_id, delivery_id)
-        if delivery is None:
+        if delivery is None or delivery.courier_id is None:
             return Sent.SKIPPED
         chat = await self.cards.repo.courier_chat(store_id, delivery.courier_id)
         if chat is None or chat.telegram_id is None:

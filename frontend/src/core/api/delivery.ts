@@ -9,6 +9,7 @@ export interface DeliveryZone {
   fee: number
   free_from: number | null
   active: boolean
+  yandex_only?: boolean
 }
 
 export interface DeliveryZoneInput {
@@ -19,6 +20,7 @@ export interface DeliveryZoneInput {
   fee: number
   free_from: number | null
   active: boolean
+  yandex_only: boolean
 }
 
 export interface DeliverableQuote {
@@ -32,6 +34,7 @@ export interface DeliverableQuote {
   free: boolean
   distance_km: string
   total: number
+  requires_prepayment?: boolean | null
 }
 
 export interface OutsideQuote {

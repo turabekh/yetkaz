@@ -148,7 +148,12 @@ class PaymentService:
         return await self.view(payment)
 
     async def record_cash(
-        self, order: Order, delivery_id: str, amount: int, actor: OrderActor
+        self,
+        order: Order,
+        delivery_id: str,
+        amount: int,
+        actor: OrderActor,
+        note: str | None = None,
     ) -> Payment | None:
         if amount <= 0:
             return None
@@ -162,6 +167,7 @@ class PaymentService:
             actor.user_id,
             self.clock.now(),
             delivery_id=delivery_id,
+            note=note,
         )
         await self.receive(payment, order, actor)
         return payment

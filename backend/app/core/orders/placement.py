@@ -9,6 +9,7 @@ from app.core.accounts.addresses import Address, AddressService
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.delivery.errors import DeliveryOutside
+from app.core.delivery.prepayment import requires_prepayment
 from app.core.delivery.zones import DeliveryQuote, DeliveryZoneService
 from app.core.flags.service import FlagsService
 from app.core.ids import new_id
@@ -28,6 +29,7 @@ from app.core.orders.errors import (
     OrderNotFound,
     OrderOutsideZones,
     OrderPaymentInvalid,
+    OrderPrepaymentRequired,
     OrderTotalChanged,
 )
 
@@ -164,6 +166,8 @@ class OrderTracking:
     order: Order
     timeline: list[TrackingStep]
     version: str
+    tracking_url: str | None = None
+    delivery_provider: str | None = None
 
 
 @dataclass(frozen=True)
@@ -195,6 +199,8 @@ class CheckoutOptions:
 
 
 class OrderRepo(Protocol):
+    async def tracking_link(self, store_id: str, order_id: str) -> tuple[str, str] | None: ...
+
     async def lock_placement(self, store_id: str) -> None: ...
 
     async def by_client_id(self, store_id: str, client_id: str) -> Order | None: ...
@@ -330,6 +336,10 @@ class OrderPlacementService:
         check_lines(view.lines)
         address = await self.addresses.owned(user, request.address_id)
         quote = await self.quote(store_id, address, view.subtotal)
+        if request.payment_method == OrderPayment.CASH and await requires_prepayment(
+            self.settings, store_id, quote.zone
+        ):
+            raise OrderPrepaymentRequired(fields={"payment_method": "prepayment_required"})
         min_total = int(await self.settings.get("order.min_total", store_id))
         total = check_totals(view.subtotal, quote.fee, min_total, request.expected_total)
         order_id = new_id()
@@ -435,7 +445,14 @@ class OrderPlacementService:
             raise OrderNotFound()
         status, count, version = found
         events = (await self.orders.events(order.store_id, order.id))[:count]
-        return OrderTracking(replace(order, status=status), tracking_steps(events), version)
+        link = await self.orders.tracking_link(order.store_id, order.id)
+        return OrderTracking(
+            replace(order, status=status),
+            tracking_steps(events),
+            version,
+            link[1] if link else None,
+            link[0] if link else None,
+        )
 
     async def status(self, owner: CartOwner, order_id: str) -> OrderStatusSnapshot:
         user = await self.addresses.customer(owner.user_id or "")

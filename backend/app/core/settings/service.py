@@ -9,6 +9,7 @@ from app.core.clock import Clock
 from app.core.settings.entities import (
     COURIER_FIELDS,
     COURIER_TEMPLATE,
+    HOST_LIST,
     HTTPS_URL,
     ORDER_TEMPLATE,
     OUTCOME_FIELDS,
@@ -24,6 +25,7 @@ from app.core.settings.entities import (
     SettingDef,
     SettingType,
     SettingView,
+    is_host_list,
     is_https_url,
     is_order_template,
     is_plain_text,
@@ -91,6 +93,8 @@ def coerce_text(definition: SettingDef, raw: Any) -> str:
     if definition.type is SettingType.ENUM and value not in definition.options:
         raise NotAnOption(definition.key)
     if definition.format == HTTPS_URL and value and not is_https_url(value):
+        raise InvalidType(definition.key)
+    if definition.format == HOST_LIST and not is_host_list(value):
         raise InvalidType(definition.key)
     if definition.format == TILE_URL and not is_tile_url(value):
         raise InvalidType(definition.key)

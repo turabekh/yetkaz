@@ -43,7 +43,7 @@ class DeliveryOut(BaseModel):
     order_status: str
     provider: str
     status: str
-    courier: DeliveryPersonOut
+    courier: DeliveryPersonOut | None
     customer_first_name: str | None
     customer_phone: str | None
     address: DeliveryAddressOut
@@ -54,6 +54,9 @@ class DeliveryOut(BaseModel):
     amount_to_collect: int
     cash_expected: int | None
     cash_collected: int | None
+    tracking_url: str | None = None
+    external_id: str | None = None
+    fee: int | None = None
     problem: DeliveryProblemOut | None
     assigned_at: datetime
     picked_up_at: datetime | None
@@ -90,7 +93,9 @@ def delivery_out(view: DeliveryView) -> DeliveryOut:
         order_status=order.status,
         provider=d.provider,
         status=d.status,
-        courier=DeliveryPersonOut(id=view.courier.id, name=view.courier.name, phone=None),
+        courier=DeliveryPersonOut(id=view.courier.id, name=view.courier.name, phone=None)
+        if view.courier
+        else None,
         customer_first_name=first_name(view.customer.name),
         customer_phone=a.get("phone") or view.customer.phone,
         address=DeliveryAddressOut(
@@ -108,6 +113,9 @@ def delivery_out(view: DeliveryView) -> DeliveryOut:
         amount_to_collect=view.amount_to_collect,
         cash_expected=d.cash_expected,
         cash_collected=d.cash_collected,
+        tracking_url=d.tracking_url,
+        external_id=d.external_id,
+        fee=d.fee,
         problem=DeliveryProblemOut(reason=d.problem_reason, note=d.problem_note)
         if d.problem_reason
         else None,

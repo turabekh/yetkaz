@@ -12,6 +12,7 @@ from app.core.delivery.courier_card import (
     courier_card_handler,
 )
 from app.core.delivery.couriers import DeliveryService
+from app.core.delivery.tracking import TrackingNotifier, tracking_handler
 from app.core.jobs.entities import JobContext
 from app.core.jobs.registry import Handler
 from app.core.jobs.service import JobsService
@@ -19,7 +20,7 @@ from app.core.messaging.ports import Messenger
 from app.core.telegram.service import CallbackService
 from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.db.repos.accounts import SqlStoreRepo
-from app.infra.db.repos.couriers import SqlCourierCardRepo, SqlDeliveryRepo
+from app.infra.db.repos.couriers import SqlCourierCardRepo, SqlDeliveryRepo, SqlTrackingRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.telegram import SqlCallbackRepo
 from app.infra.order_placement import order_status_service_factory
@@ -27,6 +28,7 @@ from app.infra.payments import payment_service_factory
 
 
 def delivery_service_factory(clock: Clock) -> Callable[..., DeliveryService]:
+    settings = settings_service_factory(clock)
     status = order_status_service_factory(clock)
     audit = audit_service_factory(clock)
     payments = payment_service_factory(clock)
@@ -39,6 +41,7 @@ def delivery_service_factory(clock: Clock) -> Callable[..., DeliveryService]:
             audit=audit(session, context),
             clock=clock,
             cash=payments(session, context),
+            settings=settings(session),
         )
 
     return build
@@ -83,3 +86,12 @@ def courier_tap_scope(unit_of_work: Any, clock: Clock) -> Any:
             yield CourierTapService(cards(session, store.id), deliveries(session), store.id)
 
     return scope
+
+
+def yandex_tracking_job(clock: Clock, messenger: Messenger) -> Handler:
+    settings = settings_service_factory(clock)
+
+    def service(session: Any) -> TrackingNotifier:
+        return TrackingNotifier(SqlTrackingRepo(session), settings(session), messenger)
+
+    return tracking_handler(service)

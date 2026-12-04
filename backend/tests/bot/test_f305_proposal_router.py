@@ -210,3 +210,14 @@ async def test_each_refusal_reason_has_its_own_text(h, reason, key) -> None:
     h.fake.refusal = reason
     await h.feed(callback_update(ALI, button(h.message, CONFIRM)))
     assert h.answers()[-1] == UZ[key]
+
+
+async def test_prepayment_refusal_points_to_the_app_without_ordering(h) -> None:
+    h.fake.refusal = "order.prepayment_required"
+    data = button(h.message, CONFIRM)
+    await h.feed(callback_update(ALI, data))
+    assert h.answers()[-1] == UZ["proposal_refused_prepayment_required"]
+    note = h.messenger.sent()[-1]
+    assert note.text == UZ["proposal_refused_prepayment_required"]
+    assert UZ["menu_orders"] in [b.text for row in note.keyboard.rows for b in row]
+    assert h.fake.calls == []

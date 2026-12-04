@@ -48,6 +48,9 @@ class CardOut(BaseModel):
     courier: CourierOut | None
     pending_requests: int
     flags: list[str]
+    delivery_provider: str | None = None
+    delivery_status: str | None = None
+    tracking_url: str | None = None
 
 
 class ColumnOut(BaseModel):
@@ -106,6 +109,9 @@ def card_out(card: BoardCard) -> CardOut:
         ),
         pending_requests=row.pending_requests,
         flags=card.flags,
+        delivery_provider=row.delivery_provider,
+        delivery_status=row.delivery_status,
+        tracking_url=row.tracking_url,
     )
 
 

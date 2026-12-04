@@ -149,6 +149,14 @@ watch(() => orders.cancelError, (code) => {
       <h1 class="order__title" data-test="order-number">{{ t('orders.number', { number: order.number }) }}</h1>
       <StatusPill v-if="look" :tone="look.tone" :icon="look.icon" :label="t(look.key)" data-test="order-status" />
       <OrderTracking :order="order" />
+      <a v-if="order.delivery_provider === 'yandex' && order.tracking_url" :href="order.tracking_url" target="_blank" rel="noopener noreferrer" class="order__track" data-test="order-yandex-track">
+        <q-icon name="o_location_on" size="22px" />
+        <span class="order__track-text">
+          <span class="order__track-title">{{ t('yandex.track') }}</span>
+          <span class="order__track-hint">{{ t('yandex.trackHint') }}</span>
+        </span>
+        <q-icon name="o_open_in_new" size="20px" />
+      </a>
       <section v-for="item in approvals" :key="item.request?.id" class="order__approval" role="region" :aria-label="t('orders.approval.title')" data-test="order-approval">
         <h2 class="order__approval-title"><q-icon name="o_scale" size="22px" />{{ t('orders.approval.title') }}</h2>
         <span class="order__name">{{ localName(item, locale) }}</span>
@@ -234,6 +242,10 @@ watch(() => orders.cancelError, (code) => {
 </template>
 
 <style scoped>
+.order__track { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); text-decoration: none; }
+.order__track-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.order__track-title { font-weight: 700; }
+.order__track-hint { font-size: var(--text-sm); color: var(--ink-2); }
 .order { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
 .order__status { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
 .order__status--error { color: var(--danger); }

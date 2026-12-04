@@ -9,6 +9,8 @@ import AppButton from '../../base/AppButton.vue'
 import AppCard from '../../base/AppCard.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
+import YandexAssign from './YandexAssign.vue'
+import YandexDelivery from './YandexDelivery.vue'
 
 const { t, locale } = useI18n()
 const store = useAdminOrderStore()
@@ -59,7 +61,8 @@ watch(assignable, (value) => {
 
 <template>
   <AppCard v-if="delivery || assignable" :title="t('adminOrders.delivery.title')" data-test="order-delivery">
-    <div v-if="delivery" class="order-delivery__card" data-test="delivery-card">
+    <YandexDelivery v-if="delivery && delivery.provider === 'yandex'" :delivery="delivery" />
+    <div v-else-if="delivery" class="order-delivery__card" data-test="delivery-card">
       <StatusPill v-if="look" :tone="look.tone" :icon="look.icon" :label="t(`adminOrders.delivery.status.${delivery.status}`)" data-test="delivery-status" />
       <p class="order-delivery__strong" data-test="delivery-courier">{{ delivery.courier?.name ?? t('adminOrders.delivery.noName') }}</p>
       <p v-if="delivery.assigned_at" class="order-delivery__muted">{{ t('adminOrders.delivery.assignedAt', { time: formatOrderDate(delivery.assigned_at, locale) }) }}</p>
@@ -145,6 +148,7 @@ watch(assignable, (value) => {
         </p>
         <AppButton type="button" :label="t('adminOrders.delivery.assign')" :disabled="!chosen || store.pending" :loading="store.pendingAction === 'assign'" data-test="assign-confirm" @click="assign()" />
       </template>
+      <YandexAssign :update="delivery?.provider === 'yandex' && delivery.status === 'assigned'" />
     </div>
   </AppCard>
 </template>

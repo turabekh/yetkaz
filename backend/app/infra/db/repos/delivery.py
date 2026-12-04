@@ -35,6 +35,7 @@ def zone_from_row(row: DeliveryZoneRow) -> DeliveryZone:
         active=row.active,
         created_at=row.created_at,
         updated_at=row.updated_at,
+        yandex_only=row.yandex_only,
     )
 
 
@@ -47,6 +48,7 @@ def zone_values(zone: DeliveryZone) -> dict:
         "fee": zone.fee,
         "free_from": zone.free_from,
         "active": zone.active,
+        "yandex_only": zone.yandex_only,
         "updated_at": zone.updated_at,
     }
 

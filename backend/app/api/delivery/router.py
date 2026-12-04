@@ -41,6 +41,7 @@ class ZoneIn(BaseModel):
     fee: Money
     free_from: Money | None = None
     active: bool = True
+    yandex_only: bool = False
 
 
 class ZonePatchIn(BaseModel):
@@ -52,6 +53,7 @@ class ZonePatchIn(BaseModel):
     fee: Money | None = None
     free_from: Money | None = None
     active: bool | None = None
+    yandex_only: bool | None = None
 
 
 class ZoneOut(BaseModel):
@@ -63,6 +65,7 @@ class ZoneOut(BaseModel):
     fee: int
     free_from: int | None
     active: bool
+    yandex_only: bool
 
 
 class ZoneListOut(BaseModel):
@@ -99,6 +102,7 @@ class CartDeliveryOut(BaseModel):
     free: bool | None = None
     distance_km: str | None = None
     total: int | None = None
+    requires_prepayment: bool | None = None
 
 
 def zone_out(zone: DeliveryZone) -> ZoneOut:
@@ -111,6 +115,7 @@ def zone_out(zone: DeliveryZone) -> ZoneOut:
         fee=zone.fee,
         free_from=zone.free_from,
         active=zone.active,
+        yandex_only=zone.yandex_only,
     )
 
 
@@ -133,6 +138,7 @@ def cart_delivery_out(result: CartDeliveryResult) -> CartDeliveryOut:
         free=quote.free,
         distance_km=str(quote.distance_km),
         total=result.total,
+        requires_prepayment=result.requires_prepayment,
     )
 
 
@@ -155,6 +161,7 @@ async def create_zone(body: ZoneIn, claims: AdminClaims, zones: DeliveryZones) -
         body.fee,
         body.free_from,
         body.active,
+        body.yandex_only,
     )
     return zone_out(await zones.create(claims.store_id, data))
 

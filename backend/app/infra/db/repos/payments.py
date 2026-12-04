@@ -145,6 +145,8 @@ class SqlPaymentRepo(PaymentRepo):
             .where(
                 DeliveryRow.store_id == store_id,
                 DeliveryRow.status == "delivered",
+                DeliveryRow.provider == "own",
+                DeliveryRow.courier_id.is_not(None),
                 DeliveryRow.delivered_at >= low,
                 DeliveryRow.delivered_at < high,
                 or_(expected > 0, collected > 0),

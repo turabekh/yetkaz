@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from app.core.settings.entities import (
     COURIER_TEMPLATE,
+    HOST_LIST,
     HTTPS_URL,
     ORDER_TEMPLATE,
     OUTCOME_TEMPLATE,
@@ -606,6 +607,60 @@ ENTRIES = (
         default=0,
         min=0,
         max=1_000_000_000,
+    ),
+    SettingDef(
+        "delivery.yandex_enabled",
+        T.BOOL,
+        "delivery",
+        "Yandex delivery",
+        "When on, operators can hand packed orders to Yandex and paste the tracking link.",
+        default=True,
+    ),
+    SettingDef(
+        "delivery.yandex_mode",
+        T.ENUM,
+        "delivery",
+        "Yandex delivery mode",
+        "manual: operators book Yandex themselves and paste the tracking link.",
+        default="manual",
+        options=("manual",),
+    ),
+    SettingDef(
+        "delivery.yandex_cod_allowed",
+        T.BOOL,
+        "delivery",
+        "Cash on delivery with Yandex",
+        "When off, orders sent by Yandex must be paid by transfer before they are handed over,"
+        " and cash is refused at checkout for Yandex-only zones.",
+        default=False,
+    ),
+    SettingDef(
+        "delivery.yandex_tracking_hosts",
+        T.STR,
+        "delivery",
+        "Allowed Yandex tracking hosts",
+        "Comma-separated lowercase hostnames (no spaces, schemes or paths) a pasted tracking"
+        " link may use; subdomains are allowed.",
+        default="yandex.uz,yandex.ru,yandex.com,go.yandex",
+        format=HOST_LIST,
+    ),
+    *(
+        SettingDef(
+            f"notify.yandex_tracking_{locale}",
+            T.TEXT,
+            "notifications",
+            f"Message: Yandex tracking link ({language(locale)})",
+            f"Telegram message with the Yandex tracking link, for customers using"
+            f" {language(locale)}. Fields: {{number}}, {{url}}. Write {{{{ or }}}} for a"
+            f" literal brace.",
+            default=text,
+            format=PROPOSAL_TEMPLATE,
+            fields=frozenset({"number", "url"}),
+        )
+        for locale, text in (
+            ("uz", "#{number} buyurtmangiz Yandex orqali yuborildi. Kuzatish: {url}"),
+            ("ru", "Ваш заказ #{number} передан в Яндекс. Отслеживание: {url}"),
+        )
     ),
     SettingDef(
         "inventory.allow_negative",

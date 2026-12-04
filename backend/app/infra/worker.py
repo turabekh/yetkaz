@@ -21,6 +21,7 @@ from app.core.jobs.registry import (
     VOICE_PROPOSAL_SEND,
     VOICE_RETENTION,
     VOICE_STUCK_SWEEP,
+    YANDEX_TRACKING,
     Handler,
 )
 from app.core.jobs.service import Worker, secret_values
@@ -68,7 +69,7 @@ def worker_handlers(
     picker: LlmProductPicker | None = None,
 ) -> dict[str, Handler]:
     # AI-CONTEXT: imported here because app.infra.addresses imports this module (cycle).
-    from app.infra.couriers import courier_card_job
+    from app.infra.couriers import courier_card_job, yandex_tracking_job
     from app.infra.picking import substitution_expire_job, substitution_notify_job
     from app.infra.voice_proposals import (
         operator_alert_job,
@@ -87,6 +88,7 @@ def worker_handlers(
         SUBSTITUTION_EXPIRE: substitution_expire_job(clock),
         SUBSTITUTION_NOTIFY: substitution_notify_job(clock, messenger),
         COURIER_CARD: courier_card_job(clock, messenger),
+        YANDEX_TRACKING: yandex_tracking_job(clock, messenger),
         VOICE_PROCESS: voice_process_job(clock, messenger, files, stt, llm, picker),
         VOICE_RETENTION: voice_retention_job(clock, files),
         VOICE_STUCK_SWEEP: stuck_sweep_job(clock, messenger, files),

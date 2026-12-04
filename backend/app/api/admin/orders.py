@@ -11,7 +11,7 @@ from app.api.deps import Deliveries, OrderStatuses, Payments, Picking, require_r
 from app.api.packing import SlipOut, slip_out
 from app.api.payments_out import PaymentOut, payment_out
 from app.core.accounts.entities import AccessClaims, Role
-from app.core.delivery.couriers import DeliveryService
+from app.core.delivery.couriers import NOTE_MAX, DeliveryService
 from app.core.fulfilment.picking import PickingService
 from app.core.notifications.service import Notification
 from app.core.orders.machine import REASON_MAX, OrderEventKind, actors_for
@@ -336,6 +336,93 @@ async def assign_courier(
 ) -> OrderDetailOut:
     actor = actor_of(claims)
     await deliveries.assign(str(order_id), str(body.courier_id), actor)
+    return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
+
+
+class YandexAssignIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tracking_url: str = Field(min_length=1, max_length=500)
+    external_id: str | None = Field(default=None, max_length=100)
+    fee: int | None = Field(default=None, ge=0, le=2**53 - 1, strict=True)
+
+
+@router.post(
+    "/{order_id}/delivery/yandex", response_model=OrderDetailOut, response_model_by_alias=True
+)
+async def assign_yandex(
+    order_id: UUID,
+    body: YandexAssignIn,
+    claims: OrderClaims,
+    service: OrderStatuses,
+    picking: Picking,
+    deliveries: Deliveries,
+    payments: Payments,
+) -> OrderDetailOut:
+    actor = actor_of(claims)
+    await deliveries.assign_yandex(
+        str(order_id), body.tracking_url, body.external_id, body.fee, actor
+    )
+    return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
+
+
+class YandexFailIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: Annotated[str, Field(max_length=32)]
+    note: Annotated[str, Field(max_length=NOTE_MAX)] | None = None
+
+
+@router.post(
+    "/{order_id}/delivery/yandex/picked-up",
+    response_model=OrderDetailOut,
+    response_model_by_alias=True,
+)
+async def yandex_picked_up(
+    order_id: UUID,
+    claims: OrderClaims,
+    service: OrderStatuses,
+    picking: Picking,
+    deliveries: Deliveries,
+    payments: Payments,
+) -> OrderDetailOut:
+    actor = actor_of(claims)
+    await deliveries.yandex_picked_up(str(order_id), actor)
+    return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
+
+
+@router.post(
+    "/{order_id}/delivery/yandex/delivered",
+    response_model=OrderDetailOut,
+    response_model_by_alias=True,
+)
+async def yandex_delivered(
+    order_id: UUID,
+    claims: OrderClaims,
+    service: OrderStatuses,
+    picking: Picking,
+    deliveries: Deliveries,
+    payments: Payments,
+) -> OrderDetailOut:
+    actor = actor_of(claims)
+    await deliveries.yandex_delivered(str(order_id), actor)
+    return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
+
+
+@router.post(
+    "/{order_id}/delivery/yandex/failed",
+    response_model=OrderDetailOut,
+    response_model_by_alias=True,
+)
+async def yandex_failed(
+    order_id: UUID,
+    body: YandexFailIn,
+    claims: OrderClaims,
+    service: OrderStatuses,
+    picking: Picking,
+    deliveries: Deliveries,
+    payments: Payments,
+) -> OrderDetailOut:
+    actor = actor_of(claims)
+    await deliveries.yandex_failed(str(order_id), body.reason, body.note, actor)
     return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
 
 

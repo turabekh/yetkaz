@@ -1279,7 +1279,9 @@
         "Operator picks Yandex for an order and pastes the tracking link; the customer receives it",
         "Prepayment rule from D-07 is enforced at checkout and at assignment"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-11-23T01:22:58Z",
+      "finished_at": "2026-12-04T07:09:56Z"
     },
     {
       "id": "F-402",

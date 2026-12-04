@@ -779,6 +779,9 @@ class DeliveryZoneRow(IdMixin, StoreScopedMixin, Base):
     fee: Mapped[int] = mapped_column(BigInteger, nullable=False)
     free_from: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    yandex_only: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
 
 ORDER_STATUSES = (
@@ -1060,6 +1063,12 @@ class DeliveryRow(IdMixin, StoreScopedMixin, Base):
             " AND (cash_expected IS NULL OR cash_expected >= 0)",
             name="cash_non_negative",
         ),
+        CheckConstraint(
+            "(provider = 'own' AND courier_id IS NOT NULL)"
+            " OR (provider = 'yandex' AND courier_id IS NULL AND tracking_url IS NOT NULL)",
+            name="provider_courier",
+        ),
+        CheckConstraint("fee IS NULL OR fee >= 0", name="fee_non_negative"),
         Index(
             "uq_deliveries_active_order",
             "order_id",
@@ -1073,9 +1082,13 @@ class DeliveryRow(IdMixin, StoreScopedMixin, Base):
         UUID(as_uuid=False), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
     )
     provider: Mapped[str] = mapped_column(String(16), nullable=False, default="own")
-    courier_id: Mapped[str] = mapped_column(
-        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    courier_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
     )
+    tracking_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    tracking_notified_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    external_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    fee: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     assigned_by: Mapped[str | None] = mapped_column(

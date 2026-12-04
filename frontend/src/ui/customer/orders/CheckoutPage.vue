@@ -13,6 +13,7 @@ import { useCheckoutStore } from '../../../core/stores/checkout'
 import { useOrdersStore } from '../../../core/stores/orders'
 import * as telegram from '../../../core/telegram'
 import { useAddressOwner } from '../address/useAddressOwner'
+import { prepaymentRequired } from '../../../core/domain/yandex'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -33,7 +34,7 @@ const money = (amount: number) => formatMoney(amount, t('money.unit'))
 const action = computed(() => (checkout.errorCode ? actionFor(checkout.errorCode) : 'none'))
 const orderingEnabled = computed(() => orderingEnabledOf(checkout.options))
 const underMinimum = computed(() => belowMinimum(subtotal.value, checkout.options))
-const canPlace = computed(() => checkout.state === 'ready' && orderingEnabled.value && !underMinimum.value && !checkout.pending && address.value !== null && delivery.deliverable && total.value !== null && cart.view.count > 0)
+const canPlace = computed(() => checkout.state === 'ready' && orderingEnabled.value && !underMinimum.value && !checkout.pending && address.value !== null && delivery.deliverable && total.value !== null && cart.view.count > 0 && !(checkout.prepaymentRequired && checkout.form.payment === 'cash'))
 const placeLabel = computed(() => (total.value === null ? t('checkout.title') : t('checkout.place', { total: money(total.value) })))
 const errorText = computed(() => {
   if (!checkout.errorCode) return ''
@@ -49,6 +50,8 @@ async function submit(expected: number | null = null) {
   orders.remember(order)
   await router.replace({ name: 'customer-order', params: { id: order.id } })
 }
+
+watch(() => delivery.quote, (quote) => checkout.requirePrepayment(prepaymentRequired(quote)), { immediate: true })
 
 function confirmNewTotal() {
   if (checkout.newTotals) void submit(checkout.newTotals.total)
@@ -122,11 +125,16 @@ onBeforeUnmount(() => {
 
       <fieldset class="checkout__group" data-test="checkout-payment">
         <legend class="checkout__legend">{{ t('checkout.payment') }}</legend>
+        <p v-if="checkout.prepaymentRequired" class="checkout__prepay" role="note" data-test="checkout-prepayment">
+          <q-icon name="o_info" size="20px" />
+          <span>{{ t('yandex.prepaymentCheckout') }}</span>
+        </p>
         <label v-for="method in methods" :key="method" class="checkout__radio" :data-test="`payment-${method}`">
-          <input v-model="checkout.form.payment" type="radio" name="payment" :value="method">
+          <input v-model="checkout.form.payment" type="radio" name="payment" :value="method" :disabled="checkout.prepaymentRequired && method === 'cash'" :data-test="`payment-input-${method}`">
           <span class="checkout__radio-text">
             <span class="checkout__radio-title">{{ t(`checkout.method.${method}`) }}</span>
-            <span class="checkout__radio-hint">{{ t(`checkout.methodHint.${method}`, { card: checkout.options?.transfer_card ?? '' }) }}</span>
+            <span v-if="checkout.prepaymentRequired && method === 'cash'" class="checkout__radio-hint" data-test="payment-cash-disabled">{{ t('yandex.cashDisabled') }}</span>
+            <span v-else class="checkout__radio-hint">{{ t(`checkout.methodHint.${method}`, { card: checkout.options?.transfer_card ?? '' }) }}</span>
           </span>
         </label>
       </fieldset>
@@ -196,6 +204,7 @@ onBeforeUnmount(() => {
 .checkout__radio-text { display: flex; flex-direction: column; gap: var(--space-1); }
 .checkout__radio-title { font-weight: 600; }
 .checkout__radio-hint { font-size: var(--text-sm); color: var(--ink-2); }
+.checkout__prepay { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); color: var(--ink); font-size: var(--text-sm); }
 .checkout__note { display: flex; flex-direction: column; }
 .checkout__textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); font: inherit; background: var(--surface); color: var(--ink); }
 .checkout__totals { display: flex; flex-direction: column; gap: var(--space-2); }
