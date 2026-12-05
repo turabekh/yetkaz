@@ -3,6 +3,7 @@ import { api, type ApiClient } from '../core/api/client'
 import { decideAccess, forbiddenPath, hasAnyRole, signInPathFor, type Area } from '../core/auth/access'
 import type { Role } from '../core/api/types'
 import { useSessionStore } from '../core/stores/session'
+import { androidShellAllowsRoute, androidShellHome, currentUserAgent, isAndroidShell } from '../core/androidShell'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -11,8 +12,9 @@ declare module 'vue-router' {
   }
 }
 
-export function installGuards(router: Router) {
+export function installGuards(router: Router, userAgent: () => string = currentUserAgent) {
   router.beforeEach(async (to) => {
+    if (isAndroidShell(userAgent()) && !androidShellAllowsRoute(to.name)) return { path: androidShellHome }
     const area = to.meta.area ?? 'public'
     if (area === 'public') return true
     const session = useSessionStore()

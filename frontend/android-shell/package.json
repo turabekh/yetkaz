@@ -1,0 +1,18 @@
+{
+  "name": "yetkaz-android-shell",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.2.0",
+    "@capacitor/app": "7.0.1",
+    "@capacitor/core": "7.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.2.0",
+    "typescript": "5.8.3"
+  }
+}

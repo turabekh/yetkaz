@@ -1418,7 +1418,9 @@
         "Capacitor configuration and build instructions for an Android wrapper of the customer routes",
         "No host Android tooling is installed by agents; the build steps are documented for the human"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-12-05T12:09:35Z",
+      "finished_at": "2026-12-05T12:28:39Z"
     },
     {
       "id": "F-409",
