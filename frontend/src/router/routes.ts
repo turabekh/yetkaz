@@ -31,6 +31,12 @@ export const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'staff-home', component: () => import('../ui/staff/StaffHomePage.vue') },
       { path: 'quick-sell', name: 'staff-quick-sell', meta: { roles: sellRoles }, component: () => import('../ui/staff/sales/QuickSellPage.vue') },
+      { path: 'pos', name: 'staff-pos', meta: { roles: sellRoles }, component: () => import('../ui/staff/pos/PosPage.vue') },
+      { path: 'pos/shift', name: 'staff-pos-shift', meta: { roles: sellRoles }, component: () => import('../ui/staff/pos/PosShiftPage.vue') },
+      { path: 'pos/receipt/:kind(sale|return)/:id', name: 'staff-pos-receipt', meta: { roles: sellRoles }, component: () => import('../ui/staff/pos/PosReceiptPage.vue') },
+      { path: 'pos/return', name: 'staff-pos-return', meta: { roles: sellRoles }, component: () => import('../ui/staff/pos/PosReturnPage.vue') },
+      { path: 'pos/shifts', name: 'staff-pos-shifts', meta: { roles: sellRoles }, component: () => import('../ui/staff/pos/PosShiftsPage.vue') },
+      { path: 'pos/shifts/:id', name: 'staff-pos-shift-report', meta: { roles: sellRoles }, component: () => import('../ui/staff/pos/PosShiftReportPage.vue') },
       { path: 'profile', name: 'staff-profile', component: () => import('../ui/staff/StaffProfilePage.vue') },
       { path: 'sales', name: 'staff-sales', meta: { roles: sellRoles }, component: () => import('../ui/staff/sales/SalesPage.vue') },
       { path: 'picking', name: 'staff-picking', meta: { roles: pickRoles }, component: () => import('../ui/staff/picking/PickQueuePage.vue') },

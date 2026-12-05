@@ -46,6 +46,7 @@ from app.api.staff.barcodes import router as staff_barcodes_router
 from app.api.staff.courier import router as staff_courier_router
 from app.api.staff.operations import router as staff_operations_router
 from app.api.staff.picking import router as staff_picking_router
+from app.api.staff.pos import router as staff_pos_router
 from app.api.staff.products import router as staff_products_router
 from app.api.staff.sales import router as staff_sales_router
 from app.api.staff.voice import router as staff_voice_router
@@ -110,7 +111,7 @@ from app.infra.payments import (
 )
 from app.infra.picking import picking_service_factory
 from app.infra.reports import report_service_factory
-from app.infra.sales import sale_service_factory
+from app.infra.sales import pos_service_factory, sale_service_factory, shift_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
 from app.infra.voice import llm_adapters_state, stt_adapters_state
 from app.infra.voice_proposals import (
@@ -195,6 +196,8 @@ def create_app(
     application.state.stocktake_service = stocktake_service_factory(clock)
     application.state.stock_overview_service = stock_overview_service_factory(clock)
     application.state.sale_service = sale_service_factory(clock)
+    application.state.shift_service = shift_service_factory(clock)
+    application.state.pos_service = pos_service_factory(clock)
     application.state.order_placement_service = order_placement_service_factory(clock)
     application.state.buy_again_service = buy_again_service_factory(clock)
     application.state.order_status_service = order_status_service_factory(clock)
@@ -283,6 +286,7 @@ def create_app(
     application.include_router(staff_barcodes_router)
     application.include_router(staff_products_router)
     application.include_router(staff_sales_router)
+    application.include_router(staff_pos_router)
     application.include_router(files_router)
     application.include_router(impersonation_router)
     application.include_router(flags_router)

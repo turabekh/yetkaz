@@ -3,7 +3,10 @@ import { api, ApiError, type ApiClient } from '../api/client'
 import type { CustomerLoginInput, CustomerRegisterInput, Impersonator, LoginInput, Me, ProfileUpdateInput } from '../api/types'
 import { canonicalPhone } from '../domain/phone'
 import { homeFor } from '../auth/access'
-import { useQuickSellStore } from './quickSell'
+import { usePosCartStore, useQuickSellStore } from './quickSell'
+import { usePosStore } from './pos'
+import { usePosReturnStore } from './posReturn'
+import { usePosDocsStore } from './posDocs'
 import { useSalesStore } from './sales'
 import { useTelegramLinkStore } from './telegramLink'
 import { useAddressesStore } from './addresses'
@@ -38,6 +41,10 @@ async function fetchMe(client: ApiClient): Promise<Me> {
 
 function resetSessionScopedStores() {
   useQuickSellStore().$reset()
+  usePosCartStore().$reset()
+  usePosStore().$reset()
+  usePosReturnStore().$reset()
+  usePosDocsStore().$reset()
   useSalesStore().$reset()
   useTelegramLinkStore().$reset()
   useAddressesStore().resetForSession()

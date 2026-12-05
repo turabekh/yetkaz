@@ -50,6 +50,11 @@ class SaleLineOut(BaseModel):
     line_total: int
 
 
+class SalePaymentOut(BaseModel):
+    method: str
+    amount: int
+
+
 class SaleOut(BaseModel):
     id: str
     number: int
@@ -61,6 +66,10 @@ class SaleOut(BaseModel):
     void_reason: str | None
     voided_at: datetime | None
     lines: list[SaleLineOut]
+    payments: list[SalePaymentOut]
+    cash_tendered: int | None
+    change: int | None
+    shift_id: str | None
 
 
 class SaleTotalsOut(BaseModel):
@@ -86,6 +95,10 @@ def sale_out(view: SaleView) -> SaleOut:
         cashier=CashierOut(id=sale.cashier_id, username=view.cashier_username),
         void_reason=sale.void_reason,
         voided_at=sale.voided_at,
+        payments=[SalePaymentOut(method=str(p.method), amount=p.amount) for p in view.payments],
+        cash_tendered=sale.cash_tendered,
+        change=view.change,
+        shift_id=sale.shift_id,
         lines=[
             SaleLineOut(
                 product_id=x.product_id,

@@ -4,6 +4,12 @@ import type { ProductUnit } from './products'
 export const paymentMethods = ['cash', 'card'] as const
 export type PaymentMethod = (typeof paymentMethods)[number]
 export type SaleStatus = 'completed' | 'voided'
+export type SalePaymentMethod = PaymentMethod | 'split'
+
+export interface SalePayment {
+  method: PaymentMethod
+  amount: number
+}
 
 export interface StaffProduct {
   id: string
@@ -31,7 +37,8 @@ export interface Sale {
   id: string
   number: number
   status: SaleStatus
-  payment_method: PaymentMethod
+  payment_method: SalePaymentMethod
+  payments?: SalePayment[]
   total: number
   completed_at: string
   cashier: { id: string; username: string } | null

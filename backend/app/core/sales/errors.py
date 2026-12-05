@@ -59,3 +59,68 @@ class SaleVoidTooLate(Conflict):
 class SaleClientIdTaken(Conflict):
     code = "sale.client_id_taken"
     default_message = "This sale was already submitted; reload and try again."
+
+
+class SalePaymentsMismatch(ValidationFailed):
+    code = "sale.payments_mismatch"
+    default_message = "Payment amounts must be positive and add up to the sale total."
+
+
+class SaleTenderedInvalid(ValidationFailed):
+    code = "sale.tendered_invalid"
+    default_message = "Cash tendered must cover the cash part of the payment."
+
+
+class PosShiftRequired(Conflict):
+    code = "pos.shift_required"
+    default_message = "Open a shift before selling."
+
+
+class PosShiftAlreadyOpen(Conflict):
+    code = "pos.shift_already_open"
+    default_message = "You already have an open shift."
+
+
+class PosShiftNotFound(NotFound):
+    code = "pos.shift_not_found"
+    default_message = "Shift not found."
+
+
+class PosShiftClosed(Conflict):
+    code = "pos.shift_closed"
+    default_message = "This shift is already closed."
+
+
+class PosCashInvalid(ValidationFailed):
+    code = "pos.cash_invalid"
+    default_message = "Cash amounts must be whole so'm from 0 up to the limit."
+
+
+class SaleHasReturns(Conflict):
+    code = "sale.has_returns"
+    default_message = "A sale with returns cannot be voided."
+
+
+class SaleReturnExceeds(Conflict):
+    code = "sale.return_exceeds"
+    default_message = "You cannot return more than was sold and not yet returned."
+
+
+class SaleReturnTooLate(Conflict):
+    code = "sale.return_too_late"
+    default_message = "The return period for this sale has passed."
+
+
+class SaleReturnVoided(Conflict):
+    code = "sale.return_voided"
+    default_message = "A voided sale cannot be returned."
+
+
+class SaleReturnLineInvalid(ValidationFailed):
+    code = "sale.return_line_invalid"
+    default_message = "Each returned line must belong to the sale."
+
+
+class SaleReturnNotFound(NotFound):
+    code = "sale.return_not_found"
+    default_message = "Return not found."

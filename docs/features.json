@@ -1378,7 +1378,9 @@
         "Shifts with opening and closing cash count; sale screen extends Quick sell with split payment and returns",
         "Receipt print view; per-cashier shift report; all sales post in-store movements"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-12-05T01:32:13Z",
+      "finished_at": "2026-12-05T05:14:33Z"
     },
     {
       "id": "F-407",

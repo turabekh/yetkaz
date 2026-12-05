@@ -70,10 +70,16 @@ onMounted(() => void store.load())
           <MoneyText :amount="line.line_total" />
         </li>
       </ul>
-      <div class="sales-day__row">
+      <div class="sales-day__row" data-test="sale-payment">
         <span>{{ t(`salesDay.${sale.payment_method}`) }}</span>
         <MoneyText :amount="sale.total" size="lg" />
       </div>
+      <ul v-if="sale.payment_method === 'split' && sale.payments?.length" class="sales-day__lines" data-test="sale-split-parts">
+        <li v-for="part in sale.payments" :key="part.method" class="sales-day__line" :data-test="`sale-part-${part.method}`">
+          <span>{{ t(`salesDay.${part.method}`) }}</span>
+          <MoneyText :amount="part.amount" />
+        </li>
+      </ul>
       <p v-if="notice" class="sales-day__notice" role="status" data-test="void-ok">{{ notice }}</p>
       <p v-if="voidErrorText" class="sales-day__error" role="alert" data-test="void-error">{{ voidErrorText }}</p>
       <form v-if="canVoid && sale.status === 'completed'" class="sales-day__void" data-test="void-form" @submit.prevent="confirming = true">

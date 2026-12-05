@@ -38,7 +38,8 @@ export function stepMilliOf(product: SellableProduct): number {
   return toMilli(product.step)
 }
 
-export const useQuickSellStore = defineStore('quickSell', {
+function defineSaleCart(id: string) {
+  return defineStore(id, {
   state: () => ({
     lines: [] as CartLine[],
     payment: 'cash' as PaymentMethod,
@@ -179,3 +180,8 @@ export const useQuickSellStore = defineStore('quickSell', {
     }
   }
 })
+}
+
+export const useQuickSellStore = defineSaleCart('quickSell')
+export const usePosCartStore = defineSaleCart('posCart')
+export type SaleCartStore = ReturnType<typeof useQuickSellStore>

@@ -9,6 +9,7 @@ const session = useSessionStore()
 const tiles = computed(() =>
   [
     { to: '/staff/quick-sell', icon: 'point_of_sale', label: t('staffHome.quickSell'), test: 'tile-quick-sell', roles: sellRoles },
+    { to: '/staff/pos', icon: 'storefront', label: t('staffHome.pos'), test: 'tile-pos', roles: sellRoles },
     { to: '/staff/sales', icon: 'receipt_long', label: t('staffHome.sales'), test: 'tile-sales', roles: sellRoles },
     { to: '/staff/picking', icon: 'checklist', label: t('staffHome.picking'), test: 'tile-picking', roles: pickRoles },
     { to: '/staff/courier', icon: 'local_shipping', label: t('staffHome.courier'), test: 'tile-courier', roles: courierRoles },

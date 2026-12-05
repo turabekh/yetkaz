@@ -44,6 +44,8 @@ from app.core.orders.status import OrderStatusService
 from app.core.payments.service import PaymentService
 from app.core.reports.service import ReportService
 from app.core.sales.quick_sell import SaleService
+from app.core.sales.returns import PosService
+from app.core.sales.shifts import ShiftService
 from app.core.settings.service import SettingsService
 from app.core.voice.operator import OperatorConsole
 
@@ -302,6 +304,20 @@ def get_sale_service(request: Request, session: DbSession, context: AuditCtx) ->
 
 
 Sales = Annotated[SaleService, Depends(get_sale_service)]
+
+
+def get_shift_service(request: Request, session: DbSession, context: AuditCtx) -> ShiftService:
+    return request.app.state.shift_service(session, context)
+
+
+Shifts = Annotated[ShiftService, Depends(get_shift_service)]
+
+
+def get_pos_service(request: Request, session: DbSession, context: AuditCtx) -> PosService:
+    return request.app.state.pos_service(session, context)
+
+
+Pos = Annotated[PosService, Depends(get_pos_service)]
 
 
 def get_report_service(request: Request, session: DbSession, context: AuditCtx) -> ReportService:

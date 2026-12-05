@@ -22,7 +22,7 @@ from app.core.sales.errors import (
     SaleTooManyLines,
     SaleVoidTooLate,
 )
-from app.core.sales.fakes import InMemorySaleRepo
+from app.core.sales.fakes import InMemoryReturnRepo, InMemorySaleRepo, InMemoryShiftRepo
 from app.core.sales.quick_sell import SaleService, line_amount
 
 STORE = "store-1"
@@ -66,6 +66,8 @@ class World:
             InventoryService(self.stock, FakeSettings(settings), self.clock),
             AuditService(self.audit_repo, self.clock),
             self.clock,
+            InMemoryShiftRepo(self.repo),
+            InMemoryReturnRepo(self.repo),
         )
 
     def on_hand(self, pid: str) -> Decimal:

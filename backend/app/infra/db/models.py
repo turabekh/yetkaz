@@ -618,7 +618,11 @@ class SaleRow(IdMixin, StoreScopedMixin, Base):
         UniqueConstraint("store_id", "number"),
         UniqueConstraint("store_id", "client_id"),
         CheckConstraint("status IN ('completed', 'voided')", name="status"),
-        CheckConstraint("payment_method IN ('cash', 'card')", name="payment_method"),
+        CheckConstraint("payment_method IN ('cash', 'card', 'split')", name="payment_method"),
+        CheckConstraint(
+            "cash_tendered IS NULL OR cash_tendered >= 0", name="cash_tendered_not_negative"
+        ),
+        Index("ix_sales_store_id_shift_id", "store_id", "shift_id"),
         CheckConstraint("number > 0", name="number_positive"),
         CheckConstraint("total >= 0", name="total_not_negative"),
         Index("ix_sales_store_id_completed_at", "store_id", "completed_at"),
@@ -641,6 +645,59 @@ class SaleRow(IdMixin, StoreScopedMixin, Base):
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     void_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    shift_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("pos_shifts.id", ondelete="RESTRICT"), nullable=True
+    )
+    cash_tendered: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+
+class SalePaymentRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "sale_payments"
+    __table_args__ = (
+        UniqueConstraint("sale_id", "method"),
+        CheckConstraint("method IN ('cash', 'card')", name="method"),
+        CheckConstraint("amount >= 0", name="amount_not_negative"),
+    )
+
+    sale_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("sales.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    method: Mapped[str] = mapped_column(String(8), nullable=False)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class PosShiftRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "pos_shifts"
+    __table_args__ = (
+        CheckConstraint("status IN ('open', 'closed')", name="status"),
+        CheckConstraint("opening_cash >= 0", name="opening_cash_not_negative"),
+        CheckConstraint(
+            "closing_cash IS NULL OR closing_cash >= 0", name="closing_cash_not_negative"
+        ),
+        Index(
+            "uq_pos_shifts_one_open_per_cashier",
+            "store_id",
+            "cashier_id",
+            unique=True,
+            postgresql_where=literal_column("status = 'open'"),
+        ),
+        Index("ix_pos_shifts_store_id_opened_at", "store_id", "opened_at"),
+    )
+
+    cashier_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(String(8), nullable=False, default="open")
+    opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    opening_cash: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closed_by: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    closing_cash: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    expected_cash: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    difference: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
 class SaleLineRow(IdMixin, StoreScopedMixin, Base):
@@ -665,6 +722,69 @@ class SaleLineRow(IdMixin, StoreScopedMixin, Base):
     line_total: Mapped[int] = mapped_column(BigInteger, nullable=False)
     unit_cost: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     sort: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class SaleReturnRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "sale_returns"
+    __table_args__ = (
+        UniqueConstraint("store_id", "number"),
+        UniqueConstraint("store_id", "client_id"),
+        CheckConstraint("refund_method IN ('cash', 'card')", name="refund_method"),
+        CheckConstraint("total >= 0", name="total_not_negative"),
+        CheckConstraint("number > 0", name="number_positive"),
+        Index("ix_sale_returns_store_id_created_at", "store_id", "created_at"),
+    )
+
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    sale_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("sales.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    shift_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("pos_shifts.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    cashier_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    client_id: Mapped[str] = mapped_column(UUID(as_uuid=False), nullable=False)
+    refund_method: Mapped[str] = mapped_column(String(8), nullable=False)
+    total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+
+
+class SaleReturnLineRow(IdMixin, StoreScopedMixin, Base):
+    __tablename__ = "sale_return_lines"
+    __table_args__ = (
+        UniqueConstraint("return_id", "sale_line_id"),
+        CheckConstraint("qty > 0", name="qty_positive"),
+        CheckConstraint("unit_price >= 0", name="unit_price_not_negative"),
+        CheckConstraint("line_total >= 0", name="line_total_not_negative"),
+    )
+
+    return_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("sale_returns.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    sale_line_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("sale_lines.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    product_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("products.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    unit_price: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    line_total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    unit_cost: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
 class TelegramChatRow(StoreScopedMixin, Base):

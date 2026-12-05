@@ -16,29 +16,37 @@ from app.core.sales.entities import (
     SaleDay,
     SaleLine,
     SaleLineDraft,
+    SalePayment,
     SaleStatus,
     SaleTotals,
     SaleView,
+    ShiftStatus,
 )
 from app.core.sales.errors import (
+    PosShiftClosed,
+    PosShiftRequired,
     SaleEmpty,
+    SaleHasReturns,
     SaleNotCompleted,
     SaleNotFound,
     SalePaymentInvalid,
+    SalePaymentsMismatch,
     SaleProductInactive,
     SaleQtyInvalid,
     SaleQtyStep,
     SaleReasonInvalid,
+    SaleTenderedInvalid,
     SaleTooManyLines,
     SaleTotalTooLarge,
     SaleVoidTooLate,
 )
-from app.core.sales.ports import SaleRepo
+from app.core.sales.ports import ReturnRepo, SaleRepo, ShiftRepo
 from app.core.timezone import STORE_TIME_ZONE
 
 MAX_LINES = 200
 MIN_REASON = 3
 MAX_REASON = 500
+TENDER_METHODS = (PaymentMethod.CASH, PaymentMethod.CARD)
 
 
 def line_amount(qty: Decimal, unit_price: int) -> int:
@@ -75,12 +83,48 @@ def store_date(moment: Any) -> date:
 
 
 def sale_totals(items: list[SaleView]) -> SaleTotals:
-    done = [x.sale for x in items if x.sale.status is SaleStatus.COMPLETED]
+    done = [x for x in items if x.sale.status is SaleStatus.COMPLETED]
+    paid = [p for x in done for p in x.payments]
     return SaleTotals(
-        cash=sum(s.total for s in done if s.payment_method is PaymentMethod.CASH),
-        card=sum(s.total for s in done if s.payment_method is PaymentMethod.CARD),
+        cash=sum(p.amount for p in paid if p.method is PaymentMethod.CASH),
+        card=sum(p.amount for p in paid if p.method is PaymentMethod.CARD),
         count=len(done),
     )
+
+
+def clean_money(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value if 0 <= value <= MAX_COST else None
+
+
+def clean_payments(payments: list[SalePayment], total: int) -> list[SalePayment]:
+    if not 1 <= len(payments) <= len(TENDER_METHODS):
+        raise SalePaymentsMismatch(fields={"payments": "count"})
+    methods = [p.method for p in payments]
+    if len(set(methods)) != len(methods) or any(m not in TENDER_METHODS for m in methods):
+        raise SalePaymentInvalid(fields={"payments": "method"})
+    if any(clean_money(p.amount) is None or p.amount <= 0 for p in payments):
+        raise SalePaymentsMismatch(fields={"payments": "amount"})
+    if sum(p.amount for p in payments) != total:
+        raise SalePaymentsMismatch(fields={"payments": "sum", "total": str(total)})
+    return sorted(payments, key=lambda p: TENDER_METHODS.index(p.method))
+
+
+def payment_method_of(payments: list[SalePayment]) -> PaymentMethod:
+    return payments[0].method if len(payments) == 1 else PaymentMethod.SPLIT
+
+
+def check_tendered(payments: list[SalePayment], tendered: int | None) -> None:
+    if tendered is None:
+        return
+    cash = sum(p.amount for p in payments if p.method is PaymentMethod.CASH)
+    if clean_money(tendered) is None:
+        raise SaleTenderedInvalid(fields={"cash_tendered": "invalid"})
+    if cash == 0:
+        raise SaleTenderedInvalid(fields={"cash_tendered": "no_cash"})
+    if tendered < cash:
+        raise SaleTenderedInvalid(fields={"cash_tendered": "short"})
 
 
 @dataclass
@@ -89,13 +133,21 @@ class SaleService:
     inventory: InventoryService
     audit: AuditService
     clock: Clock
+    shifts: ShiftRepo
+    returns: ReturnRepo
 
     async def view_of(self, sale: Sale) -> SaleView:
         lines = await self.repo.lines(sale.store_id, [sale.id])
+        payments = await self.repo.payments(sale.store_id, [sale.id])
         names = await self.repo.usernames(
             sale.store_id, [sale.cashier_id] if sale.cashier_id else []
         )
-        return SaleView(sale, lines.get(sale.id, []), names.get(sale.cashier_id or ""))
+        return SaleView(
+            sale,
+            lines.get(sale.id, []),
+            names.get(sale.cashier_id or ""),
+            payments.get(sale.id, []),
+        )
 
     async def get(self, store_id: str, sale_id: str) -> SaleView:
         sale = await self.repo.get(store_id, sale_id)
@@ -118,6 +170,39 @@ class SaleService:
             method = PaymentMethod(payment_method)
         except ValueError as exc:
             raise SalePaymentInvalid(fields={"payment_method": "invalid"}) from exc
+        if method not in TENDER_METHODS:
+            raise SalePaymentInvalid(fields={"payment_method": "invalid"})
+        return await self.record(store_id, cashier_id, client_id, lines, [method], None, None)
+
+    async def complete_pos(
+        self,
+        store_id: str,
+        cashier_id: str,
+        client_id: str,
+        payments: list[SalePayment],
+        cash_tendered: int | None,
+        lines: list[SaleLineDraft],
+    ) -> tuple[SaleView, bool]:
+        existing = await self.repo.by_client_id(store_id, client_id)
+        if existing is not None:
+            return await self.view_of(existing), False
+        shift = await self.shifts.open_for(store_id, cashier_id, lock=True)
+        if shift is None:
+            raise PosShiftRequired()
+        return await self.record(
+            store_id, cashier_id, client_id, lines, payments, cash_tendered, shift.id
+        )
+
+    async def record(
+        self,
+        store_id: str,
+        cashier_id: str | None,
+        client_id: str,
+        lines: list[SaleLineDraft],
+        tenders: list[PaymentMethod] | list[SalePayment],
+        cash_tendered: int | None,
+        shift_id: str | None,
+    ) -> tuple[SaleView, bool]:
         merged = merge_lines(lines)
         products = await self.repo.products(store_id, list(merged))
         if set(merged) - set(products):
@@ -149,6 +234,10 @@ class SaleService:
         total = sum(x.line_total for x in sale_lines)
         if total > MAX_COST or any(x.line_total > MAX_COST for x in sale_lines):
             raise SaleTotalTooLarge(fields={"total": "too_large"})
+        payments = [t if isinstance(t, SalePayment) else SalePayment(t, total) for t in tenders]
+        if shift_id is not None:
+            payments = clean_payments(payments, total)
+            check_tendered(payments, cash_tendered)
         number = await self.repo.next_number(store_id)
         raced = await self.repo.by_client_id(store_id, client_id)
         if raced is not None:
@@ -159,12 +248,14 @@ class SaleService:
             number=number,
             client_id=client_id,
             status=SaleStatus.COMPLETED,
-            payment_method=method,
+            payment_method=payment_method_of(payments),
             total=total,
             cashier_id=cashier_id,
             completed_at=self.clock.now(),
+            shift_id=shift_id,
+            cash_tendered=cash_tendered,
         )
-        await self.repo.add(sale, sale_lines)
+        await self.repo.add(sale, sale_lines, payments)
         await self.inventory.post(
             store_id,
             [
@@ -188,7 +279,9 @@ class SaleService:
             {
                 "number": number,
                 "total": total,
-                "payment_method": str(method),
+                "payment_method": str(sale.payment_method),
+                "payments": [{"method": str(p.method), "amount": p.amount} for p in payments],
+                "shift_id": shift_id,
                 "lines": [
                     {"product_id": x.product_id, "qty": str(x.qty), "line_total": x.line_total}
                     for x in sale_lines
@@ -197,7 +290,7 @@ class SaleService:
             store_id=store_id,
         )
         names = await self.repo.usernames(store_id, [cashier_id] if cashier_id else [])
-        return SaleView(sale, sale_lines, names.get(cashier_id or "")), True
+        return SaleView(sale, sale_lines, names.get(cashier_id or ""), payments), True
 
     async def void(
         self, store_id: str, actor_id: str | None, sale_id: str, reason: str
@@ -205,11 +298,20 @@ class SaleService:
         why = " ".join(reason.split()) if isinstance(reason, str) else ""
         if not MIN_REASON <= len(why) <= MAX_REASON:
             raise SaleReasonInvalid(fields={"reason": "invalid"})
+        found = await self.repo.get(store_id, sale_id)
+        if found is None:
+            raise SaleNotFound()
+        if found.shift_id is not None:
+            shift = await self.shifts.get(store_id, found.shift_id, lock=True)
+            if shift is None or shift.status is not ShiftStatus.OPEN:
+                raise PosShiftClosed()
         sale = await self.repo.get(store_id, sale_id, lock=True)
         if sale is None:
             raise SaleNotFound()
         if sale.status is not SaleStatus.COMPLETED:
             raise SaleNotCompleted()
+        if await self.returns.returned(store_id, sale.id):
+            raise SaleHasReturns()
         now = self.clock.now()
         if store_date(sale.completed_at) != store_date(now):
             raise SaleVoidTooLate()
@@ -244,7 +346,8 @@ class SaleService:
             store_id=store_id,
         )
         names = await self.repo.usernames(store_id, [sale.cashier_id] if sale.cashier_id else [])
-        return SaleView(sale, lines, names.get(sale.cashier_id or ""))
+        paid = await self.repo.payments(store_id, [sale.id])
+        return SaleView(sale, lines, names.get(sale.cashier_id or ""), paid.get(sale.id, []))
 
     async def list_day(
         self,
@@ -263,5 +366,9 @@ class SaleService:
         )
         lines = await self.repo.lines(store_id, [s.id for s in sales])
         names = await self.repo.usernames(store_id, {s.cashier_id for s in sales if s.cashier_id})
-        items = [SaleView(s, lines.get(s.id, []), names.get(s.cashier_id or "")) for s in sales]
+        paid = await self.repo.payments(store_id, [s.id for s in sales])
+        items = [
+            SaleView(s, lines.get(s.id, []), names.get(s.cashier_id or ""), paid.get(s.id, []))
+            for s in sales
+        ]
         return SaleDay(items, sale_totals(items))

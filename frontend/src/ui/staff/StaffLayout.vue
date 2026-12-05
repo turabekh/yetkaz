@@ -44,6 +44,7 @@ const navItems = computed(() =>
     { to: '/staff/operations', icon: 'view_kanban', label: t('staffNav.operations'), test: 'nav-operations', show: canOperate.value },
     { to: '/staff/voice', icon: 'record_voice_over', label: t('staffNav.voice'), test: 'nav-voice', show: canOperate.value, badge: voice.count },
     { to: '/staff/quick-sell', icon: 'point_of_sale', label: t('staffNav.quickSell'), test: 'nav-quick-sell', show: canSell.value },
+    { to: '/staff/pos', icon: 'storefront', label: t('staffNav.pos'), test: 'nav-pos', show: canSell.value },
     { to: '/staff/sales', icon: 'receipt_long', label: t('staffNav.sales'), test: 'nav-sales', show: canSell.value }
   ].filter((item) => item.show)
 )
