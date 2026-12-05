@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { adminOrderStatuses, orderSources, paymentMethods, type AdminOrderRow, type AdminOrderStatus, type PaymentStatus } from '../../../core/api/adminOrders'
 import type { PaymentMethod } from '../../../core/api/orders'
 import { formatOrderDate, orderStatusLook } from '../../../core/domain/orders'
 import { rangePresets, type RangePreset } from '../../../core/domain/reportRange'
 import { searchDebounceMs } from '../../../core/domain/stockOverview'
+import { parseOrdersRouteQuery } from '../../../core/domain/dashboard'
 import { useAdminOrdersStore } from '../../../core/stores/adminOrders'
 import AdminPageHeader from '../AdminPageHeader.vue'
 import AppButton from '../../base/AppButton.vue'
@@ -17,7 +18,13 @@ import StatusPill from '../../base/StatusPill.vue'
 
 const { t, locale } = useI18n()
 const router = useRouter()
+const route = useRoute()
+const routeFilters = parseOrdersRouteQuery(route.query)
 const store = useAdminOrdersStore()
+if (routeFilters) {
+  store.applyRouteFilters(routeFilters)
+  void router.replace({ name: 'admin-orders' })
+}
 const search = ref(store.q)
 let timer: ReturnType<typeof setTimeout> | null = null
 const paymentStatuses: PaymentStatus[] = ['unpaid', 'paid']
@@ -54,7 +61,10 @@ function onSearch(value: string) {
   }, searchDebounceMs)
 }
 
+const rangeValue = computed(() => store.preset ?? (store.from || store.to ? 'custom' : ''))
+
 function onPreset(value: string) {
+  if (value === 'custom') return
   void store.setPreset(value ? (value as RangePreset) : null)
 }
 
@@ -100,8 +110,9 @@ onBeforeUnmount(() => {
       </label>
       <label class="orders-page__field">
         <span class="orders-page__sr">{{ t('adminOrders.period') }}</span>
-        <select :value="store.preset ?? ''" data-test="orders-range" @change="onPreset(($event.target as HTMLSelectElement).value)">
+        <select :value="rangeValue" data-test="orders-range" @change="onPreset(($event.target as HTMLSelectElement).value)">
           <option value="">{{ t('adminOrders.allDates') }}</option>
+          <option v-if="!store.preset && (store.from || store.to)" value="custom" data-test="orders-range-custom">{{ t('dashboard.ordersRange', { from: store.from ?? t('adminOrders.none'), to: store.to ?? t('adminOrders.none') }) }}</option>
           <option v-for="preset in rangePresets" :key="preset" :value="preset">{{ t(`reports.presets.${preset}`) }}</option>
         </select>
       </label>

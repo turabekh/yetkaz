@@ -1399,7 +1399,9 @@
         "Today and last 7 days: orders, revenue, average pick time, average delivery time, share of voice orders, stock alerts",
         "Every figure links to the list it was counted from"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-12-05T05:20:48Z",
+      "finished_at": "2026-12-05T05:47:23Z"
     },
     {
       "id": "F-408",

@@ -42,6 +42,7 @@ from app.core.orders.cart import CartService
 from app.core.orders.placement import OrderPlacementService
 from app.core.orders.status import OrderStatusService
 from app.core.payments.service import PaymentService
+from app.core.reports.dashboard import DashboardService
 from app.core.reports.service import ReportService
 from app.core.sales.quick_sell import SaleService
 from app.core.sales.returns import PosService
@@ -455,3 +456,12 @@ def get_operator_console(
 
 
 Consoles = Annotated[OperatorConsole, Depends(get_operator_console)]
+
+
+def get_dashboard_service(
+    request: Request, session: DbSession, context: AuditCtx
+) -> DashboardService:
+    return request.app.state.dashboard_service(session, context)
+
+
+DashboardSvc = Annotated[DashboardService, Depends(get_dashboard_service)]

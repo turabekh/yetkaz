@@ -13,6 +13,7 @@ import {
 import type { ApprovalDecision, PaymentMethod } from '../api/orders'
 import { presetRange, type RangePreset } from '../domain/reportRange'
 import { normalizeReason, reasonValid } from '../domain/adminOrders'
+import type { OrdersRouteFilters } from '../domain/dashboard'
 import { errorCodeOf } from '../i18n/errors'
 import { courierApi, type CourierApi, type CourierOption, type Delivery, type ProblemReason } from '../api/courier'
 import { collectsCash, parseCash, problemNoteMax } from '../domain/courier'
@@ -119,6 +120,16 @@ export const useAdminOrdersStore = defineStore('adminOrders', {
         this.to = null
       }
       return this.load(client, now)
+    },
+    applyRouteFilters(filters: OrdersRouteFilters) {
+      this.statuses = filters.statuses
+      this.preset = null
+      this.from = filters.from
+      this.to = filters.to
+      this.q = ''
+      this.source = filters.source
+      this.paymentMethod = filters.paymentMethod
+      this.paymentStatus = null
     },
     setSearch(q: string, client?: AdminOrdersApi) {
       this.q = q

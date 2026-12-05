@@ -65,6 +65,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Worker tests: jobs are claimed oldest-first across all stores, and other committed tests leave queued jobs; make the job under test the oldest (set run_at far in the past) or the worker runs someone else's job. (2026-11-18)
 - Timing tests in the full suite run against a bloated test DB under load: ANALYZE the table inside the test after bulk inserts, otherwise p95 can jump 10x (F-205 search 30 ms → 330 ms). (2026-11-19)
 - Rows created in one transaction with the app clock share created_at and UUIDv7 ids are random within a millisecond: never assert on the DB order of such rows without an explicit sequence; compare sorted values. (2026-11-20)
+- Never start a second make verify/pytest while one may still run: killing the host 'docker compose exec' (or a Bash tool timeout) leaves pytest running inside the py container, and two runs on yetkaz_test give mass UniqueViolation/409 errors. Run verify with nohup in the background and poll; check /proc in the py container for pytest before rerunning. (2026-12-05)
 
 ## voice
 

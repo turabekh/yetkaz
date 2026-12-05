@@ -23,6 +23,7 @@ import { useAdminOrderStore } from './adminOrders'
 import { useOperationsStore } from './operations'
 import { useVoiceStore } from './voice'
 import { useAliasesStore } from './aliases'
+import { useDashboardItemsStore, useDashboardStore } from './dashboard'
 
 export type SessionStatus = 'unknown' | 'signed_in' | 'signed_out'
 
@@ -59,6 +60,8 @@ function resetSessionScopedStores() {
   usePaymentsStore().resetForSession()
   useBuyAgainStore().resetForSession()
   useAdminOrderStore().$reset()
+  useDashboardStore().resetForSession()
+  useDashboardItemsStore().resetForSession()
   useOperationsStore().resetForSession()
   useVoiceStore().resetForSession()
   useAliasesStore().resetForSession()

@@ -253,6 +253,9 @@ class StockOverviewService:
     async def low_default(self, store_id: str) -> Decimal:
         return Decimal(await self.settings.get("inventory.low_default", store_id))
 
+    async def summary(self, store_id: str) -> StockSummary:
+        return await self.repo.summary(store_id, await self.low_default(store_id))
+
     async def stock(
         self,
         store_id: str,

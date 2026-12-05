@@ -11,6 +11,7 @@ from app.api.admin.aliases import router as aliases_router
 from app.api.admin.audit import router as audit_router
 from app.api.admin.categories import router as categories_router
 from app.api.admin.couriers import router as admin_couriers_router
+from app.api.admin.dashboard import router as dashboard_router
 from app.api.admin.dev import router as dev_router
 from app.api.admin.flags import router as admin_flags_router
 from app.api.admin.orders import router as admin_orders_router
@@ -110,7 +111,7 @@ from app.infra.payments import (
     payment_service_factory,
 )
 from app.infra.picking import picking_service_factory
-from app.infra.reports import report_service_factory
+from app.infra.reports import dashboard_service_factory, report_service_factory
 from app.infra.sales import pos_service_factory, sale_service_factory, shift_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
 from app.infra.voice import llm_adapters_state, stt_adapters_state
@@ -211,6 +212,7 @@ def create_app(
     application.state.payme_throttle = ClickThrottle()
     application.state.board_service = board_service_factory(clock)
     application.state.report_service = report_service_factory(clock)
+    application.state.dashboard_service = dashboard_service_factory(clock)
     application.state.messenger = build_messenger()
     application.state.alert_service = alert_service_factory(clock, application.state.messenger)
     application.state.alert_requests = alert_requests_factory(clock)
@@ -274,6 +276,7 @@ def create_app(
     application.include_router(stock_router)
     application.include_router(stocktakes_router)
     application.include_router(reports_router)
+    application.include_router(dashboard_router)
     application.include_router(catalog_router)
     application.include_router(cart_router)
     application.include_router(addresses_router)
