@@ -98,5 +98,8 @@ const navItems = computed(() =>
 .staff-nav__link.router-link-exact-active { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
 @media (max-width: 479px) {
   .layout-title__section { display: none; }
+  .layout-title { flex: 1 0 auto; }
+  .layout-profile-link { min-width: 40px; }
+  .staff-layout :deep(.q-toolbar) > .q-ml-sm { margin-left: 0; }
 }
 </style>

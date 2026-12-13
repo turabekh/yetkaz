@@ -113,6 +113,18 @@ describe('operations rules', () => {
     await first
     expect(store.board?.version).toBe('v2')
   })
+  it('clears the stale notice when a later version check succeeds without a change', async () => {
+    setActivePinia(createPinia())
+    const store = useOperationsStore()
+    const version = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ version: 'v1' })
+    const client = { board: () => Promise.resolve(board([card()])), version } as unknown as OperationsApi
+    await store.load(client)
+    await store.checkVersion(client)
+    expect(store.refreshFailed).toBe(true)
+    await store.checkVersion(client)
+    expect(store.refreshFailed).toBe(false)
+  })
+
   it('resets the board on sign-out so the next user sees nothing', async () => {
     setActivePinia(createPinia())
     const store = useOperationsStore()

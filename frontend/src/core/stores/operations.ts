@@ -72,6 +72,7 @@ export const useOperationsStore = defineStore('operations', {
         const { version } = await client.version()
         if (seq !== this.versionSeq) return
         if (this.board === null || version !== this.board.version) await this.load(client)
+        else this.refreshFailed = false
       } catch {
         if (seq === this.versionSeq) this.refreshFailed = true
       }

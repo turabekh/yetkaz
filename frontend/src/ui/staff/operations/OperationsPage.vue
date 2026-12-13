@@ -121,6 +121,8 @@ onBeforeUnmount(() => {
 .ops__muted, .ops__error { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
 .ops__muted { color: var(--ink-2); font-size: var(--text-sm); }
 .ops__error { color: var(--danger); }
+.ops__error[role='status'] { flex-wrap: nowrap; align-items: flex-start; font-size: var(--text-sm); line-height: 20px; }
+.ops__error[role='status'] .q-icon { flex: none; }
 .ops__chips { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-1); }
 .ops__chip { flex: none; min-height: var(--touch); padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--text-sm); }
 .ops__chip--active { background: var(--primary-tint); color: var(--primary); border-color: var(--primary); font-weight: 700; }
