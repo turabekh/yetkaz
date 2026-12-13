@@ -163,4 +163,8 @@ onMounted(() => {
 .audit-page__error { color: var(--danger); flex-wrap: wrap; }
 .audit-page__note { margin: 0; color: var(--ink-2); font-size: var(--text-sm); }
 .audit-page__more { display: flex; justify-content: center; }
+@media (max-width: 599px) {
+  .audit-filters__field { flex: 1 1 130px; min-width: 0; }
+  .audit-filters__field select, .audit-filters__field input { min-width: 0; width: 100%; box-sizing: border-box; }
+}
 </style>

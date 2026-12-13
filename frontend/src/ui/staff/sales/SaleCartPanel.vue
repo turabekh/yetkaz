@@ -161,4 +161,8 @@ onBeforeUnmount(() => {
   min-height: var(--touch); padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   font: inherit; font-size: var(--text-lg); color: var(--ink); background: var(--surface); width: 10rem;
 }
+@media (max-width: 599px) {
+  .quick-sell__search { min-width: 0; display: flex; flex-direction: column; }
+  .quick-sell__find input { width: 100%; min-width: 0; box-sizing: border-box; }
+}
 </style>

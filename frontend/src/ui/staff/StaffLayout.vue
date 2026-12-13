@@ -20,6 +20,8 @@ const $q = useQuasar()
 const compactHeader = computed(() => $q.screen.width > 0 && $q.screen.width < 480)
 const session = useSessionStore()
 const title = computed(() => t('layout.title', { app: t('app.name'), section: t('staff.title') }))
+const titleApp = computed(() => (title.value.startsWith(t('app.name')) ? t('app.name') : title.value))
+const titleSection = computed(() => title.value.slice(titleApp.value.length))
 const canSell = computed(() => hasAnyRole(session.roles ?? null, sellRoles))
 const canPick = computed(() => hasAnyRole(session.roles ?? null, pickRoles))
 const canDeliver = computed(() => hasAnyRole(session.roles ?? null, courierRoles))
@@ -59,7 +61,7 @@ const navItems = computed(() =>
     <q-header class="bg-primary text-white">
       <ImpersonationBanner />
       <q-toolbar>
-        <q-toolbar-title class="layout-title" data-test="layout-title">{{ title }}</q-toolbar-title>
+        <q-toolbar-title class="layout-title" data-test="layout-title">{{ titleApp }}<span class="layout-title__section">{{ titleSection }}</span></q-toolbar-title>
         <NewOrderAlertsHeader />
         <LocaleSwitch />
         <router-link to="/staff/profile" class="layout-profile-link" data-test="staff-profile-link" :aria-label="t('staffProfile.open')">
@@ -94,4 +96,7 @@ const navItems = computed(() =>
 }
 .staff-nav__badge { position: absolute; top: 2px; right: 6px; min-width: 20px; height: 20px; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--ink-inverse); color: var(--primary); font-size: var(--text-xs); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .staff-nav__link.router-link-exact-active { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
+@media (max-width: 479px) {
+  .layout-title__section { display: none; }
+}
 </style>

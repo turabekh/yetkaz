@@ -169,4 +169,12 @@ function onToggle(event: Event) {
 .setting-row__error { color: var(--danger); }
 .setting-row__saved { color: var(--primary); }
 .setting-row__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+@media (max-width: 599px) {
+  .setting-row { gap: var(--space-2); padding: var(--space-3); }
+  .setting-row__text, .setting-row__control { flex: 1 1 100%; }
+  .setting-row__control { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .setting-row__control > input[type='text'], .setting-row__control > select, .setting-row__control > textarea { flex: 1 1 140px; min-width: 0; }
+  .setting-row__error, .setting-row__saved, .setting-row__env { flex: 1 1 100%; }
+  .setting-row__actions { flex: none; margin-left: auto; }
+}
 </style>

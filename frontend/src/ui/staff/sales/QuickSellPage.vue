@@ -117,4 +117,10 @@ onBeforeUnmount(() => stopWedge?.())
 .quick-sell__total { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--text-lg); }
 .quick-sell__done { padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; }
 .quick-sell__done-icon { color: var(--primary); }
+@media (max-width: 599px) {
+  .quick-sell__body { padding: var(--space-3) var(--space-4) var(--space-8); }
+  .quick-sell__title { font-size: var(--text-xl); }
+  .quick-sell__cash .quick-sell__weight { flex: 1 1 140px; min-width: 0; }
+  .quick-sell__cash .quick-sell__weight-input { width: 100%; box-sizing: border-box; }
+}
 </style>

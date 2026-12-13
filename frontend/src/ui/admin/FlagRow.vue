@@ -111,4 +111,9 @@ function onChange(event: Event) {
 .flag-row__error, .flag-row__saved { display: flex; align-items: center; gap: var(--space-1); margin: 0; font-size: var(--text-sm); }
 .flag-row__error { color: var(--danger); }
 .flag-row__saved { color: var(--primary); }
+@media (max-width: 599px) {
+  .flag-row { flex-wrap: nowrap; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); }
+  .flag-row__text { flex: 1 1 auto; }
+  .flag-row__control { flex: none; align-items: flex-end; }
+}
 </style>

@@ -49,6 +49,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Camera/media readers need a stopped flag checked after every await in start(); otherwise Stop or unmount during a pending getUserMedia leaves the camera on. (2026-11-18)
 - A global request queue needs a client-side timeout (AbortController) or one hung request blocks every later write; AbortSignal.timeout isn't driven by vitest fake timers, use AbortController + setTimeout. (2026-11-18)
 - Browser alerts: an AudioContext created without a user gesture (e.g. on reload with a remembered preference) starts suspended; resume it in the play call and on the first pointerdown/keydown. Chrome throttles timers in tabs hidden for 5+ minutes to about once a minute, so in-page polling is not a reliable background alert; Telegram is. new Notification() throws on Android Chrome; use the service worker registration. Use a per-item notification tag so repeats make sound. (2026-12-13)
+- Quasar gives h1-h6 very tall line-heights (blank gap above page titles); app.scss resets them to 1.25, so set line-height on a heading only when it must differ. Phone screenshots of every page: run a Playwright script in the e2e container with a 360x760 mobile context and view contact sheets. (2026-12-13)
 
 ## bot
 

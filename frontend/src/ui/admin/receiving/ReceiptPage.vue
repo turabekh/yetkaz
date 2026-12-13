@@ -275,4 +275,9 @@ onBeforeUnmount(() => {
 .receipt-page__bar { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) 0; background: var(--ground); border-top: 1px solid var(--line); }
 .receipt-page__actions, .receipt-page__confirm { display: flex; flex-direction: column; gap: var(--space-2); }
 .receipt-page__confirm p { margin: 0; }
+@media (max-width: 599px) {
+  .receipt-page__line { gap: var(--space-1); padding: var(--space-2) var(--space-3); }
+  .receipt-page__field { min-width: 96px; font-size: var(--text-xs); }
+  .receipt-page__field input, .receipt-page__field select { min-height: 42px; min-width: 0; width: 100%; box-sizing: border-box; padding: 0 var(--space-2); }
+}
 </style>

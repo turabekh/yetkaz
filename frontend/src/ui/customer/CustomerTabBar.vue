@@ -60,7 +60,7 @@ const tabs = computed(() => [
   color: var(--ink-2);
   text-decoration: none;
 }
-.tab-bar__tab--active { color: var(--primary); font-weight: 700; }
+.tab-bar__tab--active { color: var(--primary); font-weight: 600; }
 .tab-bar__tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .tab-bar__icon { position: relative; display: inline-flex; }
 .tab-bar__badge {
@@ -78,5 +78,5 @@ const tabs = computed(() => [
   line-height: 18px;
   text-align: center;
 }
-.tab-bar__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); line-height: 14px; }
+.tab-bar__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 14px; }
 </style>

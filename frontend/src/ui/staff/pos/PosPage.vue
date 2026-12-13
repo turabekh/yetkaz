@@ -184,4 +184,7 @@ onBeforeUnmount(() => stopWedge?.())
 .pos__total { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--text-lg); }
 .pos__done { padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; }
 .pos__done-icon { color: var(--primary); }
+@media (max-width: 599px) {
+  .pos__field .pos__input { width: 100%; box-sizing: border-box; }
+}
 </style>
