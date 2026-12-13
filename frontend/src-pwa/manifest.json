@@ -1,9 +1,20 @@
 {
+  "id": "/",
   "name": "Yetkaz",
   "short_name": "Yetkaz",
+  "description": "Doʻkondan uyga yetkazib berish",
+  "lang": "uz",
+  "start_url": "/",
+  "scope": "/",
   "orientation": "portrait",
   "background_color": "#F3F5F2",
   "theme_color": "#0B6E4F",
   "display": "standalone",
-  "icons": []
+  "display_override": ["standalone", "minimal-ui"],
+  "categories": ["shopping", "food"],
+  "icons": [
+    { "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

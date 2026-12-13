@@ -1,4 +1,5 @@
 import { defineConfig } from '#q-app'
+import { bypassServerRoutes } from './src-pwa/serviceWorkerBypass'
 
 export default defineConfig(() => ({
   boot: ['app'],
@@ -27,6 +28,7 @@ export default defineConfig(() => ({
     plugins: ['Notify']
   },
   pwa: {
-    workboxMode: 'GenerateSW'
+    workboxMode: 'GenerateSW',
+    extendPWAGenerateSWOptions: bypassServerRoutes
   }
 }))

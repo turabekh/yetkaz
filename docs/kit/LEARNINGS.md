@@ -19,6 +19,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - Images must build before the project files exist. Dockerfiles here install only the toolchain; dependencies are installed at container start into named volumes (`/venv`, `/web/node_modules`).
 - If Docker Desktop is not running, every `make` target fails with a socket error. That is a human problem: write it in INBOX and stop.
 - After changing `pyproject.toml` or `package.json`, restart the container (`make restart`) so the entry script syncs dependencies.
+- Smoke-test docker-compose.prod.yml locally with --env-file /dev/null, SITE_ADDRESS=localhost, HTTP_PORT=8080, HTTPS_PORT=8443 and throwaway secrets (curl -k against https://localhost:8443), never with the real .env: a real bot token would re-point the live webhook. Tear down with down -v and delete ./backups. (2026-12-13)
 
 ## backend
 
@@ -75,6 +76,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 ## verify
 
 - make verify takes ~12 min with e2e; builders cut off at 15 min should each take one narrow slice (port+adapter, jobs, endpoints+cancel) rather than a whole Part A (2026-12-04)
+- Never start make verify from a shell that sourced throwaway env (OWNER_PASSWORD, POSTGRES_PASSWORD, SITE_ADDRESS): compose interpolation prefers the shell over .env and the e2e owner login fails with 401. Use a fresh shell. (2026-12-13)
 
 ## external docs
 

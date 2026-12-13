@@ -10,6 +10,7 @@ import { accountPath, customerSignInPath, isCustomer } from '../../core/auth/acc
 import { translateErrorCode } from '../../core/i18n/errors'
 import * as telegram from '../../core/telegram'
 import CartBar from './cart/CartBar.vue'
+import InstallBanner from './InstallBanner.vue'
 import { useCartStore } from '../../core/stores/cart'
 import { useBuyAgainStore } from '../../core/stores/buyAgain'
 import { cartOwner } from '../../core/domain/cart'
@@ -132,6 +133,7 @@ onUnmounted(() => {
         <span>{{ telegramErrorText }}</span>
         <router-link data-test="telegram-phone-link" class="customer-telegram-note__link" :to="customerSignInPath">{{ t('telegram.usePhone') }}</router-link>
       </div>
+      <InstallBanner v-if="route.name === 'customer-home'" />
       <router-view />
       <CartBar />
     </q-page-container>

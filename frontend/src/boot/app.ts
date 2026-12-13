@@ -4,6 +4,7 @@ import { createI18n } from 'vue-i18n'
 import { defaultLocale, fallbackLocale, messages } from '../core/i18n'
 import { outlinedIcon } from '../core/icons'
 import { useFlagsStore } from '../core/stores/flags'
+import { useInstallStore } from '../core/stores/install'
 import { loadTelegramScript } from '../core/telegram'
 
 export default defineBoot(async ({ app }) => {
@@ -13,5 +14,6 @@ export default defineBoot(async ({ app }) => {
   app.use(pinia)
   app.use(createI18n({ legacy: false, locale: defaultLocale, fallbackLocale, messages }))
   void useFlagsStore(pinia).load()
+  if (typeof window !== 'undefined') useInstallStore(pinia).listen(window)
   if (typeof document !== 'undefined' && typeof window !== 'undefined') await loadTelegramScript(document, window.location)
 })
