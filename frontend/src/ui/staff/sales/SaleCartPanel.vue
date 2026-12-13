@@ -164,5 +164,10 @@ onBeforeUnmount(() => {
 @media (max-width: 599px) {
   .quick-sell__search { min-width: 0; display: flex; flex-direction: column; }
   .quick-sell__find input { width: 100%; min-width: 0; box-sizing: border-box; }
+  .quick-sell__line { padding: var(--space-2) var(--space-3); gap: var(--space-1); }
+  .quick-sell__line-controls { flex-wrap: nowrap; align-items: flex-end; }
+  .quick-sell__line-controls :deep(.app-button--quiet) { flex: none; padding: 0 var(--space-2); color: var(--ink-2); }
+  .quick-sell__line-controls :deep(.app-button--quiet .app-button__content > span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .quick-sell__weight-input { width: 8rem; }
 }
 </style>

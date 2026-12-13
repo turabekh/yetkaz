@@ -261,7 +261,7 @@ const en: Messages = {
   delivery: { title: 'Delivery', fee: 'Delivery', free: 'Free', toFree: 'Add {amount} more for free delivery', total: 'Total', noAddress: 'No delivery address yet.', addAddress: 'Add address', changeAddress: 'Change address', loading: 'Checking delivery', loadError: 'Could not check delivery.' },
   deliveryZones: { title: 'Delivery zones', intro: 'Circles on the map with a flat fee. The nearest zone that contains the address wins.', add: 'Add zone', addTitle: 'New zone', editTitle: 'Edit {name}', deleteTitle: 'Delete {name}?', deleteText: 'Addresses in this area will no longer get delivery from this zone.', name: 'Name', centre: 'Centre (tap the map)', centreSet: 'Centre: {lat}, {lng}', centreNone: 'Tap the map to set the centre.', radius: 'Radius, km', km: '{km} km', fee: 'Fee', freeFrom: 'Free from', freeFromGlobal: 'Store setting', freeFromHint: 'Leave blank to use the store setting. Enter 0 to make delivery always free.', centreAtMap: 'Set centre at map centre', lat: 'Latitude', lng: 'Longitude', globalFreeFrom: 'Store-wide free delivery amount is in Settings', active: 'Active', on: 'Active', off: 'Off', status: 'Status', edit: 'Edit', delete: 'Delete', save: 'Save', cancel: 'Cancel', loading: 'Loading', retry: 'Try again', empty: 'No delivery zones yet.', map: 'Zone map', mapLoading: 'Loading map', mapError: 'Could not load the map.' },
   money: { unit: 'sum' },
-  units: { piece: 'pcs', kg: 'kg', litre: 'l' },
+  units: { piece: 'pcs', kg: 'kg', litre: 'l', l: 'l', pack: 'pack' },
   layout: { title: '{app} · {section}' },
   locale: {
     label: 'Language',

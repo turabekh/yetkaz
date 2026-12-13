@@ -259,7 +259,7 @@ export default {
   delivery: { title: 'Yetkazib berish', fee: 'Yetkazib berish', free: 'Bepul', toFree: 'Yana {amount} qoʻshsangiz bepul', total: 'Jami', noAddress: 'Yetkazib berish manzili yoʻq.', addAddress: 'Manzil qoʻshish', changeAddress: 'Manzilni oʻzgartirish', loading: 'Yetkazib berish tekshirilmoqda', loadError: 'Yetkazib berishni tekshirib boʻlmadi.' },
   deliveryZones: { title: 'Yetkazib berish hududlari', intro: 'Xaritadagi doiralar va qatʼiy narx. Manzil tushgan eng yaqin hudud tanlanadi.', add: 'Hudud qoʻshish', addTitle: 'Yangi hudud', editTitle: '{name} ni tahrirlash', deleteTitle: '{name} oʻchirilsinmi?', deleteText: 'Bu hududdagi manzillarga bu hudud boʻyicha yetkazib berilmaydi.', name: 'Nomi', centre: 'Markaz (xaritaga bosing)', centreSet: 'Markaz: {lat}, {lng}', centreNone: 'Markazni tanlash uchun xaritaga bosing.', radius: 'Radius, km', km: '{km} km', fee: 'Narx', freeFrom: 'Bepul (dan)', freeFromGlobal: 'Doʻkon sozlamasi', freeFromHint: 'Doʻkon sozlamasini ishlatish uchun boʻsh qoldiring. 0 kiritsangiz, yetkazib berish doim bepul.', centreAtMap: 'Markazni xarita markaziga qoʻyish', lat: 'Kenglik', lng: 'Uzunlik', globalFreeFrom: 'Umumiy bepul yetkazish summasi sozlamalarda', active: 'Faol', on: 'Faol', off: 'Oʻchirilgan', status: 'Holat', edit: 'Tahrirlash', delete: 'Oʻchirish', save: 'Saqlash', cancel: 'Bekor qilish', loading: 'Yuklanmoqda', retry: 'Qayta urinish', empty: 'Hozircha hududlar yoʻq.', map: 'Hududlar xaritasi', mapLoading: 'Xarita yuklanmoqda', mapError: 'Xaritani yuklab boʻlmadi.' },
   money: { unit: 'soʻm' },
-  units: { piece: 'dona', kg: 'kg', litre: 'l' },
+  units: { piece: 'dona', kg: 'kg', litre: 'l', l: 'l', pack: 'oʻram' },
   layout: { title: '{app} · {section}' },
   locale: {
     label: 'Til',

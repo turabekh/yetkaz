@@ -240,4 +240,21 @@ onBeforeUnmount(() => store.$reset())
 .count-page__totals { padding-top: var(--space-2); border-top: 1px solid var(--line); }
 .count-page__bar { position: sticky; bottom: 0; padding: var(--space-3) 0; background: var(--ground); border-top: 1px solid var(--line); }
 .count-page__confirm p { margin: 0; }
+@media (max-width: 599px) {
+  .count-page__filters { flex-wrap: nowrap; }
+  .count-page__filters :deep(.app-button), .count-page__tabs :deep(.app-button) { flex: 1 1 auto; min-width: 0; padding: 0 var(--space-1); font-size: var(--text-sm); white-space: nowrap; }
+  .count-page__line { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; align-items: center; gap: 0 var(--space-3); padding: var(--space-2) var(--space-3); }
+  .count-page__line > strong { grid-column: 1; font-size: var(--text-sm); }
+  .count-page__line > .count-page__muted { grid-column: 1; font-size: var(--text-xs); }
+  .count-page__line > .count-page__field { grid-column: 2; grid-row: 1 / span 2; }
+  .count-page__line > .count-page__field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .count-page__line > .count-page__field input { width: 100%; min-width: 0; box-sizing: border-box; text-align: right; }
+  .count-page__review .count-page__line { display: flex; align-items: stretch; gap: var(--space-2); }
+  .count-page__review .count-page__line > strong { font-size: var(--text-md); }
+  .count-page__bar { gap: var(--space-1); padding: var(--space-2) 0; }
+  .count-page__bar > :deep(.app-button--quiet) { min-height: 36px; font-size: var(--text-sm); }
+  .count-page__confirm { display: grid; grid-template-columns: 1fr 1fr; }
+  .count-page__confirm p { grid-column: 1 / -1; font-size: var(--text-sm); }
+  .count-page__confirm :deep(.app-button) { min-width: 0; padding: 0 var(--space-2); }
+}
 </style>

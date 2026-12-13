@@ -186,5 +186,15 @@ onBeforeUnmount(() => stopWedge?.())
 .pos__done-icon { color: var(--primary); }
 @media (max-width: 599px) {
   .pos__field .pos__input { width: 100%; box-sizing: border-box; }
+  .pos__body { padding: var(--space-3) var(--space-4) var(--space-8); }
+  .pos__head { gap: 0 var(--space-3); justify-content: flex-start; }
+  .pos__head .pos__title { flex-basis: 100%; font-size: var(--text-xl); }
+  .pos__head .pos__link { min-height: 36px; gap: var(--space-1); font-size: var(--text-sm); white-space: nowrap; }
+  .pos__payment { flex-wrap: nowrap; }
+  .pos__method { position: relative; min-width: 0; gap: var(--space-1); font-size: var(--text-sm); white-space: nowrap; }
+  .pos__method input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .pos__method:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .pos__row { gap: var(--space-2) var(--space-4); }
+  .pos__row .pos__field { flex: 1; min-width: 0; }
 }
 </style>

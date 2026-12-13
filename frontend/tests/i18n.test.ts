@@ -9,6 +9,13 @@ function valuesOf(value: object): string[] {
 }
 
 describe('i18n catalogues', () => {
+  it('has a label for every unit the backend sends', () => {
+    for (const locale of locales) {
+      const units = (messages[locale] as { units: Record<string, string> }).units
+      for (const unit of ['piece', 'kg', 'l', 'pack']) expect(units[unit], ` `).toBeTruthy()
+    }
+  })
+
   it('defaults to Uzbek', () => {
     expect(defaultLocale).toBe('uz')
   })
