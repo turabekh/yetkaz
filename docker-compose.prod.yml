@@ -1,0 +1,184 @@
+name: yetkaz-prod
+
+x-app-environment: &app-environment
+  APP_ENV: prod
+  DATABASE_URL: postgresql+asyncpg://yetkaz:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/yetkaz
+  SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+  OWNER_USERNAME: ${OWNER_USERNAME:-owner}
+  OWNER_PASSWORD: ${OWNER_PASSWORD:?set OWNER_PASSWORD in .env}
+  DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:-}
+  SEED_ON_STARTUP: ${SEED_ON_STARTUP:-true}
+  REPO_DIR: /repo
+  FILE_STORAGE: local
+  FILES_DIR: /data
+  TRUSTED_PROXY_IPS: 172.30.42.10
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+  TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+  ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+  AISHA_API_KEY: ${AISHA_API_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  YANDEX_DELIVERY_TOKEN: ${YANDEX_DELIVERY_TOKEN:-}
+  CLICK_SERVICE_ID: ${CLICK_SERVICE_ID:-}
+  CLICK_MERCHANT_ID: ${CLICK_MERCHANT_ID:-}
+  CLICK_MERCHANT_USER_ID: ${CLICK_MERCHANT_USER_ID:-}
+  CLICK_SECRET_KEY: ${CLICK_SECRET_KEY:-}
+  PAYME_MERCHANT_ID: ${PAYME_MERCHANT_ID:-}
+  PAYME_LOGIN: ${PAYME_LOGIN:-}
+  PAYME_SECRET_KEY: ${PAYME_SECRET_KEY:-}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+x-app-build: &app-build
+  context: .
+  dockerfile: docker/py.prod.Dockerfile
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: yetkaz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: yetkaz
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yetkaz -d yetkaz"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      - internal
+
+  py:
+    build: *app-build
+    image: yetkaz-prod-app
+    environment: *app-environment
+    volumes:
+      - files:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8042/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+    logging: *logging
+    stop_grace_period: 30s
+    networks:
+      - internal
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8042"]
+
+  worker:
+    build: *app-build
+    image: yetkaz-prod-app
+    environment: *app-environment
+    volumes:
+      - files:/data
+    depends_on:
+      db:
+        condition: service_healthy
+      py:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+    stop_grace_period: 30s
+    networks:
+      - internal
+    command: ["python", "-m", "app.worker_main"]
+
+  bot:
+    build: *app-build
+    image: yetkaz-prod-app
+    environment:
+      <<: *app-environment
+      TELEGRAM_WEBHOOK_URL: https://${SITE_ADDRESS:?set SITE_ADDRESS in .env}/telegram/webhook
+      TELEGRAM_WEBHOOK_PORT: "8043"
+    volumes:
+      - files:/data
+    depends_on:
+      db:
+        condition: service_healthy
+      py:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8043/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    logging: *logging
+    stop_grace_period: 10s
+    networks:
+      - internal
+    command: ["python", "-m", "app.bot_main"]
+
+  proxy:
+    build:
+      context: .
+      dockerfile: docker/web.prod.Dockerfile
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      py:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      internal:
+        ipv4_address: 172.30.42.10
+
+  backup:
+    image: postgres:17-alpine
+    environment:
+      PGHOST: db
+      PGUSER: yetkaz
+      PGDATABASE: yetkaz
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_INTERVAL_SECONDS: "86400"
+      BACKUP_DIR: /backups
+      FILES_DIR: /data
+    volumes:
+      - ./docker/backup.sh:/usr/local/bin/backup.sh:ro
+      - ./backups:/backups
+      - files:/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      py:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      - internal
+    entrypoint: ["sh", "/usr/local/bin/backup.sh"]
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.30.42.0/24
+
+volumes:
+  pgdata:
+  files:
+  caddy_data:
+  caddy_config:

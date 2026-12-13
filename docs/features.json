@@ -1438,7 +1438,9 @@
         "Production compose file with TLS proxy, webhook mode for the bot, backups and an environment reference",
         "A written checklist for first deploy and for updates"
       ],
-      "status": "todo"
+      "status": "done",
+      "started_at": "2026-12-13T04:52:30Z",
+      "finished_at": "2026-12-13T05:33:29Z"
     }
   ]
 }

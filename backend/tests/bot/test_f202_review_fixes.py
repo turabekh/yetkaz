@@ -124,7 +124,11 @@ async def test_valid_token_reaches_polling_after_network_retries(monkeypatch) ->
     async def sleep(delay: float) -> None:
         delays.append(delay)
 
+    async def delete_webhook(self, **kwargs) -> bool:
+        return True
+
     monkeypatch.setattr(Bot, "me", me)
+    monkeypatch.setattr(Bot, "delete_webhook", delete_webhook)
     monkeypatch.setattr(Dispatcher, "start_polling", start_polling)
     await bot_runner.run_bot(
         "postgresql+asyncpg://unused/none", asyncio.Event(), token=TOKEN, sleep=sleep

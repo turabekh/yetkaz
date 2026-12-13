@@ -2,6 +2,7 @@ import logging
 import re
 
 REDACTED = "[redacted]"
+UNFORMATTABLE = "log record could not be formatted"
 BOT_URL_TOKEN = re.compile(r"bot\d+:[\w-]{20,}")
 
 
@@ -18,9 +19,38 @@ class TokenRedactionFilter(logging.Filter):
         self.secrets = tuple(s for s in secrets if s)
         self.formatter = logging.Formatter()
 
-    def filter(self, record: logging.LogRecord) -> bool:
-        record.msg = redact(record.getMessage(), self.secrets)
+    def redact_argument(self, value: object) -> object:
+        text = str(value)
+        cleaned = redact(text, self.secrets)
+        return value if cleaned == text else cleaned
+
+    def redact_message(self, record: logging.LogRecord) -> None:
+        try:
+            rendered = record.getMessage()
+        except Exception:
+            record.msg = UNFORMATTABLE
+            record.args = None
+            return
+        cleaned = redact(rendered, self.secrets)
+        if cleaned == rendered:
+            return
+        original = (record.msg, record.args)
+        try:
+            record.msg = redact(str(record.msg), self.secrets)
+            if isinstance(record.args, dict):
+                record.args = {k: self.redact_argument(v) for k, v in record.args.items()}
+            elif record.args:
+                record.args = tuple(self.redact_argument(v) for v in record.args)
+            kept = record.getMessage()
+            if redact(kept, self.secrets) == kept:
+                return
+        except Exception:
+            record.msg, record.args = original
+        record.msg = cleaned
         record.args = None
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        self.redact_message(record)
         if record.exc_info:
             record.exc_text = redact(self.formatter.formatException(record.exc_info), self.secrets)
             record.exc_info = None

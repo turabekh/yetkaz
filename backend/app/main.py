@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.api.addresses.router import public_router as public_maps_router
 from app.api.addresses.router import router as addresses_router
@@ -123,14 +124,18 @@ from app.infra.voice_proposals import (
     proposal_service_factory,
 )
 from app.seed import seed_owner_safely
-from app.settings import AppSettings, get_settings
+from app.settings import AppSettings, get_settings, trusted_proxies, usable_secret_key
 from app.version import app_version
 
 logger = logging.getLogger("app.main")
 
 
-PLACEHOLDER_SECRET_KEY = "change-me-to-a-long-random-string"
-MIN_SECRET_KEY_BYTES = 32
+def install_trusted_proxies(application: FastAPI, raw: str) -> bool:
+    hosts = trusted_proxies(raw)
+    if not hosts:
+        return False
+    application.add_middleware(ProxyHeadersMiddleware, trusted_hosts=hosts)
+    return True
 
 
 def resolve_secret_key(settings: AppSettings, secret_key: str | None) -> str:
@@ -138,7 +143,7 @@ def resolve_secret_key(settings: AppSettings, secret_key: str | None) -> str:
     if settings.secure_cookies:
         if not key:
             raise RuntimeError("SECRET_KEY must be set outside dev and test")
-        if key == PLACEHOLDER_SECRET_KEY or len(key.encode()) < MIN_SECRET_KEY_BYTES:
+        if not usable_secret_key(key):
             raise RuntimeError("SECRET_KEY must be a random string of at least 32 bytes")
         return key
     if key:
@@ -306,6 +311,8 @@ def create_app(
     application.include_router(staff_operations_router)
     application.include_router(staff_new_orders_router)
     application.include_router(staff_voice_router)
+    # AI-CONTEXT: must stay the last add_middleware (outermost) so request.client.host is proxied
+    install_trusted_proxies(application, settings.trusted_proxy_ips)
     return application
 
 

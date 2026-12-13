@@ -13,7 +13,14 @@ async def run() -> None:
     loop = asyncio.get_running_loop()
     for signum in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(signum, stop.set)
-    await run_bot(get_settings().database_url, stop)
+    settings = get_settings()
+    await run_bot(
+        settings.database_url,
+        stop,
+        webhook_url=settings.telegram_webhook_url,
+        webhook_port=settings.telegram_webhook_port,
+        secret_key=settings.secret_key,
+    )
 
 
 def main() -> None:

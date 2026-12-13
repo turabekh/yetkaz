@@ -17,6 +17,7 @@ dependencies = [
     "python-multipart==0.0.20",
     "aiogram==3.22.0",
     "anthropic==1.17.0",
+    "httpx>=0.28.1",
 ]
 
 [dependency-groups]
@@ -27,6 +28,7 @@ dev = [
     "httpx",
     "import-linter",
     "hypothesis==6.122.3",
+    "pyyaml>=6.0.3",
 ]
 
 [build-system]

@@ -30,15 +30,26 @@ from app.infra.messaging import (
 )
 from app.infra.picking import order_cancel_tap_scope, substitution_tap_scope
 from app.infra.telegram.messenger import TelegramMessenger
+from app.infra.telegram.webhook import serve_webhook, webhook_path, webhook_secret
 from app.infra.voice import voice_intake_factory
 from app.infra.voice_proposals import proposal_tap_scope
 from app.infra.worker import main_store
+from app.settings import usable_secret_key
 
 log = logging.getLogger("app.bot")
 IDLE_LINE = "bot idle: TELEGRAM_BOT_TOKEN not set"
 MALFORMED_LINE = "bot idle: TELEGRAM_BOT_TOKEN set but malformed"
 REJECTED_LINE = "bot idle: token rejected by Telegram"
+WEBHOOK_URL_LINE = (
+    "bot idle: TELEGRAM_WEBHOOK_URL must be an https URL with a path and no query; not polling"
+)
+WEBHOOK_SECRET_LINE = (
+    "bot idle: webhook mode needs SECRET_KEY set to a random string of at least 32 bytes"
+)
+POLLING = "polling"
+WEBHOOK = "webhook"
 MAX_BACKOFF = 60.0
+DEFAULT_WEBHOOK_PORT = 8043
 
 
 def chat_scope(unit_of_work: Any, clock: Clock) -> Any:
@@ -138,17 +149,46 @@ async def reach_telegram(bot: Bot, stop: asyncio.Event, sleep: Any = asyncio.sle
     return "stopped"
 
 
+def bot_mode(webhook_url: str) -> str:
+    return WEBHOOK if webhook_url.strip() else POLLING
+
+
+def webhook_refusal(webhook_url: str, secret_key: str) -> str | None:
+    if webhook_path(webhook_url) is None:
+        return WEBHOOK_URL_LINE
+    if not usable_secret_key(secret_key):
+        return WEBHOOK_SECRET_LINE
+    return None
+
+
+async def clear_webhook(bot: Bot) -> None:
+    try:
+        await bot.delete_webhook(drop_pending_updates=False)
+    except (TelegramNetworkError, TelegramServerError, OSError, TimeoutError) as exc:
+        log.warning("bot could not delete the webhook before polling (%s)", type(exc).__name__)
+
+
 async def run_bot(
     database_url: str,
     stop: asyncio.Event,
     token: str | None = None,
     sleep: Any = asyncio.sleep,
+    webhook_url: str = "",
+    webhook_port: int = DEFAULT_WEBHOOK_PORT,
+    secret_key: str = "",
 ) -> None:
     token = raw_bot_token() if token is None else token.strip()
     state = token_state(token)
     if state != TOKEN_USABLE:
         await idle(stop, IDLE_LINE if state == TOKEN_MISSING else MALFORMED_LINE)
         return
+    webhook_url = webhook_url.strip()
+    mode = bot_mode(webhook_url)
+    if mode == WEBHOOK:
+        refusal = webhook_refusal(webhook_url, secret_key)
+        if refusal is not None:
+            await idle(stop, refusal)
+            return
     bot = Bot(token)
     try:
         reached = await reach_telegram(bot, stop, sleep)
@@ -160,8 +200,20 @@ async def run_bot(
         try:
             unit_of_work = unit_of_work_factory(build_session_factory(engine))
             dispatcher = build_dispatcher(bot_services(unit_of_work, TelegramMessenger(bot)))
-            log.info("bot starting long polling")
-            await dispatcher.start_polling(bot, handle_signals=True)
+            if mode == WEBHOOK:
+                await serve_webhook(
+                    dispatcher,
+                    bot,
+                    webhook_url,
+                    webhook_path(webhook_url) or "",
+                    webhook_port,
+                    webhook_secret(secret_key),
+                    stop,
+                )
+            else:
+                await clear_webhook(bot)
+                log.info("bot starting long polling")
+                await dispatcher.start_polling(bot, handle_signals=True)
         finally:
             await engine.dispose()
     finally:

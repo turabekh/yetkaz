@@ -18,3 +18,4 @@ backend/eval/voice/samples/real/
 
 # Personal manual-test notes and credentials (never commit)
 local/
+backups/

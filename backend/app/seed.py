@@ -17,7 +17,7 @@ from app.core.accounts.staff import StaffService
 from app.core.catalog.seeding import CatalogSeeder, DemoCategory, demo_catalog_from_dict
 from app.core.errors import DomainError
 from app.infra.db.repos.catalog import SqlCategoryRepo, SqlProductRepo
-from app.settings import AppSettings, get_settings
+from app.settings import PLACEHOLDER_OWNER_PASSWORD, AppSettings, get_settings
 
 logger = logging.getLogger("app.seed")
 
@@ -65,6 +65,9 @@ async def seed_owner_safely(
 ) -> bool:
     if not settings.owner_password:
         logger.error("OWNER_PASSWORD is not set; the owner account was not seeded")
+        return False
+    if settings.owner_password == PLACEHOLDER_OWNER_PASSWORD and settings.secure_cookies:
+        logger.error("OWNER_PASSWORD is the example value; the owner account was not seeded")
         return False
     try:
         await ensure_store_and_owner(
