@@ -25,7 +25,7 @@ plan → build (delegate to a builder subagent) → `make verify` → reviewer s
 - **Never ask the human.** Look in `docs/DECISIONS.md`. If the answer is not there and a wrong guess would be expensive to undo, run `python3 scripts/kit.py block F-xxx "question"` and move to the next feature. Otherwise choose the simplest option and record it with `python3 scripts/kit.py decide "..."`.
 - **No feature blocks on a secret.** Every external service (Telegram, speech-to-text, LLM, Yandex, Click, Payme) sits behind a port with a fake adapter. Build and test against the fake. Add the real-key check to `docs/LIVE_CHECKS.md`.
 - **Docker only.** No host installs, no host `pip`, `npm`, `pytest`, `ruff`. Use `make <target>` or `docker compose exec`.
-- **Git.** Work on branch `dev`. Local commits only. Never push, never touch remotes, never `--no-verify`.
+- **Git.** Work on branch `dev`. Feature work is committed by `kit.py done`. The main agent may commit other work directly and may push `main` and `dev` to `origin`, but only when the human asks for it in the conversation. Subagents never commit or push. Never force-push, never touch remotes, never `--no-verify`.
 - **No comments and no docstrings** in code. The only exception is a single line starting `AI-CONTEXT:` where a future agent would otherwise make a wrong change. Names and tests carry the meaning.
 - **Tests with every change.** A feature without tests for its acceptance lines is not done.
 - **Layering.** Backend: `core` imports nothing from `infra`, `api`, `bot`. Frontend: `src/core` never imports Quasar or `src/ui`. Lint enforces both; fix the code, never the rule.

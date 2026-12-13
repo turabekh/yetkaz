@@ -16,6 +16,10 @@
       "Bash(git show*)",
       "Bash(git branch*)",
       "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git fetch . dev:main)",
+      "Bash(git push origin main)",
+      "Bash(git push origin dev)",
       "Bash(git restore *)",
       "Bash(git stash *)",
       "Bash(git switch dev*)",
@@ -40,7 +44,6 @@
       "Skill(optimize-agent)"
     ],
     "deny": [
-      "Bash(git push*)",
       "Bash(git remote *)",
       "Bash(sudo *)",
       "Read(./.env)",

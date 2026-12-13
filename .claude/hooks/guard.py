@@ -55,14 +55,27 @@ def first_words(segment):
     return words
 
 
-def check_bash(command, cfg):
-    if re.search(r"\bgit\s+(-C\s+\S+\s+)?push\b", command):
-        _lib.deny("Never push. Commits stay local on branch dev.")
+PUSH_ALLOWED = re.compile(r"git\s+push\s+origin\s+(main|dev)")
+
+
+def check_push(command, is_subagent):
+    pushes = [s for s in segments(command) if re.search(r"\bgit\s+(-C\s+\S+\s+)?push\b", s)]
+    if not pushes:
+        return
+    if is_subagent:
+        _lib.deny("Subagents never push. Only the main agent pushes, and only when the human asks.")
+    for seg in pushes:
+        if not PUSH_ALLOWED.fullmatch(seg):
+            _lib.deny("Only `git push origin main` and `git push origin dev` are allowed: no force, no other remotes, branches or flags.")
+
+
+def check_bash(command, cfg, is_subagent):
+    check_push(command, is_subagent)
     if re.search(r"\bgit\s+remote\s+(add|set-url|remove|rm)\b", command):
         _lib.deny("Do not touch git remotes.")
     if "--no-verify" in command:
         _lib.deny("Do not bypass checks with --no-verify.")
-    if re.search(r"\bgit\s+commit\b", command):
+    if is_subagent and re.search(r"\bgit\s+commit\b", command):
         _lib.deny("Commits are made by `python3 scripts/kit.py done F-xxx` (after a green `make verify`) or by `kit.py block`. Do not commit directly.")
     if re.search(r"\bgit\s+reset\s+--hard\b", command) or re.search(r"\bgit\s+clean\b", command):
         _lib.deny("Do not discard work with reset --hard or clean. To park work use `python3 scripts/kit.py block F-xxx \"question\"`.")
@@ -136,7 +149,7 @@ def main():
     rel = _lib.rel_path(ti.get("file_path") or ti.get("notebook_path") or "")
     budget(data, cfg, tool, rel)
     if tool == "Bash":
-        check_bash(ti.get("command") or "", cfg)
+        check_bash(ti.get("command") or "", cfg, bool(data.get("agent_id")))
     elif tool in EDIT_TOOLS:
         check_edit(tool, ti, data, cfg, rel)
     sys.exit(0)
