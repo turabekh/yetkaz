@@ -13,7 +13,7 @@ export default defineConfig(() => ({
     host: '0.0.0.0',
     port: 9042,
     open: false,
-    allowedHosts: ['localhost', 'web'],
+    allowedHosts: ['localhost', 'web', '.trycloudflare.com'],
     proxy: {
       '/api': {
         target: process.env.API_PROXY_TARGET ?? 'http://localhost:8042',
@@ -24,7 +24,7 @@ export default defineConfig(() => ({
   framework: {
     iconSet: 'material-icons-outlined',
     lang: 'uz-Latn',
-    plugins: []
+    plugins: ['Notify']
   },
   pwa: {
     workboxMode: 'GenerateSW'

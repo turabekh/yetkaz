@@ -9,6 +9,7 @@ Handler = Callable[[dict[str, Any], JobContext], Awaitable[None]]
 DAILY_ALERTS = "inventory.daily_alerts"
 PRUNE_GUEST_CARTS = "cart.prune_guest_carts"
 ORDER_NOTIFY = "order.notify"
+ORDER_STAFF_ALERT = "order.staff_alert"
 SUBSTITUTION_EXPIRE = "substitution.expire"
 SUBSTITUTION_NOTIFY = "substitution.notify"
 COURIER_CARD = "courier.card"
@@ -42,6 +43,7 @@ HANDLERS: dict[str, Handler] = {
     DAILY_ALERTS: unwired,
     PRUNE_GUEST_CARTS: unwired,
     ORDER_NOTIFY: unwired,
+    ORDER_STAFF_ALERT: unwired,
     SUBSTITUTION_EXPIRE: unwired,
     SUBSTITUTION_NOTIFY: unwired,
     COURIER_CARD: noop,

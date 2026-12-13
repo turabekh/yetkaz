@@ -182,6 +182,8 @@ const en: Messages = {
   catalog: {
     storeFallback: '[Store name]',
     addAddress: 'Add an address',
+    joinTitle: 'Sign in or create an account',
+    joinHint: 'To place and track orders and order by voice.',
     micTitle: 'What do you need? Say it',
     micHint: 'Hold the button and say your list: “two kilos of potatoes, a litre of oil”',
     search: 'Search',
@@ -296,7 +298,14 @@ const en: Messages = {
     signedInAs: 'Signed in as {username}',
     forbiddenTitle: 'No access to this section',
     forbiddenText: 'Your account has no role for this section. Sign in with another account.',
-    goHome: 'Go to home page'
+    goHome: 'Go to home page',
+    home: 'Home',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    customerPrompt: 'Are you a customer?',
+    customerSignIn: 'Sign in as a customer',
+    customerRegister: 'Create an account',
+    phoneHint: 'This looks like a phone number. Customers sign in with their phone on a separate page.'
   },
   impersonation: {
     banner: 'Viewing as {name}',
@@ -1014,6 +1023,7 @@ const en: Messages = {
   courier: { title: 'My deliveries', loading: 'Loading', loadError: 'Could not load deliveries.', retry: 'Retry', empty: 'No orders to deliver right now.', active: 'Active', doneToday: 'Done today', doneEmpty: 'No deliveries yet today.', cashTotal: 'Cash collected today', orderNumber: 'No. {number}', customerUnknown: 'Customer', landmark: 'Landmark: {landmark}', addressLine: '{street}, {house}', openMap: 'Open map', bags: '{n} bags', collect: 'To collect', paid: 'Paid', collected: 'Collected', pickedUp: 'Picked up', delivered: 'Delivered', problem: 'Problem', cashLabel: 'Cash collected, so‘m', cashInvalid: 'Enter the amount in whole so‘m.', confirm: 'Confirm', cancel: 'Cancel', problemTitle: 'What happened?', note: 'Note (optional)', send: 'Send', reasons: { no_answer: 'No answer', wrong_address: 'Wrong address', refused: 'Refused', other: 'Other' }, status: { assigned: 'Assigned to you', picked_up: 'On the way', delivered: 'Delivered', failed: 'Problem', cancelled: 'Cancelled', reassigned: 'Reassigned' } },
   staffNav: { voice: 'Voice orders', voiceBadge: '{n} waiting', operations: 'Operations', courier: 'Delivery', home: 'Home', picking: 'Picking', quickSell: 'Quick sell', pos: 'Till', sales: 'Sales' },
   picking: { pack: { title: 'How many bags?', bags: 'Number of bags', bagUnit: 'pcs', submit: 'Pack', cancel: 'Cancel', working: 'Packing', unresolved: 'This line is not closed yet' }, slip: { title: 'Packing slip № {number}', loading: 'Loading', loadError: 'Could not load the slip.', retry: 'Try again', back: 'Back', print: 'Print', customer: 'Customer', address: 'Address', addressLine: '{street}, {house}', landmark: 'Landmark: {landmark}', bags: '{n} bags', lines: 'Items', lineQty: '{qty} × {price}', substituteFor: 'Instead of “{name}”', outLine: 'Out of stock', changes: 'Changes', changeOut: '{name} — out of stock, removed', changeSub: '{substitute} instead of {name}', changeWeight: '{name}: {from} → {to}', noChanges: 'No changes', originalSubtotal: 'Original subtotal', subtotal: 'Items', deliveryFee: 'Delivery', total: 'Total', collect: 'To collect', paid: 'Paid', payment: 'Payment: {method}', paymentMethods: { cash: 'Cash', transfer: 'Card transfer', click: 'Click', payme: 'Payme' }, packedBy: 'Packed by {name} · {time}', packedAt: 'Packed at {time}', note: 'Note: {note}', customerUnknown: 'Customer' }, sub: { sheetTitle: '{name} not found', markOut: 'Mark as out of stock', offer: 'Offer a substitute', cancel: 'Cancel', search: 'Search for a substitute', searchEmpty: 'No product found.', searchError: 'Search failed.', searching: 'Searching', qty: 'Quantity', submit: 'Offer', back: 'Back', asked: 'Customer asked: «{name}» instead — waiting for reply', askedPending: 'Customer asked — waiting for reply', countdown: '{minutes}:{seconds}', out: 'Out of stock', substituted: 'Substituted', substituteOf: 'Instead of: {name}' }, weigh: { open: 'Enter weight for {name}', title: 'Enter the weight', requested: 'Requested {qty}', total: 'Line total', comma: 'Comma', back: 'Delete', submit: 'Confirm', cancel: 'Cancel', invalid: 'Enter the weight', weighedLine: 'Requested {requested} · weighed {picked}', awaiting: 'Waiting for the customer', rejected: 'Customer declined. Weigh again.', overHint: 'Above the allowed limit we ask the customer.', confirmOver: 'This is {pct}% more than requested. Ask the customer?', confirmAsk: 'Ask the customer', confirmBack: 'Weigh again' }, awaitingBadge: 'Waiting for the customer', queueTitle: 'Picking queue', loading: 'Loading', loadError: 'Could not load the queue.', retry: 'Retry', empty: 'No orders to pick.', orderNumber: 'No. {number}', title: 'Order No. {number}', customerAt: '{name} · {time}', customerUnknown: 'Customer', itemCount: '{done} / {total} items', minutesAgo: '{n} min ago', mine: 'Mine', takenBy: 'Taken by {name}', takenBySomeone: 'Taken by another picker', progressLabel: 'Picked lines', claim: 'Take', open: 'Open', progress: '{done} / {total}', zone: 'Row {zone}', noZone: 'No shelf', weighed: '{qty} · to weigh', pick: 'Mark {name} picked', unpick: 'Unmark {name}', picked: 'Picked', notFound: 'Not found', notFoundSoon: 'Not found is coming soon', policy: { call_me: 'Customer choice: if out — ask', best_match: 'Customer choice: if out — similar item', no_substitute: 'Customer choice: if out — do not replace' }, doneLeft: 'Picked · {n} left', done: 'Picked', packSoon: 'Packing comes in the next step', scan: 'Scan barcode', back: 'Back', pending: '{n} actions not sent', offline: 'Offline, will sync', loadListError: 'Could not load the list.', emptyList: 'The order has no items.' },
+  staffAlerts: { enable: 'Turn on sound and notifications for new orders', turnOff: 'Turn off sound and notifications for new orders', badge: 'New orders: {n}. Open', newOrder: 'New order №{number}', newOrders: '{n} new orders (№{number} and more)', notificationTitle: 'Yetkaz: new order' },
   staffHome: { operations: 'Operations', courier: 'Delivery', label: 'Staff menu', quickSell: 'Quick sell', pos: 'Till', sales: 'Today’s sales', empty: 'There are no sections for your role yet.', picking: 'Picking' },
   pos: {
     title: 'Till',

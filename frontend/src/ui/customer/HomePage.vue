@@ -7,7 +7,7 @@ import CatalogStatus from './catalog/CatalogStatus.vue'
 import CategoryTiles from './catalog/CategoryTiles.vue'
 import { useCatalogStore } from '../../core/stores/catalog'
 import { searchQuery } from '../../core/domain/catalog'
-import { addressesPath, customerSignInPath, isCustomer, newAddressPath, ordersListPath } from '../../core/auth/access'
+import { addressesPath, customerRegisterPath, customerSignInPath, isCustomer, newAddressPath, ordersListPath } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
 import BuyAgainRow from './buyAgain/BuyAgainRow.vue'
 import { useAddressOwner } from './address/useAddressOwner'
@@ -49,6 +49,23 @@ onMounted(() => {
         <q-icon name="o_receipt_long" size="22px" />
       </router-link>
     </header>
+
+    <section v-if="session.status === 'signed_out'" class="home__join" data-test="home-join">
+      <div class="home__join-text">
+        <h2 class="home__join-title">{{ t('catalog.joinTitle') }}</h2>
+        <p class="home__join-hint">{{ t('catalog.joinHint') }}</p>
+      </div>
+      <div class="home__join-actions">
+        <router-link :to="customerSignInPath" class="home__join-btn home__join-btn--primary" data-test="home-sign-in">
+          <q-icon name="o_login" size="20px" />
+          <span>{{ t('account.signIn') }}</span>
+        </router-link>
+        <router-link :to="customerRegisterPath" class="home__join-btn" data-test="home-register">
+          <q-icon name="o_person_add" size="20px" />
+          <span>{{ t('account.register') }}</span>
+        </router-link>
+      </div>
+    </section>
 
     <section class="home__mic" data-test="mic-block">
       <HomeVoice />
@@ -96,4 +113,12 @@ onMounted(() => {
 .home__search-input:focus-visible { outline: 2px solid var(--primary); }
 .home__section { display: flex; flex-direction: column; gap: var(--space-3); }
 .home__section-title { margin: 0; font-size: var(--text-lg); font-weight: 700; line-height: 24px; }
+.home__join { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.home__join-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1 1 220px; }
+.home__join-title { margin: 0; font-size: var(--text-lg); font-weight: 800; line-height: 24px; }
+.home__join-hint { margin: 0; font-size: var(--text-sm); line-height: 19px; color: var(--ink-2); }
+.home__join-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); flex: 1 1 260px; justify-content: flex-end; }
+.home__join-btn { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--touch); padding: 0 var(--space-4); border: 1px solid var(--primary); border-radius: var(--radius-md); background: var(--surface); color: var(--primary); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.home__join-btn--primary { background: var(--primary); color: var(--ink-inverse); }
+.home__join-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 </style>

@@ -47,6 +47,7 @@ Traps already hit, on this project or on the earlier kits it descends from (Jonl
 - A component with its own <form> rendered inside another form submits the outer form too (submit bubbles; .prevent does not stop it); scanner/search boxes inside forms use @keydown.enter.prevent and type=button. (2026-11-18)
 - Camera/media readers need a stopped flag checked after every await in start(); otherwise Stop or unmount during a pending getUserMedia leaves the camera on. (2026-11-18)
 - A global request queue needs a client-side timeout (AbortController) or one hung request blocks every later write; AbortSignal.timeout isn't driven by vitest fake timers, use AbortController + setTimeout. (2026-11-18)
+- Browser alerts: an AudioContext created without a user gesture (e.g. on reload with a remembered preference) starts suspended; resume it in the play call and on the first pointerdown/keydown. Chrome throttles timers in tabs hidden for 5+ minutes to about once a minute, so in-page polling is not a reliable background alert; Telegram is. new Notification() throws on Android Chrome; use the service worker registration. Use a per-item notification tag so repeats make sound. (2026-12-13)
 
 ## bot
 

@@ -4,10 +4,12 @@ from typing import Any
 from app.core.accounts.ports import LoginThrottle
 from app.core.audit.entities import AuditContext
 from app.core.clock import Clock
+from app.core.jobs.entities import JobContext
 from app.core.jobs.registry import Handler
 from app.core.jobs.service import JobsService
 from app.core.messaging.ports import Messenger
 from app.core.notifications.service import NotificationService, order_notify_handler
+from app.core.notifications.staff_alerts import StaffAlertService
 from app.core.orders.cart import CartService
 from app.core.orders.cart_jobs import CartPruneScheduler, prune_guest_carts_handler
 from app.core.telegram.service import CallbackService
@@ -18,6 +20,7 @@ from app.infra.db.repos.carts import SqlCartRepo
 from app.infra.db.repos.catalog import SqlProductRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.notifications import SqlNotificationRepo
+from app.infra.db.repos.staff_alerts import SqlStaffAlertRepo
 from app.infra.db.repos.telegram import SqlCallbackRepo
 from app.infra.inventory import inventory_service_factory
 
@@ -75,3 +78,18 @@ def notification_service_factory(
 
 def order_notify_job(clock: Clock, messenger: Messenger) -> Handler:
     return order_notify_handler(notification_service_factory(clock, messenger))
+
+
+def order_staff_alert_job(clock: Clock, messenger: Messenger) -> Handler:
+    settings = settings_service_factory(clock)
+
+    async def handle(payload: dict[str, Any], context: JobContext) -> None:
+        order_id = payload.get("order_id")
+        if not isinstance(order_id, str) or context.unit_of_work is None:
+            return
+        async with context.unit_of_work() as session:
+            await StaffAlertService(SqlStaffAlertRepo(session), settings(session), messenger).alert(
+                context.store_id, order_id
+            )
+
+    return handle

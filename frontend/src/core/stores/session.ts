@@ -24,6 +24,7 @@ import { useOperationsStore } from './operations'
 import { useVoiceStore } from './voice'
 import { useAliasesStore } from './aliases'
 import { useDashboardItemsStore, useDashboardStore } from './dashboard'
+import { useNewOrdersStore } from './newOrders'
 
 export type SessionStatus = 'unknown' | 'signed_in' | 'signed_out'
 
@@ -65,6 +66,7 @@ function resetSessionScopedStores() {
   useOperationsStore().resetForSession()
   useVoiceStore().resetForSession()
   useAliasesStore().resetForSession()
+  useNewOrdersStore().resetForSession()
 }
 
 const sessionScopedMessages = {

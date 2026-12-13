@@ -18,6 +18,9 @@ async function mountAt(path: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
+      { path: '/', component: blank },
+      { path: '/account/sign-in', component: blank },
+      { path: '/account/register', component: blank },
       { path: '/login', component: LoginPage },
       { path: '/admin', component: blank },
       { path: '/staff', component: blank },

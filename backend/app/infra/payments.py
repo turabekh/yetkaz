@@ -4,6 +4,7 @@ from typing import Any
 from app.core.audit.entities import AuditContext
 from app.core.clock import Clock
 from app.core.orders.board import BoardService
+from app.core.orders.new_orders import NewOrdersService
 from app.core.payments.click import ClickCallbacks
 from app.core.payments.payme import PaymeCallbacks
 from app.core.payments.service import PaymentService
@@ -14,6 +15,7 @@ from app.infra.accounts import (
 )
 from app.infra.db.repos.board import SqlBoardRepo
 from app.infra.db.repos.click import SqlClickRepo
+from app.infra.db.repos.new_orders import SqlNewOrdersRepo
 from app.infra.db.repos.orders import SqlOrderAdminRepo
 from app.infra.db.repos.payme import SqlPaymeRepo
 from app.infra.db.repos.payments import SqlPaymentRepo
@@ -29,6 +31,13 @@ def payment_service_factory(clock: Clock) -> Callable[..., PaymentService]:
             audit=audit(session, context),
             clock=clock,
         )
+
+    return build
+
+
+def new_orders_service_factory() -> Callable[..., NewOrdersService]:
+    def build(session: Any) -> NewOrdersService:
+        return NewOrdersService(repo=SqlNewOrdersRepo(session))
 
     return build
 

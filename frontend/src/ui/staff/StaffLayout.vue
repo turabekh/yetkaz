@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
 import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
 import SignOutButton from '../base/SignOutButton.vue'
+import NewOrderAlertsHeader from './alerts/NewOrderAlertsHeader.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
 import { courierRoles, hasAnyRole, operationsRoles, pickRoles, sellRoles } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
@@ -14,6 +16,8 @@ import { voicePollMs } from '../../core/domain/voice'
 
 useSurfaceLocale('staff')
 const { t } = useI18n()
+const $q = useQuasar()
+const compactHeader = computed(() => $q.screen.width > 0 && $q.screen.width < 480)
 const session = useSessionStore()
 const title = computed(() => t('layout.title', { app: t('app.name'), section: t('staff.title') }))
 const canSell = computed(() => hasAnyRole(session.roles ?? null, sellRoles))
@@ -55,12 +59,13 @@ const navItems = computed(() =>
     <q-header class="bg-primary text-white">
       <ImpersonationBanner />
       <q-toolbar>
-        <q-toolbar-title data-test="layout-title">{{ title }}</q-toolbar-title>
+        <q-toolbar-title class="layout-title" data-test="layout-title">{{ title }}</q-toolbar-title>
+        <NewOrderAlertsHeader />
         <LocaleSwitch />
         <router-link to="/staff/profile" class="layout-profile-link" data-test="staff-profile-link" :aria-label="t('staffProfile.open')">
           <q-icon name="account_circle" size="24px" />
         </router-link>
-        <SignOutButton class="q-ml-sm" />
+        <SignOutButton class="q-ml-sm" :compact="compactHeader" />
       </q-toolbar>
       <nav class="staff-nav" :aria-label="t('staffHome.label')">
         <router-link v-for="item in navItems" :key="item.to" :to="item.to" class="staff-nav__link" :data-test="item.test">
@@ -77,6 +82,7 @@ const navItems = computed(() =>
 </template>
 
 <style scoped>
+.layout-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .layout-profile-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch); min-height: var(--touch); margin-left: var(--space-2); color: var(--ink-inverse); border-radius: var(--radius-pill); }
 .layout-profile-link:focus-visible { outline: 2px solid var(--ink-inverse); }
 .staff-nav { display: flex; gap: var(--space-1); padding: 0 var(--space-2) var(--space-1); overflow-x: auto; max-width: 100vw; }

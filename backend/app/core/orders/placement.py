@@ -16,8 +16,9 @@ from app.core.ids import new_id
 from app.core.inventory.entities import ReservationLine
 from app.core.inventory.ports import SettingsReader
 from app.core.inventory.service import InventoryService
-from app.core.jobs.registry import ORDER_NOTIFY
+from app.core.jobs.registry import ORDER_NOTIFY, ORDER_STAFF_ALERT
 from app.core.jobs.service import JobsService
+from app.core.notifications.staff_alerts import staff_alert_dedupe_key
 from app.core.orders.cart import CartLine, CartOwner, CartService
 from app.core.orders.errors import (
     OrderBelowMinimum,
@@ -425,6 +426,12 @@ class OrderPlacementService:
         await self.orders.add(order, event)
         await self.jobs.enqueue(
             ORDER_NOTIFY, {"order_id": order.id, "event_id": event.id}, store_id
+        )
+        await self.jobs.enqueue(
+            ORDER_STAFF_ALERT,
+            {"order_id": order.id},
+            store_id,
+            dedupe_key=staff_alert_dedupe_key(order.id),
         )
         if cart_id is not None:
             await self.cart.carts.remove_lines(

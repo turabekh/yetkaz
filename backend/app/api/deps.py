@@ -39,6 +39,7 @@ from app.core.inventory.stocktake import StocktakeService
 from app.core.orders.board import BoardService
 from app.core.orders.buy_again import BuyAgainService
 from app.core.orders.cart import CartService
+from app.core.orders.new_orders import NewOrdersService
 from app.core.orders.placement import OrderPlacementService
 from app.core.orders.status import OrderStatusService
 from app.core.payments.service import PaymentService
@@ -447,6 +448,13 @@ def get_board_service(request: Request, session: DbSession, context: AuditCtx) -
 
 
 Boards = Annotated[BoardService, Depends(get_board_service)]
+
+
+def get_new_orders_service(request: Request, session: DbSession) -> NewOrdersService:
+    return request.app.state.new_orders_service(session)
+
+
+NewOrdersQuery = Annotated[NewOrdersService, Depends(get_new_orders_service)]
 
 
 def get_operator_console(

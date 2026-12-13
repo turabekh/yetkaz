@@ -45,6 +45,7 @@ from app.api.orders.router import router as orders_router
 from app.api.payme import payme_router
 from app.api.staff.barcodes import router as staff_barcodes_router
 from app.api.staff.courier import router as staff_courier_router
+from app.api.staff.new_orders import router as staff_new_orders_router
 from app.api.staff.operations import router as staff_operations_router
 from app.api.staff.picking import router as staff_picking_router
 from app.api.staff.pos import router as staff_pos_router
@@ -107,6 +108,7 @@ from app.infra.orders import cart_service_factory
 from app.infra.payments import (
     board_service_factory,
     click_callbacks_factory,
+    new_orders_service_factory,
     payme_callbacks_factory,
     payment_service_factory,
 )
@@ -211,6 +213,7 @@ def create_app(
     application.state.payme_callbacks = payme_callbacks_factory(clock)
     application.state.payme_throttle = ClickThrottle()
     application.state.board_service = board_service_factory(clock)
+    application.state.new_orders_service = new_orders_service_factory()
     application.state.report_service = report_service_factory(clock)
     application.state.dashboard_service = dashboard_service_factory(clock)
     application.state.messenger = build_messenger()
@@ -301,6 +304,7 @@ def create_app(
     application.include_router(admin_payments_router)
     application.include_router(voice_router)
     application.include_router(staff_operations_router)
+    application.include_router(staff_new_orders_router)
     application.include_router(staff_voice_router)
     return application
 

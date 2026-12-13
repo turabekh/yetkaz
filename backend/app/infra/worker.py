@@ -13,6 +13,7 @@ from app.core.jobs.registry import (
     DISPATCH_SWEEP,
     HANDLERS,
     ORDER_NOTIFY,
+    ORDER_STAFF_ALERT,
     PRUNE_GUEST_CARTS,
     SUBSTITUTION_EXPIRE,
     SUBSTITUTION_NOTIFY,
@@ -43,7 +44,12 @@ from app.infra.db.repos.accounts import SqlStoreRepo
 from app.infra.db.repos.jobs import SqlHeartbeatRepo, SqlJobRepo
 from app.infra.environment import ProcessEnvironment
 from app.infra.messaging import build_messenger
-from app.infra.orders import cart_prune_handler, cart_prune_scheduler_factory, order_notify_job
+from app.infra.orders import (
+    cart_prune_handler,
+    cart_prune_scheduler_factory,
+    order_notify_job,
+    order_staff_alert_job,
+)
 from app.infra.stock_alerts import alert_handler, alert_scheduler_factory
 from app.infra.voice import voice_process_job
 from app.infra.voice_retention import voice_retention_job, voice_retention_scheduler_factory
@@ -99,6 +105,7 @@ def worker_handlers(
         DAILY_ALERTS: alert_handler(clock, messenger),
         PRUNE_GUEST_CARTS: cart_prune_handler(clock),
         ORDER_NOTIFY: order_notify_job(clock, messenger),
+        ORDER_STAFF_ALERT: order_staff_alert_job(clock, messenger),
         SUBSTITUTION_EXPIRE: substitution_expire_job(clock),
         SUBSTITUTION_NOTIFY: substitution_notify_job(clock, messenger),
         COURIER_CARD: courier_card_job(clock, messenger),

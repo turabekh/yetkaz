@@ -142,6 +142,7 @@ describe('customer layout inside Telegram', () => {
     const fetchFn = stubFetch(() => refusal('auth.not_signed_in', 401))
     const { wrapper } = await mountWith(CustomerLayout, '/')
     expect(wrapper.find('[data-test="layout-title"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="layout-home-link"]').attributes('href')).toBe('/')
     expect(fetchFn.mock.calls.some(([url]) => url === '/api/auth/telegram-webapp')).toBe(false)
     expect(wrapper.get('[data-test="customer-surface"]').attributes('data-theme')).toBeUndefined()
   })

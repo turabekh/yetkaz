@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { useQuasar } from 'quasar'
 import { useSessionStore } from '../../core/stores/session'
 import { computed, watch } from 'vue'
 import { visibleNav } from '../../core/domain/adminNav'
@@ -7,10 +8,13 @@ import { useDevStore } from '../../core/stores/dev'
 import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
 import SignOutButton from '../base/SignOutButton.vue'
+import NewOrderAlertsHeader from '../staff/alerts/NewOrderAlertsHeader.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
 
 useSurfaceLocale('admin')
 const { t } = useI18n()
+const $q = useQuasar()
+const compactHeader = computed(() => $q.screen.width > 0 && $q.screen.width < 480)
 const session = useSessionStore()
 const title = computed(() => t('layout.title', { app: t('app.name'), section: t('admin.title') }))
 const dev = useDevStore()
@@ -27,12 +31,13 @@ watch(
     <q-header class="bg-primary text-white">
       <ImpersonationBanner />
       <q-toolbar>
-        <q-toolbar-title data-test="layout-title">{{ title }}</q-toolbar-title>
+        <q-toolbar-title class="layout-title" data-test="layout-title">{{ title }}</q-toolbar-title>
+        <NewOrderAlertsHeader />
         <LocaleSwitch />
         <router-link to="/staff/profile" class="layout-profile-link" data-test="staff-profile-link" :aria-label="t('staffProfile.open')">
           <q-icon name="account_circle" size="24px" />
         </router-link>
-        <SignOutButton class="q-ml-sm" />
+        <SignOutButton class="q-ml-sm" :compact="compactHeader" />
       </q-toolbar>
     </q-header>
     <q-page-container>
@@ -59,6 +64,7 @@ watch(
 </template>
 
 <style scoped>
+.layout-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .layout-profile-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch); min-height: var(--touch); margin-left: var(--space-2); color: var(--ink-inverse); border-radius: var(--radius-pill); }
 .layout-profile-link:focus-visible { outline: 2px solid var(--ink-inverse); }
 .admin-shell { display: flex; align-items: stretch; min-height: 100%; background: var(--ground); }

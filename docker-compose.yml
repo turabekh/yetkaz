@@ -111,6 +111,13 @@ services:
       - "9042:9042"
     command: ["sh", "/entry/web-entry.sh"]
 
+  tunnel:
+    image: cloudflare/cloudflared:2024.12.2
+    profiles: ["tunnel"]
+    command: ["tunnel", "--no-autoupdate", "--url", "http://web:9042"]
+    depends_on:
+      - web
+
   e2e:
     image: mcr.microsoft.com/playwright:v1.65.1-noble
     profiles: ["e2e"]

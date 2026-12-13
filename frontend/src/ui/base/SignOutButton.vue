@@ -5,7 +5,7 @@ import AppButton from './AppButton.vue'
 import { useSessionStore } from '../../core/stores/session'
 import { loginPath } from '../../core/auth/access'
 
-const props = withDefaults(defineProps<{ next?: string | null; block?: boolean }>(), { next: null, block: false })
+const props = withDefaults(defineProps<{ next?: string | null; block?: boolean; compact?: boolean }>(), { next: null, block: false, compact: false })
 const { t } = useI18n()
 const session = useSessionStore()
 const router = useRouter()
@@ -22,6 +22,7 @@ async function signOut() {
     variant="secondary"
     icon="logout"
     :block="block"
+    :icon-only="compact"
     :label="t('auth.signOut')"
     :loading="session.pending"
     @click="signOut"

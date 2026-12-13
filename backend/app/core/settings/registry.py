@@ -441,6 +441,45 @@ COURIER_ENTRIES = (
     ),
 )
 
+STAFF_ALERT_ENTRIES = (
+    SettingDef(
+        "orders.staff_alert_enabled",
+        T.BOOL,
+        "notifications",
+        "Alert staff about new orders",
+        "When on, operators and pickers with a linked Telegram account get a Telegram message "
+        "as soon as a customer places an order.",
+        default=True,
+    ),
+    SettingDef(
+        "orders.staff_alert_include_admins",
+        T.BOOL,
+        "notifications",
+        "Also alert owners and admins",
+        "When on, owners and admins with a linked Telegram account also get the new-order "
+        "message. Turn off to alert only operators and pickers.",
+        default=True,
+    ),
+    *(
+        SettingDef(
+            f"orders.staff_alert_{locale}",
+            T.TEXT,
+            "notifications",
+            f"New-order staff alert ({language(locale)})",
+            f"Telegram message sent to staff using {language(locale)} when a new order arrives."
+            " At most 3000 characters. Fields: {number}, {total}, {items}."
+            " Write {{ or }} for a literal brace.",
+            default=text,
+            format=PROPOSAL_TEMPLATE,
+            fields=frozenset({"number", "total", "items"}),
+        )
+        for locale, text in (
+            ("uz", "\U0001f6d2 Yangi buyurtma №{number}\n{items} ta mahsulot · {total} so\u2018m"),
+            ("ru", "\U0001f6d2 Новый заказ №{number}\n{items} поз. · {total} сум"),
+        )
+    ),
+)
+
 
 ENTRIES = (
     SettingDef(
@@ -1623,6 +1662,7 @@ ENTRIES = (
     *NOTIFY_ENTRIES,
     *COURIER_ENTRIES,
     *PROPOSAL_ENTRIES,
+    *STAFF_ALERT_ENTRIES,
 )
 
 REGISTRY: dict[str, SettingDef] = {entry.key: entry for entry in ENTRIES}

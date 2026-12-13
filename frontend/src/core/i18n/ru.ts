@@ -182,6 +182,8 @@ const ru: Messages = {
   catalog: {
     storeFallback: '[Название магазина]',
     addAddress: 'Добавьте адрес',
+    joinTitle: 'Войдите или зарегистрируйтесь',
+    joinHint: 'Чтобы оформлять и отслеживать заказы и заказывать голосом.',
     micTitle: 'Что нужно? Скажите',
     micHint: 'Удерживайте кнопку и скажите список: «два кило картошки, литр масла»',
     search: 'Поиск',
@@ -296,7 +298,14 @@ const ru: Messages = {
     signedInAs: 'Вы вошли как {username}',
     forbiddenTitle: 'Нет доступа к этому разделу',
     forbiddenText: 'У вашей учётной записи нет роли для этого раздела. Войдите под другой.',
-    goHome: 'На главную'
+    goHome: 'На главную',
+    home: 'Главная',
+    showPassword: 'Показать пароль',
+    hidePassword: 'Скрыть пароль',
+    customerPrompt: 'Вы покупатель?',
+    customerSignIn: 'Войти как покупатель',
+    customerRegister: 'Зарегистрироваться',
+    phoneHint: 'Похоже на номер телефона. Покупатели входят по номеру телефона на отдельной странице.'
   },
   impersonation: {
     banner: 'Просмотр от имени {name}',
@@ -1014,6 +1023,7 @@ const ru: Messages = {
   courier: { title: 'Мои доставки', loading: 'Загрузка', loadError: 'Не удалось загрузить доставки.', retry: 'Повторить', empty: 'Сейчас нет заказов для доставки.', active: 'Активные', doneToday: 'Сегодня выполнено', doneEmpty: 'Сегодня доставок ещё нет.', cashTotal: 'Наличные за сегодня', orderNumber: '№ {number}', customerUnknown: 'Клиент', landmark: 'Ориентир: {landmark}', addressLine: '{street}, {house}', openMap: 'Открыть на карте', bags: 'Пакетов: {n}', collect: 'Получить', paid: 'Оплачено', collected: 'Получено', pickedUp: 'Забрал', delivered: 'Доставил', problem: 'Проблема', cashLabel: 'Получено денег, сум', cashInvalid: 'Введите сумму целым числом сумов.', confirm: 'Подтвердить', cancel: 'Отмена', problemTitle: 'Что случилось?', note: 'Комментарий (необязательно)', send: 'Отправить', reasons: { no_answer: 'Не отвечает', wrong_address: 'Неверный адрес', refused: 'Отказался', other: 'Другое' }, status: { assigned: 'Назначен вам', picked_up: 'В пути', delivered: 'Доставлен', failed: 'Проблема', cancelled: 'Отменён', reassigned: 'Передан другому' } },
   staffNav: { voice: 'Голосовые заказы', voiceBadge: 'Ожидают: {n}', operations: 'Операции', courier: 'Доставка', home: 'Главная', picking: 'Сборка', quickSell: 'Быстрая продажа', pos: 'Касса', sales: 'Продажи' },
   picking: { pack: { title: 'Сколько пакетов?', bags: 'Количество пакетов', bagUnit: 'шт', submit: 'Упаковать', cancel: 'Отмена', working: 'Упаковываем', unresolved: 'Эта строка ещё не закрыта' }, slip: { title: 'Упаковочный лист № {number}', loading: 'Загрузка', loadError: 'Не удалось загрузить лист.', retry: 'Повторить', back: 'Назад', print: 'Печать', customer: 'Клиент', address: 'Адрес', addressLine: '{street}, {house}', landmark: 'Ориентир: {landmark}', bags: 'Пакетов: {n}', lines: 'Товары', lineQty: '{qty} × {price}', substituteFor: 'Вместо «{name}»', outLine: 'Нет в наличии', changes: 'Изменения', changeOut: '{name} — нет в наличии, убрано', changeSub: '{substitute} вместо {name}', changeWeight: '{name}: {from} → {to}', noChanges: 'Изменений нет', originalSubtotal: 'Исходная сумма', subtotal: 'Товары', deliveryFee: 'Доставка', total: 'Итого', collect: 'К оплате', paid: 'Оплачено', payment: 'Оплата: {method}', paymentMethods: { cash: 'Наличные', transfer: 'Перевод на карту', click: 'Click', payme: 'Payme' }, packedBy: 'Упаковал: {name} · {time}', packedAt: 'Упаковано: {time}', note: 'Комментарий: {note}', customerUnknown: 'Клиент' }, sub: { sheetTitle: '{name} не найден', markOut: 'Отметить как закончился', offer: 'Предложить замену', cancel: 'Отмена', search: 'Найдите замену', searchEmpty: 'Товар не найден.', searchError: 'Не удалось найти.', searching: 'Ищем', qty: 'Количество', submit: 'Предложить', back: 'Назад', asked: 'Спросили клиента: вместо «{name}» — ждём ответа', askedPending: 'Спросили клиента — ждём ответа', countdown: '{minutes}:{seconds}', out: 'Закончился', substituted: 'Заменён', substituteOf: 'Вместо: {name}' }, weigh: { open: 'Ввести вес: {name}', title: 'Введите вес', requested: 'Заказано {qty}', total: 'Сумма строки', comma: 'Запятая', back: 'Стереть', submit: 'Подтвердить', cancel: 'Отмена', invalid: 'Введите вес', weighedLine: 'Заказано {requested} · взвешено {picked}', awaiting: 'Ждём ответа клиента', rejected: 'Клиент отказался. Перевесьте.', overHint: 'Если больше допустимого, спросим клиента.', confirmOver: 'Это на {pct}% больше заказанного. Спросить клиента?', confirmAsk: 'Спросить клиента', confirmBack: 'Перевесить' }, awaitingBadge: 'Ждём ответа клиента', queueTitle: 'Очередь сборки', loading: 'Загрузка', loadError: 'Не удалось загрузить очередь.', retry: 'Повторить', empty: 'Нет заказов для сборки.', orderNumber: '№ {number}', title: 'Заказ № {number}', customerAt: '{name} · {time}', customerUnknown: 'Клиент', itemCount: '{done} / {total} шт.', minutesAgo: '{n} мин назад', mine: 'Мой', takenBy: 'Взял: {name}', takenBySomeone: 'Взял другой сборщик', progressLabel: 'Собранные строки', claim: 'Взять', open: 'Открыть', progress: '{done} / {total}', zone: 'Ряд {zone}', noZone: 'Место не указано', weighed: '{qty} · взвешивается', pick: 'Отметить {name} собранным', unpick: 'Снять отметку с {name}', picked: 'Собрано', notFound: 'Не найдено', notFoundSoon: 'Кнопка «Не найдено» скоро заработает', policy: { call_me: 'Выбор клиента: если нет — спросить', best_match: 'Выбор клиента: если нет — похожий', no_substitute: 'Выбор клиента: если нет — не заменять' }, doneLeft: 'Собрано · осталось {n}', done: 'Собрано', packSoon: 'Упаковка появится на следующем этапе', scan: 'Сканировать штрихкод', back: 'Назад', pending: 'Не отправлено действий: {n}', offline: 'Нет сети, отправим позже', loadListError: 'Не удалось загрузить список.', emptyList: 'В заказе нет товаров.' },
+  staffAlerts: { enable: 'Включить звук и уведомления о новых заказах', turnOff: 'Выключить звук и уведомления о новых заказах', badge: 'Новых заказов: {n}. Открыть', newOrder: 'Новый заказ №{number}', newOrders: 'Новых заказов: {n} (№{number} и другие)', notificationTitle: 'Yetkaz: новый заказ' },
   staffHome: { operations: 'Операции', courier: 'Доставка', label: 'Меню сотрудника', quickSell: 'Быстрая продажа', pos: 'Касса', sales: 'Продажи за сегодня', empty: 'Для вашей роли разделов пока нет.', picking: 'Сборка' },
   pos: {
     title: 'Касса',

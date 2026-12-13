@@ -1,4 +1,4 @@
-.PHONY: up down build restart logs ps verify migrate seed e2e stt-eval status kickoff autopilot sh-py sh-web psql
+.PHONY: up down build restart logs ps verify migrate seed e2e stt-eval status kickoff autopilot sh-py sh-web psql tunnel tunnel-down
 
 N ?= 3
 ARGS ?=
@@ -57,3 +57,10 @@ sh-web:
 
 psql:
 	docker compose exec db psql -U yetkaz yetkaz
+
+tunnel:
+	docker compose --profile tunnel up -d tunnel
+	@for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do url=$$(docker compose logs tunnel 2>/dev/null | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1); if [ -n "$$url" ]; then echo "Public URL: $$url"; exit 0; fi; sleep 2; done; echo "No URL yet; run: docker compose logs tunnel"
+
+tunnel-down:
+	docker compose --profile tunnel stop tunnel

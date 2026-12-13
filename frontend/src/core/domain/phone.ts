@@ -32,3 +32,8 @@ export function formatPhone(canonical: string | null | undefined): string {
   if (!canonical) return ''
   return `${phonePrefix} ${formatNational(canonical)}`
 }
+
+export function looksLikePhone(raw: string): boolean {
+  const text = raw.trim()
+  return /^[+\d\s()-]+$/.test(text) && nationalDigits(text).length >= 7
+}
