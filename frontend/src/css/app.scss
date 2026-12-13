@@ -50,3 +50,40 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+.q-header .q-toolbar .app-button--icon.app-button--secondary,
+.q-header .q-toolbar .layout-profile-link,
+.q-header .q-toolbar .order-alerts__bell {
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-inverse);
+  text-decoration: none;
+}
+
+.q-header .q-toolbar .app-button--icon.app-button--secondary:active,
+.q-header .q-toolbar .layout-profile-link.router-link-active,
+.q-header .q-toolbar .order-alerts__bell--on {
+  background: color-mix(in srgb, var(--ink-inverse) 18%, transparent);
+}
+
+.q-header .q-toolbar .q-ml-sm {
+  margin-left: 0;
+}
+
+@media (max-width: 479px) {
+  .q-header .q-toolbar .app-button--icon.app-button--secondary,
+  .q-header .q-toolbar .layout-profile-link,
+  .q-header .q-toolbar .order-alerts__bell {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+}
