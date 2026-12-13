@@ -54,4 +54,11 @@ const stepIcon: Record<StepState, string> = { done: 'o_check_circle', current: '
 .tracking__step--current .tracking__icon { color: var(--primary); }
 .tracking__state { grid-column: 2; font-size: var(--text-xs); color: var(--ink-2); font-weight: 400; }
 .tracking__time { grid-column: 3; grid-row: 1 / span 2; font-size: var(--text-sm); color: var(--ink-2); font-weight: 400; }
+@media (max-width: 599px) {
+  .tracking__steps { padding: var(--space-1) var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+  .tracking__step { min-height: 36px; padding: 2px 0; font-size: var(--text-sm); }
+  .tracking__step--upcoming .tracking__state, .tracking__step--done .tracking__state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tracking__step .tracking__icon { font-size: 20px !important; }
+  .tracking__time { font-size: var(--text-xs); }
+}
 </style>

@@ -25,5 +25,6 @@ defineProps<{ title: string; intro?: string | undefined }>()
   .page-header__title { font-size: var(--text-xl); }
   .page-header__action { width: 100%; }
   .page-header__action > :deep(*) { flex: 1 1 auto; }
+  .page-header__action > :deep(.status-pill) { flex: none; }
 }
 </style>

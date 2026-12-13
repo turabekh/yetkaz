@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
       <AppButton variant="secondary" :label="t('adminOrders.retry')" @click="store.load()" />
     </div>
     <EmptyState v-else-if="store.items.length === 0" :text="t('adminOrders.empty')" data-test="orders-empty" />
-    <DataTable v-else :columns="columns" :rows="store.items" @row-click="open">
+    <DataTable v-else stacked :columns="columns" :rows="store.items" @row-click="open">
       <template #cell-number="{ row }"><span class="orders-page__number" data-test="order-number">{{ t('adminOrders.number', { number: row.number }) }}</span></template>
       <template #cell-time="{ row }"><span data-test="order-time">{{ formatOrderDate(row.placed_at, locale) }}</span></template>
       <template #cell-customer="{ row }"><span data-test="order-customer">{{ customerText(row) }}</span></template>

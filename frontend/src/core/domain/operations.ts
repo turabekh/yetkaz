@@ -41,6 +41,11 @@ export function transferRowFor(card: BoardCard): AwaitingTransfer {
   }
 }
 
+export function firstBusyStatus(columns: readonly { status: BoardStatus; cards: readonly unknown[] }[], current: BoardStatus): BoardStatus {
+  if (columns.some((column) => column.status === current && column.cards.length > 0)) return current
+  return columns.find((column) => column.cards.length > 0)?.status ?? current
+}
+
 export function newConfirmedIds(previous: readonly string[] | null, current: readonly BoardCard[]): string[] {
   if (previous === null) return []
   return current.filter((card) => card.status === 'confirmed' && !previous.includes(card.id)).map((card) => card.id)

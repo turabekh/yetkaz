@@ -260,11 +260,11 @@ watch(
             <tbody>
               <tr v-for="item in order.items" :key="item.id" data-test="order-item">
                 <td>{{ itemName(item) }}</td>
-                <td class="order-page__num" data-test="item-qty">{{ qty(item.requested_qty, item) }}</td>
-                <td class="order-page__num">{{ qty(item.picked_qty, item) }}</td>
-                <td class="order-page__num"><MoneyText :amount="item.unit_price" size="sm" /></td>
-                <td class="order-page__num"><MoneyText :amount="item.line_total" size="sm" /></td>
-                <td>
+                <td class="order-page__num" :data-label="t('adminOrders.itemColumns.qty')" data-test="item-qty">{{ qty(item.requested_qty, item) }}</td>
+                <td class="order-page__num" :data-label="t('adminOrders.itemColumns.picked')">{{ qty(item.picked_qty, item) }}</td>
+                <td class="order-page__num" :data-label="t('adminOrders.itemColumns.price')"><MoneyText :amount="item.unit_price" size="sm" /></td>
+                <td class="order-page__num" :data-label="t('adminOrders.itemColumns.total')"><MoneyText :amount="item.line_total" size="sm" /></td>
+                <td :data-label="t('adminOrders.itemColumns.status')">
                   <span>{{ itemStatus(item.status) }}</span>
                   <span v-if="hasReturned(item.returned_qty)" class="order-page__returned" data-test="item-returned"><q-icon name="o_undo" size="16px" />{{ t('adminOrders.cancelInfo.returned', { qty: qty(item.returned_qty ?? null, item) }) }}</span>
                 </td>
@@ -327,7 +327,21 @@ watch(
 .order-page__note { font-style: italic; }
 .order-page__returned { display: flex; align-items: center; gap: var(--space-1); font-weight: 700; color: var(--ink-2); }
 @media (max-width: 599px) {
-  .order-page { padding: var(--space-4); }
+  .order-page { padding: var(--space-2) var(--space-4) var(--space-4); gap: var(--space-3); }
+  .order-page__back { min-height: 36px; }
+  .order-page__buttons :deep(.app-button) { flex: 1 1 auto; }
+  .order-page__table-wrap { overflow: visible; }
+  .order-page__table, .order-page__table tbody { display: block; }
+  .order-page__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .order-page__table tr { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.7fr) minmax(0, 1.2fr) minmax(0, 1.2fr); gap: var(--space-1) var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+  .order-page__table tr:last-child { border-bottom: 0; }
+  .order-page__table td { display: block; height: auto; min-width: 0; padding: 0; border: 0; text-align: left; white-space: nowrap; font-size: var(--text-xs); }
+  .order-page__table td :deep(.money-text) { font-size: var(--text-xs); }
+  .order-page__table td:first-child { white-space: normal; font-size: var(--text-sm); }
+  .order-page__table td::before { content: attr(data-label); display: block; font-size: var(--text-xs); color: var(--ink-2); }
+  .order-page__table td:first-child { grid-column: 1 / 4; font-weight: 700; }
+  .order-page__table td:last-child { grid-column: 4; grid-row: 1; text-align: right; font-size: var(--text-xs); color: var(--ink-2); }
+  .order-page__table td:first-child::before, .order-page__table td:last-child::before { display: none; }
   .order-page--embedded { padding: 0; }
 }
 </style>

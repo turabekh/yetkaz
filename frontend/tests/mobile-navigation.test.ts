@@ -73,6 +73,21 @@ describe('customer tab bar', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/ui/customer/CustomerLayout.vue'), 'utf8')
     const routes = /const tabBarRoutes = new Set\(\[(.*?)\]\)/.exec(source)?.[1] ?? ''
     expect(routes).toContain("'customer-home'")
-    for (const name of ['customer-cart', 'customer-checkout', 'customer-order', 'customer-addresses', 'customer-address-new']) expect(routes).not.toContain(`'${name}'`)
+    expect(routes).toContain("'customer-order'")
+    for (const name of ['customer-cart', 'customer-checkout', 'customer-addresses', 'customer-address-new']) expect(routes).not.toContain(`'${name}'`)
+  })
+})
+
+describe('stacked data table', () => {
+  it('labels every cell with its column so rows read as cards on a phone', async () => {
+    const { default: DataTable } = await import('../src/ui/base/DataTable.vue')
+    const wrapper = mount(DataTable, {
+      props: { stacked: true, columns: [{ key: 'number', label: 'Number' }, { key: 'total', label: 'Total', numeric: true }], rows: [{ id: 'a' }] },
+      slots: { 'cell-number': 'N1', 'cell-total': '5 000' }
+    })
+    expect(wrapper.find('[data-test="data-table"]').classes()).toContain('data-table--stacked')
+    expect(wrapper.findAll('td').map((cell) => cell.attributes('data-label'))).toEqual(['Number', 'Total'])
+    await wrapper.setProps({ stacked: false })
+    expect(wrapper.find('[data-test="data-table"]').classes()).not.toContain('data-table--stacked')
   })
 })

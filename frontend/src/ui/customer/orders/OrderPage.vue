@@ -297,7 +297,8 @@ watch(() => orders.cancelError, (code) => {
 .order__transfer { font-weight: 600; }
 .order__status--ok { color: var(--primary); }
 .order__call { display: inline-flex; align-items: center; min-height: var(--touch); font-weight: 700; color: var(--primary); }
-.order__bar { position: sticky; bottom: 0; padding: var(--space-3) 0; background: var(--ground); }
+.order__bar { display: flex; }
+.order__bar :deep(.app-button) { background: transparent; color: var(--danger); border-color: var(--danger); }
 .order__scrim { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: flex-end; background: color-mix(in srgb, var(--ink) 40%, transparent); }
 .order__sheet { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; padding: var(--space-4); background: var(--surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 .order__sheet-title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
@@ -305,4 +306,9 @@ watch(() => orders.cancelError, (code) => {
 .order__field textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
 .order__count { color: var(--ink-2); font-weight: 400; }
 .order__count--over { color: var(--danger); }
+@media (max-width: 599px) {
+  .order { gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); }
+  .order__title { font-size: var(--text-xl); line-height: 28px; }
+  .order__placed { font-size: var(--text-md); }
+}
 </style>

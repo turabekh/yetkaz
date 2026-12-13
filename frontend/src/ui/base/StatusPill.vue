@@ -22,6 +22,8 @@ withDefaults(defineProps<{ tone: StatusTone; icon: string; label: string; live?:
   font-size: var(--text-xs);
   line-height: 16px;
   font-weight: 600;
+  width: fit-content;
+  max-width: 100%;
 }
 .status-pill--neutral { background: var(--surface-2); color: var(--ink-2); }
 .status-pill--done { background: var(--primary-tint); color: var(--primary); }

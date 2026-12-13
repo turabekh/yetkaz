@@ -12,7 +12,7 @@ import { routes } from '../src/router/routes'
 import { hasAnyRole, operationsRoles } from '../src/core/auth/access'
 import { useSessionStore } from '../src/core/stores/session'
 import { useOperationsStore } from '../src/core/stores/operations'
-import { flagLook, newConfirmedIds, startPolling, transferRowFor, type PollTarget } from '../src/core/domain/operations'
+import { firstBusyStatus, flagLook, newConfirmedIds, startPolling, transferRowFor, type PollTarget } from '../src/core/domain/operations'
 import { slipBackTarget } from '../src/core/domain/packing'
 import { boardStatuses, type Board, type BoardCard, type BoardStatus, type OperationsApi } from '../src/core/api/operations'
 import type { Me } from '../src/core/api/types'
@@ -113,6 +113,21 @@ describe('operations rules', () => {
     await first
     expect(store.board?.version).toBe('v2')
   })
+  it('opens on the first column that has orders until the user picks one', async () => {
+    expect(firstBusyStatus([{ status: 'confirmed', cards: [] }, { status: 'packed', cards: [1] }], 'confirmed')).toBe('packed')
+    expect(firstBusyStatus([{ status: 'confirmed', cards: [1] }, { status: 'packed', cards: [1] }], 'confirmed')).toBe('confirmed')
+    expect(firstBusyStatus([{ status: 'confirmed', cards: [] }], 'confirmed')).toBe('confirmed')
+    setActivePinia(createPinia())
+    const store = useOperationsStore()
+    const packed = { ...card(), status: 'packed' } as BoardCard
+    await store.load({ board: () => Promise.resolve(board([packed])), version: vi.fn() } as unknown as OperationsApi)
+    expect(store.selected).toBe('packed')
+    store.resetForSession()
+    store.select('confirmed')
+    await store.load({ board: () => Promise.resolve(board([packed])), version: vi.fn() } as unknown as OperationsApi)
+    expect(store.selected).toBe('confirmed')
+  })
+
   it('clears the stale notice when a later version check succeeds without a change', async () => {
     setActivePinia(createPinia())
     const store = useOperationsStore()

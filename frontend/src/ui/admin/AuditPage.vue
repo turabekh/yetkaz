@@ -106,7 +106,7 @@ onMounted(() => {
     </div>
     <EmptyState v-else-if="audit.items.length === 0" :text="t('audit.empty')" icon="o_history" data-test="audit-empty" />
     <template v-else>
-      <DataTable :columns="columns" :rows="audit.items" :selected-id="audit.selectedId" @row-click="audit.open($event.id)">
+      <DataTable stacked :columns="columns" :rows="audit.items" :selected-id="audit.selectedId" @row-click="audit.open($event.id)">
         <template #cell-time="{ row }">{{ timeOf(row) }}</template>
         <template #cell-actor="{ row }">{{ row.actor_username ?? t('audit.system') }}</template>
         <template #cell-impersonator="{ row }">{{ row.impersonator_username ?? t('audit.none') }}</template>

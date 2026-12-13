@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { operationsApi, type Board, type BoardColumn, type BoardStatus, type OperationsApi } from '../api/operations'
-import { clockOffsetMs, liveCard, newConfirmedIds, storeDate } from '../domain/operations'
+import { clockOffsetMs, firstBusyStatus, liveCard, newConfirmedIds, storeDate } from '../domain/operations'
 import { errorCodeOf } from '../i18n/errors'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
@@ -15,6 +15,7 @@ export const useOperationsStore = defineStore('operations', {
     versionSeq: 0,
     freshIds: [] as string[],
     selected: 'confirmed' as BoardStatus,
+    selectedByUser: false,
     offsetMs: 0,
     nowMs: 0,
     loadedDate: null as string | null
@@ -40,6 +41,7 @@ export const useOperationsStore = defineStore('operations', {
       this.versionSeq = versionSeq
     },
     select(status: BoardStatus) {
+      this.selectedByUser = true
       this.selected = status
     },
     async load(client: OperationsApi = operationsApi()) {
@@ -56,6 +58,7 @@ export const useOperationsStore = defineStore('operations', {
         this.nowMs = Date.now() + this.offsetMs
         this.loadedDate = storeDate(this.nowMs)
         this.board = board
+        if (this.state !== 'ready' && !this.selectedByUser) this.selected = firstBusyStatus(board.columns, this.selected)
         this.state = 'ready'
         this.refreshFailed = false
       } catch (error) {
