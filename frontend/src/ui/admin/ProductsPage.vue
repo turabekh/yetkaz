@@ -185,4 +185,12 @@ onBeforeUnmount(() => {
 }
 .product-thumb { width: 40px; }
 .product-link { color: var(--primary); font-weight: 600; text-decoration: none; }
+@media (max-width: 599px) {
+  .products-page { padding: var(--space-3) var(--space-4) var(--space-4); gap: var(--space-3); }
+  .products-page__filters { gap: var(--space-2); }
+  .product-filter { flex: 1 1 130px; min-width: 0; }
+  .product-filter--search { flex: 1 1 100%; }
+  .product-filter input, .product-filter select { min-height: 44px; min-width: 0; }
+  .products-page__pager { justify-content: space-between; }
+}
 </style>

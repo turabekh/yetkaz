@@ -11,6 +11,7 @@ import { translateErrorCode } from '../../core/i18n/errors'
 import * as telegram from '../../core/telegram'
 import CartBar from './cart/CartBar.vue'
 import InstallBanner from './InstallBanner.vue'
+import CustomerTabBar from './CustomerTabBar.vue'
 import { useCartStore } from '../../core/stores/cart'
 import { useBuyAgainStore } from '../../core/stores/buyAgain'
 import { cartOwner } from '../../core/domain/cart'
@@ -28,6 +29,8 @@ const surfaceVars = ref<Record<string, string>>({})
 const telegramErrorText = computed(() =>
   session.telegramError ? t('telegram.signInFailed', { reason: translateErrorCode(t, session.telegramError) }) : ''
 )
+const tabBarRoutes = new Set(['customer-home', 'customer-category', 'customer-product', 'customer-search', 'customer-orders', 'customer-account', 'customer-sign-in', 'customer-register'])
+const showTabBar = computed(() => tabBarRoutes.has(String(route.name)))
 const showBack = computed(() => !inTelegram && route.name !== 'customer-home')
 const cleanups: (() => void)[] = []
 const cart = useCartStore()
@@ -101,7 +104,7 @@ onUnmounted(() => {
   <q-layout
     view="hHh lpR fFf"
     class="customer-surface"
-    :class="{ 'customer-surface--telegram': inTelegram }"
+    :class="{ 'customer-surface--telegram': inTelegram, 'customer-surface--tabs': showTabBar }"
     :data-theme="colorScheme ?? undefined"
     :style="surfaceVars"
     data-test="customer-surface"
@@ -136,11 +139,19 @@ onUnmounted(() => {
       <InstallBanner v-if="route.name === 'customer-home'" />
       <router-view />
       <CartBar />
+      <CustomerTabBar v-if="showTabBar" />
     </q-page-container>
   </q-layout>
 </template>
 
 <style scoped>
+.customer-surface--tabs { --bottom-nav-offset: calc(var(--tab-bar-height) + max(var(--tg-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))); }
+.customer-surface :deep(.q-toolbar) { min-height: 52px; padding: 0 var(--space-2) 0 var(--space-3); gap: var(--space-1); }
+.customer-surface :deep(.q-toolbar__title) { min-width: 0; padding: 0 var(--space-2) 0 0; font-size: var(--text-lg); font-weight: 700; }
+@media (max-width: 420px) {
+  .customer-header__link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .customer-header__link { justify-content: center; width: var(--touch); margin-left: 0; padding: 0; }
+}
 .customer-surface--telegram {
   padding: var(--tg-inset-top, 0) var(--tg-inset-right, 0) var(--tg-inset-bottom, 0) var(--tg-inset-left, 0);
 }

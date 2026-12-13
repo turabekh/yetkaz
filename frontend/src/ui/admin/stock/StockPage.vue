@@ -205,12 +205,21 @@ onBeforeUnmount(() => {
 .stock-page__name a:hover { color: var(--primary); }
 .stock-page__num { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 599px) {
-  .stock-page { padding: var(--space-4); }
+  .stock-page { padding: var(--space-3) var(--space-4) var(--space-4); gap: var(--space-3); }
+  .stock-page__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .stock-page__tile { padding: var(--space-3); }
+  .stock-page__tile-value { font-size: var(--text-xl); line-height: 26px; }
+  .stock-page__filters { gap: var(--space-2); }
+  .stock-page__chip { min-height: 40px; padding: 0 var(--space-3); }
+  .stock-page__search, .stock-page__search--narrow { flex: 1 1 100%; }
   .stock-page__table thead { display: none; }
-  .stock-page__table, .stock-page__table tbody, .stock-page__row, .stock-page__table td { display: block; }
-  .stock-page__row { padding: var(--space-3); border-bottom: 1px solid var(--line); }
-  .stock-page__table td { height: auto; min-height: 28px; display: flex; justify-content: space-between; align-items: center; border: 0; padding: var(--space-1) 0; }
-  .stock-page__table td[data-label]::before { content: attr(data-label); color: var(--ink-2); }
-  .stock-page__name { min-height: var(--touch); font-size: var(--text-md); }
+  .stock-page__table, .stock-page__table tbody { display: block; }
+  .stock-page__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-3); border-bottom: 1px solid var(--line); }
+  .stock-page__table td { height: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; border: 0; padding: 0; white-space: normal; text-align: left; }
+  .stock-page__table td[data-label]::before { content: attr(data-label); color: var(--ink-2); font-size: var(--text-xs); line-height: 14px; }
+  .stock-page__table td.stock-page__name { grid-column: 1 / 3; grid-row: 1; justify-content: center; font-size: var(--text-md); }
+  .stock-page__table td[data-label]:last-child { grid-column: 3; grid-row: 1; align-items: flex-end; justify-content: center; }
+  .stock-page__table td[data-label]:last-child::before { content: none; }
+  .stock-page__tile-value { font-size: var(--text-lg); line-height: 24px; overflow-wrap: anywhere; }
 }
 </style>

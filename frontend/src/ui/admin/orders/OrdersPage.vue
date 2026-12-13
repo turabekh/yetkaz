@@ -182,6 +182,13 @@ onBeforeUnmount(() => {
 .orders-page__error { color: var(--danger); }
 .orders-page__number { font-weight: 700; }
 @media (max-width: 599px) {
-  .orders-page { padding: var(--space-4); }
+  .orders-page { padding: var(--space-3) var(--space-4) var(--space-4); gap: var(--space-3); }
+  .orders-page__chips { flex-wrap: nowrap; margin: 0 calc(var(--space-4) * -1); padding: 0 var(--space-4); overflow-x: auto; scrollbar-width: none; }
+  .orders-page__chips::-webkit-scrollbar { display: none; }
+  .orders-page__chip { flex: none; min-height: 40px; padding: 0 var(--space-3); white-space: nowrap; }
+  .orders-page__filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .orders-page__field { min-width: 0; }
+  .orders-page__field--wide { grid-column: 1 / -1; }
+  .orders-page__field input, .orders-page__field select { min-height: 44px; font-size: var(--text-sm); }
 }
 </style>

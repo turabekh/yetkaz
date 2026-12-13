@@ -55,7 +55,7 @@ const navItems = computed(() =>
 </script>
 
 <template>
-  <q-layout view="hHh lpR fFf">
+  <q-layout view="hHh lpR fFf" class="staff-layout">
     <q-header class="bg-primary text-white">
       <ImpersonationBanner />
       <q-toolbar>
@@ -69,7 +69,7 @@ const navItems = computed(() =>
       </q-toolbar>
       <nav class="staff-nav" :aria-label="t('staffHome.label')">
         <router-link v-for="item in navItems" :key="item.to" :to="item.to" class="staff-nav__link" :data-test="item.test">
-          <q-icon :name="item.icon" size="20px" />
+          <q-icon :name="item.icon" size="22px" />
           <span class="staff-nav__label">{{ item.label }}</span>
           <span v-if="item.badge" class="staff-nav__badge" :aria-label="t('staffNav.voiceBadge', { n: item.badge })" data-test="nav-voice-badge">{{ item.badge }}</span>
         </router-link>
@@ -82,17 +82,16 @@ const navItems = computed(() =>
 </template>
 
 <style scoped>
-.layout-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.layout-profile-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch); min-height: var(--touch); margin-left: var(--space-2); color: var(--ink-inverse); border-radius: var(--radius-pill); }
+.staff-layout :deep(.q-toolbar) { min-height: 52px; padding: 0 var(--space-2) 0 var(--space-3); gap: var(--space-1); }
+.layout-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-lg); font-weight: 700; }
+.layout-profile-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch); min-height: var(--touch); color: var(--ink-inverse); border-radius: var(--radius-pill); }
 .layout-profile-link:focus-visible { outline: 2px solid var(--ink-inverse); }
-.staff-nav { display: flex; gap: var(--space-1); padding: 0 var(--space-2) var(--space-1); overflow-x: auto; max-width: 100vw; }
+.staff-nav { display: flex; gap: 2px; padding: 0 var(--space-1) var(--space-1); overflow-x: auto; max-width: 100vw; scrollbar-width: none; }
+.staff-nav::-webkit-scrollbar { display: none; }
 .staff-nav__link {
-  flex: 1 0 auto; min-width: var(--touch); min-height: var(--touch); padding: 0 var(--space-2); display: flex; align-items: center; justify-content: center; gap: var(--space-1);
-  color: inherit; text-decoration: none; font-size: var(--text-sm); border-radius: var(--radius-sm);
+  position: relative; flex: 1 0 auto; min-width: 68px; min-height: 52px; padding: var(--space-1) var(--space-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: inherit; text-decoration: none; font-size: var(--text-xs); line-height: 14px; white-space: nowrap; border-radius: var(--radius-sm);
 }
-.staff-nav__badge { min-width: 22px; height: 22px; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--ink-inverse); color: var(--primary); font-size: var(--text-xs); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.staff-nav__badge { position: absolute; top: 2px; right: 6px; min-width: 20px; height: 20px; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--ink-inverse); color: var(--primary); font-size: var(--text-xs); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .staff-nav__link.router-link-exact-active { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
-@media (max-width: 479px) {
-  .staff-nav__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
 </style>

@@ -263,4 +263,17 @@ onMounted(() => {
   cursor: pointer;
 }
 .category-row__shift:disabled { color: var(--ink-2); opacity: 0.5; cursor: default; }
+@media (max-width: 599px) {
+  .categories-page { padding: var(--space-3) var(--space-4) var(--space-4); gap: var(--space-3); }
+  .category-row { flex-wrap: nowrap; gap: var(--space-1); padding: var(--space-1) 0; }
+  .category-row--depth-1 { padding-left: var(--space-4); }
+  .category-row--depth-2 { padding-left: var(--space-6); }
+  .category-row__names { flex: 1 1 auto; }
+  .category-row__name, .category-row__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .category-row__count { flex: none; font-size: var(--text-xs); }
+  .category-row__actions { flex: none; flex-wrap: nowrap; gap: 0; }
+  .category-row__shift { width: 36px; height: 44px; }
+  .category-row__actions :deep(.app-button) { min-width: 36px; min-height: 44px; padding: 0 var(--space-1); }
+  .category-row__actions :deep(.app-button__content > span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 </style>

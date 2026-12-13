@@ -38,15 +38,16 @@ const options = computed(() =>
 <style scoped>
 .locale-switch {
   display: inline-flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
+  flex: none;
+  gap: 2px;
+  padding: 2px;
   border-radius: var(--radius-pill);
   background: var(--primary-press);
 }
 .locale-switch__option {
-  min-width: var(--touch);
-  min-height: var(--touch);
-  padding: 0 var(--space-3);
+  min-width: 38px;
+  min-height: 36px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;

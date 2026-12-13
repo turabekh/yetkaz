@@ -318,4 +318,8 @@ onMounted(() => {
 .staff-roles { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
 .staff-roles legend { margin-bottom: var(--space-1); font-size: var(--text-sm); }
 .staff-roles__option { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch); padding-right: var(--space-3); }
+@media (max-width: 599px) {
+  .staff-page { padding: var(--space-3) var(--space-4) var(--space-4); gap: var(--space-3); }
+  .staff-page__actions, .staff-page__roles { flex-wrap: nowrap; }
+}
 </style>

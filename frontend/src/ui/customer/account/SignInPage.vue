@@ -60,6 +60,7 @@ async function submit() {
         <span>{{ t('account.noAccount') }}</span>
         <router-link data-test="register-link" class="account__link" :to="registerLink">{{ t('account.register') }}</router-link>
       </p>
+      <router-link data-test="staff-login-link" class="account__link account__link--quiet" to="/login">{{ t('customerNav.staffSignIn') }}</router-link>
     </div>
   </form>
 </template>

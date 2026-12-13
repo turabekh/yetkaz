@@ -19,9 +19,11 @@ const pill = computed(() => availabilityView(props.product.availability))
       <ProductPhoto :photo="product.photo" :alt="name" />
       <span class="product-card__name" data-test="product-card-name">{{ name }}</span>
     </component>
-    <ProductPrice :price="product.price" :unit="product.unit" size="sm" />
     <div class="product-card__foot">
-      <StatusPill :tone="pill.tone" :icon="pill.icon" :label="t(pill.labelKey)" />
+      <div class="product-card__meta">
+        <ProductPrice :price="product.price" :unit="product.unit" size="sm" />
+        <StatusPill :class="{ 'product-card__pill--quiet': product.availability === 'in' }" :tone="pill.tone" :icon="pill.icon" :label="t(pill.labelKey)" />
+      </div>
       <slot name="action" />
     </div>
   </article>
@@ -37,6 +39,8 @@ const pill = computed(() => availabilityView(props.product.availability))
   border-radius: var(--radius-lg);
   background: var(--surface);
   min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
 }
 .product-card__link { display: flex; flex-direction: column; gap: var(--space-2); color: inherit; text-decoration: none; }
 .product-card__link:focus-visible { outline: 2px solid var(--primary); border-radius: var(--radius-md); }
@@ -50,5 +54,9 @@ const pill = computed(() => availabilityView(props.product.availability))
   line-height: 17px;
   min-height: 34px;
 }
-.product-card__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.product-card__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); margin-top: auto; }
+.product-card__meta { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.product-card__pill--quiet { display: none; }
+.product-card__foot { flex-wrap: wrap; }
+.product-card__foot :deep(.cart-control--compact) { width: auto; flex: 0 0 auto; margin-left: auto; }
 </style>

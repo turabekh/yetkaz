@@ -132,6 +132,14 @@ describe('customer home', () => {
     expect(tiles[0]?.attributes('href')).toBe('/c/c1')
   })
 
+  it('links staff to their sign-in from the home page', async () => {
+    stubFetch(catalogRoutes)
+    const { wrapper } = await mountAt('/')
+    const link = wrapper.get('[data-test="staff-sign-in-link"]')
+    expect(link.attributes('href')).toBe('/login')
+    expect(link.text()).toBe('Xodimlar uchun kirish')
+  })
+
   it('renders Russian names and a fallback store name', async () => {
     stubFetch((url) => (url === '/api/catalog/home' ? json({ ...home, store: { name: '' } }) : catalogRoutes(url)))
     const { wrapper } = await mountAt('/', 'ru')

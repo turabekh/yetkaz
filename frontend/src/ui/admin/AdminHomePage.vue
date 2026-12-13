@@ -147,4 +147,12 @@ onMounted(() => {
 .dash__muted, .dash__error { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
 .dash__muted { color: var(--ink-2); font-size: var(--text-sm); }
 .dash__error { color: var(--danger); }
+@media (max-width: 599px) {
+  .dash { gap: var(--space-3); }
+  .dash__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .dash__tile { padding: var(--space-3); gap: var(--space-1); }
+  .dash__tile:has(.dash__parts) { grid-column: 1 / -1; }
+  .dash__big { font-size: var(--text-2xl); line-height: 30px; }
+  .dash__range { min-height: 40px; }
+}
 </style>

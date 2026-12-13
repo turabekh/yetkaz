@@ -20,4 +20,10 @@ defineProps<{ title: string; intro?: string | undefined }>()
 .page-header__title { font-size: var(--text-2xl); line-height: 1.2; margin: 0; }
 .page-header__intro { margin: 0; color: var(--ink-2); font-size: var(--text-sm); }
 .page-header__action { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+@media (max-width: 599px) {
+  .page-header { gap: var(--space-2); }
+  .page-header__title { font-size: var(--text-xl); }
+  .page-header__action { width: 100%; }
+  .page-header__action > :deep(*) { flex: 1 1 auto; }
+}
 </style>

@@ -81,4 +81,9 @@ function onClick(event: MouseEvent) {
 .app-button--loading { cursor: progress; }
 .app-button--icon { min-width: 0; min-height: 0; width: calc(var(--space-10) + var(--space-1)); height: calc(var(--space-10) + var(--space-1)); padding: 0; border-radius: var(--radius-sm); }
 .app-button--icon.app-button--secondary { background: var(--primary-tint); border-color: transparent; }
+@media (max-width: 599px) {
+  .app-button { padding: 0 var(--space-4); font-size: var(--text-md); line-height: 22px; }
+  .app-button--lg { font-size: var(--text-lg); }
+  .app-button--icon { padding: 0; }
+}
 </style>

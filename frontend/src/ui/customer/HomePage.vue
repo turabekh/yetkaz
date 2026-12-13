@@ -11,12 +11,16 @@ import { addressesPath, customerRegisterPath, customerSignInPath, isCustomer, ne
 import { useSessionStore } from '../../core/stores/session'
 import BuyAgainRow from './buyAgain/BuyAgainRow.vue'
 import { useAddressOwner } from './address/useAddressOwner'
+import { loginPath } from '../../core/auth/access'
+import { currentUserAgent, isAndroidShell } from '../../core/androidShell'
+import { isInTelegram } from '../../core/telegram'
 
 const { t } = useI18n()
 const router = useRouter()
 const catalog = useCatalogStore()
 const session = useSessionStore()
 const query = ref('')
+const showStaffLink = !isInTelegram() && !isAndroidShell(currentUserAgent())
 const storeName = computed(() => (catalog.homeState === 'ready' ? catalog.home?.store.name || t('catalog.storeFallback') : ''))
 const ordersPath = computed(() => (isCustomer(session.roles) ? ordersListPath : customerSignInPath))
 const categories = computed(() => catalog.home?.categories ?? [])
@@ -50,6 +54,11 @@ onMounted(() => {
       </router-link>
     </header>
 
+    <form class="home__search" role="search" data-test="search-form" @submit.prevent="submitSearch">
+      <q-icon name="o_search" size="20px" class="home__search-icon" />
+      <input v-model="query" type="search" enterkeyhint="search" class="home__search-input" :aria-label="t('catalog.search')" :placeholder="t('catalog.search')" data-test="search-input">
+    </form>
+
     <section v-if="session.status === 'signed_out'" class="home__join" data-test="home-join">
       <div class="home__join-text">
         <h2 class="home__join-title">{{ t('catalog.joinTitle') }}</h2>
@@ -75,11 +84,6 @@ onMounted(() => {
       </div>
     </section>
 
-    <form class="home__search" role="search" data-test="search-form" @submit.prevent="submitSearch">
-      <q-icon name="o_search" size="20px" class="home__search-icon" />
-      <input v-model="query" type="search" enterkeyhint="search" class="home__search-input" :aria-label="t('catalog.search')" :placeholder="t('catalog.search')" data-test="search-input">
-    </form>
-
     <BuyAgainRow />
 
     <section class="home__section" data-test="categories">
@@ -88,11 +92,16 @@ onMounted(() => {
         <CategoryTiles :tiles="categories" />
       </CatalogStatus>
     </section>
+
+    <router-link v-if="showStaffLink" :to="loginPath" class="home__staff" data-test="staff-sign-in-link">
+      <q-icon name="o_badge" size="18px" />
+      <span>{{ t('customerNav.staffSignIn') }}</span>
+    </router-link>
   </q-page>
 </template>
 
 <style scoped>
-.home { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); padding-bottom: var(--space-6); }
+.home { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-5); }
 .home__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .home__head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .home__store--pending { min-height: 26px; min-width: 160px; border-radius: var(--radius-sm); background: var(--surface-2); }
@@ -102,10 +111,10 @@ onMounted(() => {
 .home__address { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); text-decoration: none; align-self: flex-start; }
 .home__address:focus-visible { outline: 2px solid var(--primary); }
 .home__address-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
-.home__mic { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--primary); color: var(--ink-inverse); }
+.home__mic { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--primary); color: var(--ink-inverse); }
 .home__mic :deep(.mic__caption) { color: var(--ink-inverse); }
 .home__mic-text { display: flex; flex-direction: column; gap: var(--space-1); }
-.home__mic-title { margin: 0; font-size: var(--text-xl); font-weight: 800; line-height: 25px; }
+.home__mic-title { margin: 0; font-size: var(--text-lg); font-weight: 800; line-height: 22px; }
 .home__mic-hint { margin: 0; font-size: var(--text-sm); line-height: 19px; }
 .home__search { position: relative; }
 .home__search-icon { position: absolute; left: var(--space-3); top: 14px; color: var(--ink-2); }
@@ -113,12 +122,18 @@ onMounted(() => {
 .home__search-input:focus-visible { outline: 2px solid var(--primary); }
 .home__section { display: flex; flex-direction: column; gap: var(--space-3); }
 .home__section-title { margin: 0; font-size: var(--text-lg); font-weight: 700; line-height: 24px; }
-.home__join { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.home__join { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
 .home__join-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1 1 220px; }
-.home__join-title { margin: 0; font-size: var(--text-lg); font-weight: 800; line-height: 24px; }
+.home__join-title { margin: 0; font-size: var(--text-md); font-weight: 700; line-height: 20px; }
 .home__join-hint { margin: 0; font-size: var(--text-sm); line-height: 19px; color: var(--ink-2); }
 .home__join-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); flex: 1 1 260px; justify-content: flex-end; }
-.home__join-btn { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--touch); padding: 0 var(--space-4); border: 1px solid var(--primary); border-radius: var(--radius-md); background: var(--surface); color: var(--primary); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.home__join-btn { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); font-size: var(--text-sm); border: 1px solid var(--primary); border-radius: var(--radius-md); background: var(--surface); color: var(--primary); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .home__join-btn--primary { background: var(--primary); color: var(--ink-inverse); }
 .home__join-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.home__join-actions { flex-wrap: nowrap; }
+.home__staff { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); align-self: center; min-height: var(--touch); padding: 0 var(--space-3); color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+.home__staff:focus-visible { outline: 2px solid var(--primary); }
+@media (max-width: 480px) {
+  .home__join-hint { display: none; }
+}
 </style>

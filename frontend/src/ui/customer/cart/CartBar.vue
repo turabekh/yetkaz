@@ -55,7 +55,7 @@ onBeforeUnmount(() => lease?.release())
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--bottom-nav-offset, 0px);
   z-index: 10;
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + max(var(--tg-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)));
 }
