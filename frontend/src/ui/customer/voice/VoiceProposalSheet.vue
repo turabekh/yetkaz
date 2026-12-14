@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import AppButton from '../../base/AppButton.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import { useVoiceOrderStore } from '../../../core/stores/voiceOrder'
+import { useCartStore } from '../../../core/stores/cart'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { formatPlacedTime } from '../../../core/domain/picking'
 
@@ -114,7 +115,9 @@ function onKeydown(event: KeyboardEvent) {
 
 async function addToCart() {
   stopSpeech()
-  if (await voice.addToCart()) await router.push({ name: 'customer-cart' })
+  if (!(await voice.addToCart())) return
+  await useCartStore().load()
+  await router.push({ name: 'customer-cart' })
 }
 </script>
 

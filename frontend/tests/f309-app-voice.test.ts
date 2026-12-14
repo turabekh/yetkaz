@@ -12,6 +12,7 @@ import { pollOperatorMs, pollProcessingMs, setVoiceOrderDeps, useVoiceOrderStore
 import { ApiError } from '../src/core/api/errors'
 import type { AppProposal, AppVoiceApi, AppVoiceRequest } from '../src/core/api/appVoice'
 import { useSessionStore } from '../src/core/stores/session'
+import { useCartStore } from '../src/core/stores/cart'
 import type { Me } from '../src/core/api/types'
 
 class FakeRecorder implements MediaRecorderLike {
@@ -471,11 +472,13 @@ describe('home microphone', () => {
     expect(client.choose).toHaveBeenCalledWith('pr1', 'l2', 'm1', 'uz')
     expect(wrapper.get('[data-test="voice-total"]').text()).toContain('45 000')
     expect(wrapper.find('[data-test="voice-choice-m1"]').exists()).toBe(false)
+    const reload = vi.spyOn(useCartStore(), 'load').mockResolvedValue(undefined)
     const add = wrapper.get('[data-test="voice-to-cart"]')
     expect(add.text()).toContain('Savatga qoʻshish')
     await add.trigger('click')
     await flushPromises()
     expect(client.toCart).toHaveBeenCalledWith('pr1')
+    expect(reload).toHaveBeenCalledTimes(1)
     expect(router.currentRoute.value.name).toBe('customer-cart')
     wrapper.unmount()
   })
