@@ -69,7 +69,7 @@ onUnmounted(() => {
 <template>
   <div class="hvoice">
     <template v-if="signedIn">
-      <MicButton :state="micState" :elapsed-seconds="elapsed" :hint="problem" @start="voice.startRecording()" @stop="voice.stopRecording()" @cancel="voice.cancelRecording()" />
+      <MicButton floating :state="micState" :elapsed-seconds="elapsed" :hint="problem" @start="voice.startRecording()" @stop="voice.stopRecording()" @cancel="voice.cancelRecording()" />
       <button v-if="voice.banner" type="button" class="hvoice__banner" :data-test="`voice-banner-${voice.banner}`" @click="voice.reopen()">
         <q-icon :name="voice.banner === 'ready' ? 'o_shopping_basket' : 'o_hourglass_empty'" size="20px" />
         <span>{{ voice.banner === 'ready' ? t('voiceOrder.bannerReady') : t('voiceOrder.bannerWaiting') }}</span>

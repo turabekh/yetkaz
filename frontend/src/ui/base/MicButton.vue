@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 
 export type MicState = 'idle' | 'recording' | 'sending' | 'error'
 
-const props = withDefaults(defineProps<{ state?: MicState; elapsedSeconds?: number; cancelDistance?: number; disabled?: boolean; hint?: string | undefined }>(), {
+const props = withDefaults(defineProps<{ state?: MicState; elapsedSeconds?: number; cancelDistance?: number; disabled?: boolean; hint?: string | undefined; floating?: boolean }>(), {
   state: 'idle',
+  floating: false,
   disabled: false,
   hint: undefined,
   elapsedSeconds: 0,
@@ -97,7 +98,16 @@ function onKeyUp(event: KeyboardEvent) {
       <q-spinner v-if="state === 'sending'" size="28px" />
       <q-icon v-else :name="icon" size="32px" />
     </button>
+    <Teleport v-if="floating && state === 'recording'" to="body">
+      <div class="mic-float" role="status" data-test="mic-float">
+        <span class="mic-float__dot" aria-hidden="true" />
+        <span class="mic-wave mic-wave--wide" aria-hidden="true"><i v-for="n in 16" :key="n" :style="{ animationDelay: `${(n * 137) % 900}ms` }" /></span>
+        <span class="mic-float__timer">{{ timer }}</span>
+        <span class="mic-float__text">{{ t('base.mic.listening') }}</span>
+      </div>
+    </Teleport>
     <div class="mic__caption">
+      <span v-if="state === 'recording' && !floating" class="mic-wave" aria-hidden="true" data-test="mic-wave"><i v-for="n in 9" :key="n" :style="{ animationDelay: `${(n * 137) % 900}ms` }" /></span>
       <span v-if="state === 'recording'" class="mic__timer">{{ timer }}</span>
       <span aria-live="polite">{{ hint }}</span>
       <span v-if="state === 'recording'" class="mic__cancel-hint">{{ t('base.mic.cancelHint') }}</span>
@@ -152,5 +162,22 @@ function onKeyUp(event: KeyboardEvent) {
 }
 @media (prefers-reduced-motion: reduce) {
   .mic__ring { animation: none; opacity: 0.6; }
+}
+</style>
+
+<style>
+.mic-wave { display: inline-flex; align-items: center; gap: 3px; height: var(--space-6); }
+.mic-wave i { display: block; width: 3px; height: 100%; border-radius: var(--radius-pill); background: var(--danger); transform: scaleY(0.25); animation: mic-wave 900ms ease-in-out infinite; }
+.mic-wave--wide { flex: 1 1 auto; justify-content: center; gap: 4px; height: var(--space-8); }
+.mic-wave--wide i { width: 4px; }
+.mic-float { position: fixed; z-index: 7000; top: calc(var(--space-3) + env(safe-area-inset-top, 0px)); left: var(--space-3); right: var(--space-3); display: flex; align-items: center; gap: var(--space-3); max-width: 480px; margin: 0 auto; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); border: 1px solid var(--line); flex-wrap: wrap; }
+.mic-float__dot { width: var(--space-3); height: var(--space-3); border-radius: 50%; background: var(--danger); animation: mic-blink 1s ease-in-out infinite; }
+.mic-float__timer { font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mic-float__text { flex: 1 0 100%; font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); text-align: center; }
+@keyframes mic-wave { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+@keyframes mic-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  .mic-wave i { animation: none; transform: scaleY(0.6); }
+  .mic-float__dot { animation: none; }
 }
 </style>

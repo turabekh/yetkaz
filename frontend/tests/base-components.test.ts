@@ -211,6 +211,22 @@ describe('EmptyState', () => {
 })
 
 describe('MicButton', () => {
+  it('shows a moving wave while recording and, when floating, a banner away from the thumb', async () => {
+    const idle = mountWith(MicButton, { floating: true })
+    expect(idle.find('[data-test="mic-wave"]').exists()).toBe(false)
+    expect(document.body.querySelector('[data-test="mic-float"]')).toBeNull()
+    const plain = mountWith(MicButton, { state: 'recording', elapsedSeconds: 5 })
+    expect(plain.findAll('[data-test="mic-wave"] i')).toHaveLength(9)
+    expect(document.body.querySelector('[data-test="mic-float"]')).toBeNull()
+    const floating = mount(MicButton, { props: { state: 'recording', elapsedSeconds: 65, floating: true }, attachTo: document.body, global: { plugins: [createI18n({ legacy: false, locale: 'uz', fallbackLocale, messages }), [Quasar, {}]] } })
+    const banner = document.body.querySelector('[data-test="mic-float"]')
+    expect(banner?.textContent).toContain('1:05')
+    expect(banner?.textContent).toContain('Yozilmoqda')
+    await floating.setProps({ state: 'sending' })
+    expect(document.body.querySelector('[data-test="mic-float"]')).toBeNull()
+    floating.unmount()
+  })
+
   it('emits start and stop on hold and release', async () => {
     const wrapper = mountWith(MicButton, {})
     const button = wrapper.get('button')

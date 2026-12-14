@@ -875,6 +875,7 @@ const en: Messages = {
       recording: 'Release to send',
       sending: 'Sending',
       error: 'Could not hear you well. Say it again or type it.',
+      listening: 'Recording — speak now. Release the button to send.',
       cancelHint: 'Slide away to cancel',
       label: 'Voice order'
     }

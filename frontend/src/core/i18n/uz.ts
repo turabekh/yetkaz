@@ -873,6 +873,7 @@ export default {
       recording: 'Qoʻyib yuborsangiz joʻnatiladi',
       sending: 'Yuborilmoqda',
       error: 'Yaxshi eshitilmadi. Yana bir marta ayting yoki yozib yuboring.',
+      listening: 'Yozilmoqda — gapiring. Tugmani qoʻyib yuborsangiz, yuboriladi.',
       cancelHint: 'Bekor qilish uchun chetga suring',
       label: 'Ovozli buyurtma'
     }
