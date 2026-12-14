@@ -23,6 +23,7 @@ export const routes: RouteRecordRaw[] = [
     ]
   },
   { path: '/login', name: 'login', component: () => import('../ui/staff/LoginPage.vue') },
+  { path: '/d/:token', name: 'delivery-link', meta: { area: 'public' }, component: () => import('../ui/public/DeliveryLinkPage.vue') },
   { path: '/forbidden', name: 'forbidden', component: () => import('../ui/staff/ForbiddenPage.vue') },
   {
     path: '/staff',

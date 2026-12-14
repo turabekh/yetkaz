@@ -1175,7 +1175,7 @@ class SubstitutionRequestRow(IdMixin, StoreScopedMixin, Base):
 class DeliveryRow(IdMixin, StoreScopedMixin, Base):
     __tablename__ = "deliveries"
     __table_args__ = (
-        CheckConstraint("provider IN ('own', 'yandex')", name="provider"),
+        CheckConstraint("provider IN ('own', 'yandex', 'outside')", name="provider"),
         CheckConstraint(
             "status IN ('assigned', 'picked_up', 'delivered', 'failed', 'cancelled', 'reassigned')",
             name="status",
@@ -1193,7 +1193,9 @@ class DeliveryRow(IdMixin, StoreScopedMixin, Base):
         CheckConstraint(
             "(provider = 'own' AND courier_id IS NOT NULL AND booking = 'manual')"
             " OR (provider = 'yandex' AND courier_id IS NULL AND (tracking_url IS NOT NULL"
-            " OR external_id IS NOT NULL OR booking = 'api'))",
+            " OR external_id IS NOT NULL OR booking = 'api'))"
+            " OR (provider = 'outside' AND courier_id IS NULL AND booking = 'manual'"
+            " AND courier_name IS NOT NULL AND courier_phone IS NOT NULL)",
             name="provider_courier",
         ),
         CheckConstraint("fee IS NULL OR fee >= 0", name="fee_non_negative"),
@@ -1227,6 +1229,10 @@ class DeliveryRow(IdMixin, StoreScopedMixin, Base):
     auto: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    courier_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    courier_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    link_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    link_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     assigned_by: Mapped[str | None] = mapped_column(

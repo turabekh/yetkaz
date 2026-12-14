@@ -171,6 +171,8 @@ export function adminOrdersApi(client: ApiClient = api) {
     couriers: () => client.request<{ items: CourierOption[] }>('/admin/couriers'),
     assign: (id: string, courierId: string) =>
       client.request<AdminOrderDetail>(`${path(id)}/delivery`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ courier_id: courierId }) }),
+    assignOutside: (id: string, name: string, phone: string) =>
+      client.request<AdminOrderDetail>(`${path(id)}/delivery/outside`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ name, phone }) }),
     assignYandex: (id: string, input: YandexAssignInput) =>
       client.request<AdminOrderDetail>(`${path(id)}/delivery/yandex`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(input) }),
     estimateYandex: (id: string) =>

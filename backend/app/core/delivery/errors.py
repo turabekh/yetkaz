@@ -1,4 +1,4 @@
-from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
+from app.core.errors import Conflict, DomainError, Forbidden, NotFound, ValidationFailed
 
 
 class DeliveryZoneNotFound(NotFound):
@@ -114,3 +114,19 @@ class DeliveryYandexLocationMissing(Conflict):
 class DeliveryYandexApiManaged(Conflict):
     code = "delivery.yandex_api_managed"
     default_message = "Yandex updates this delivery itself."
+
+
+class DeliveryOutsideInvalid(ValidationFailed):
+    code = "delivery.outside_invalid"
+    default_message = "Enter the driver's name and a valid phone number."
+
+
+class DeliveryLinkInvalid(NotFound):
+    code = "delivery.link_invalid"
+    default_message = "This delivery link is not valid any more."
+
+
+class DeliveryLinkThrottled(DomainError):
+    code = "delivery.link_throttled"
+    status = 429
+    default_message = "Too many requests. Try again in a minute."

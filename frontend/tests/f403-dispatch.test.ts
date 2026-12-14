@@ -194,11 +194,8 @@ describe('auto badge and hold reason', () => {
     const pinia = setup(['operator'])
     useAdminOrderStore().order = { id: 'o1', status: 'packed', delivery: null } as unknown as AdminOrderDetail
     const wrapper = await mountWith(OrderDelivery, pinia)
-    const options = wrapper.findAll('[data-test="assign-courier"] option')
-    expect(options[1]?.text()).toContain('Ishda')
-    expect(options[2]?.text()).toContain('Ishda emas')
-    await wrapper.find('[data-test="assign-courier"]').setValue('c1')
-    expect(wrapper.find('[data-test="assign-shift"]').text()).toBe('Ishda')
+    expect(wrapper.find('[data-test="assign-courier-c1"] [data-test="assign-shift"]').text()).toBe('Ishda')
+    expect(wrapper.find('[data-test="assign-courier-c2"] [data-test="assign-shift"]').text()).toBe('Ishda emas')
   })
 
   it('shows Avto and the hold reason on board cards', async () => {

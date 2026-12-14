@@ -35,6 +35,7 @@ from app.api.click import ClickThrottle, click_router
 from app.api.delivery.router import admin_router as delivery_admin_router
 from app.api.delivery.router import cart_router as delivery_cart_router
 from app.api.delivery.router import public_router as delivery_public_router
+from app.api.delivery_link import router as delivery_link_router
 from app.api.errors import install_error_handlers
 from app.api.files import router as files_router
 from app.api.flags import router as flags_router
@@ -218,6 +219,7 @@ def create_app(
     application.state.payment_service = payment_service_factory(clock)
     application.state.click_callbacks = click_callbacks_factory(clock)
     application.state.click_throttle = ClickThrottle()
+    application.state.delivery_link_throttle = ClickThrottle()
     application.state.payme_callbacks = payme_callbacks_factory(clock)
     application.state.payme_throttle = ClickThrottle()
     application.state.board_service = board_service_factory(clock)
@@ -297,6 +299,7 @@ def create_app(
     application.include_router(delivery_admin_router)
     application.include_router(delivery_cart_router)
     application.include_router(delivery_public_router)
+    application.include_router(delivery_link_router)
     application.include_router(orders_router)
     application.include_router(checkout_router)
     application.include_router(staff_barcodes_router)

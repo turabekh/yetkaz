@@ -47,3 +47,15 @@ export function deliveryMapLink(address: Pick<DeliveryAddress, 'lat' | 'lng'>): 
   const lng = address.lng?.trim()
   return lat && lng ? mapLink(lat, lng) : null
 }
+
+export function smsLink(phone: string, body: string): string {
+  return `sms:${phone.replace(/[^\d+]/g, '')}?body=${encodeURIComponent(body)}`
+}
+
+export function deliveryWho(delivery: Pick<Delivery, 'courier' | 'courier_name'>): string | null {
+  return delivery.courier?.name ?? delivery.courier_name ?? null
+}
+
+export function deliveryCourierPhone(delivery: Pick<Delivery, 'courier' | 'courier_phone'>): string | null {
+  return delivery.courier_phone ?? delivery.courier?.phone ?? null
+}

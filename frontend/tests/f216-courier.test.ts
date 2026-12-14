@@ -248,17 +248,15 @@ describe('admin order delivery', () => {
       return undefined
     })
     const wrapper = await mountPage(OrderPage, '/admin/orders/o1', ['operator'])
-    const options = wrapper.findAll('[data-test="assign-courier"] option').map((o) => o.text())
-    expect(options[1]).toBe('Sam — 2 ta faol — Telegram')
-    expect(options[2]).toBe('Ali — 0 ta faol')
-    expect(wrapper.find('[data-test="assign-confirm"]').attributes('disabled')).toBeDefined()
-    await wrapper.find('[data-test="assign-courier"]').setValue('k2')
-    expect(wrapper.find('[data-test="assign-telegram"]').text()).toContain(messages.uz.adminOrders.delivery.noTelegram)
-    await wrapper.find('[data-test="assign-confirm"]').trigger('click')
+    expect(wrapper.find('[data-test="assign-courier-k1"]').text()).toContain('Sam')
+    expect(wrapper.find('[data-test="assign-courier-k1"]').text()).toContain('2 ta faol')
+    expect(wrapper.find('[data-test="assign-courier-k2"]').text()).toContain('Ali')
+    await wrapper.find('[data-test="assign-courier-k2"]').trigger('click')
     await flushPromises()
     expect(posts).toEqual([{ url: '/api/admin/orders/o1/delivery', body: { courier_id: 'k2' } }])
     expect(wrapper.find('[data-test="delivery-courier"]').text()).toBe('Sam')
     expect(wrapper.find('[data-test="delivery-status"]').text()).toContain('Kuryerga berildi')
+    await wrapper.find('[data-test="change-courier"]').trigger('click')
     expect(wrapper.find('[data-test="assign-panel"] h3').text()).toBe('Boshqa kuryerga berish')
   })
 
@@ -270,8 +268,7 @@ describe('admin order delivery', () => {
       return undefined
     })
     const wrapper = await mountPage(OrderPage, '/admin/orders/o1', ['operator'])
-    await wrapper.find('[data-test="assign-courier"]').setValue('k1')
-    await wrapper.find('[data-test="assign-confirm"]').trigger('click')
+    await wrapper.find('[data-test="assign-courier-k1"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="order-action-error"]').text()).toBe(messages.uz.errors.delivery.courier_invalid)
     expect(wrapper.find('[data-test="delivery-card"]').exists()).toBe(false)
@@ -334,6 +331,7 @@ describe('F-216 fixes', () => {
 
     stubApi((url) => (url === '/api/admin/orders/o1' ? json(adminOrder('delivery_failed', delivery())) : url === '/api/admin/couriers' ? json({ items: [] }) : undefined))
     const failed = await mountPage(OrderPage, '/admin/orders/o1', ['operator'])
+    await failed.find('[data-test="change-courier"]').trigger('click')
     expect(failed.find('[data-test="assign-panel"] h3').text()).toBe('Boshqa kuryerga berish')
   })
 

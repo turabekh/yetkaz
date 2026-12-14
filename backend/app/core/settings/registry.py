@@ -743,6 +743,25 @@ ENTRIES = (
         default=True,
     ),
     SettingDef(
+        "delivery.link_enabled",
+        T.BOOL,
+        "delivery",
+        "Delivery link without login",
+        "When on, every courier delivery gets a private link that opens the delivery card and"
+        " lets the driver mark it delivered without signing in.",
+        default=True,
+    ),
+    SettingDef(
+        "delivery.link_hours",
+        T.INT,
+        "delivery",
+        "Delivery link lifetime (hours)",
+        "How many hours a delivery link keeps working after the delivery is assigned.",
+        default=48,
+        min=1,
+        max=720,
+    ),
+    SettingDef(
         "delivery.yandex_enabled",
         T.BOOL,
         "delivery",

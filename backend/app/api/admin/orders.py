@@ -346,6 +346,29 @@ async def assign_courier(
     return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
 
 
+class OutsideAssignIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(max_length=200)
+    phone: str = Field(max_length=40)
+
+
+@router.post(
+    "/{order_id}/delivery/outside", response_model=OrderDetailOut, response_model_by_alias=True
+)
+async def assign_outside_courier(
+    order_id: UUID,
+    body: OutsideAssignIn,
+    claims: OrderClaims,
+    service: OrderStatuses,
+    picking: Picking,
+    deliveries: Deliveries,
+    payments: Payments,
+) -> OrderDetailOut:
+    actor = actor_of(claims)
+    await deliveries.assign_outside(str(order_id), body.name, body.phone, actor)
+    return await full_detail(str(order_id), actor, service, picking, deliveries, payments)
+
+
 class YandexAssignIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tracking_url: str | None = Field(default=None, min_length=1, max_length=500)

@@ -34,6 +34,10 @@ FIELDS = (
     "external_status",
     "external_version",
     "auto",
+    "courier_name",
+    "courier_phone",
+    "link_token",
+    "link_expires_at",
 )
 ACTIVE_ORDER_INDEX = "uq_deliveries_active_order"
 
@@ -103,6 +107,14 @@ class SqlDeliveryRepo(DeliveryRepo):
         row = await self.session.scalar(
             select(DeliveryRow)
             .where(DeliveryRow.store_id == store_id, DeliveryRow.id == delivery_id)
+            .execution_options(populate_existing=True)
+        )
+        return to_delivery(row) if row else None
+
+    async def by_link_token(self, token: str) -> Delivery | None:
+        row = await self.session.scalar(
+            select(DeliveryRow)
+            .where(DeliveryRow.link_token == token)
             .execution_options(populate_existing=True)
         )
         return to_delivery(row) if row else None

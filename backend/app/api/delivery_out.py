@@ -45,6 +45,9 @@ class DeliveryOut(BaseModel):
     provider: str
     status: str
     courier: DeliveryPersonOut | None
+    courier_name: str | None = None
+    courier_phone: str | None = None
+    link_url: str | None = None
     customer_first_name: str | None
     customer_phone: str | None
     address: DeliveryAddressOut
@@ -102,6 +105,9 @@ def delivery_out(view: DeliveryView) -> DeliveryOut:
         courier=DeliveryPersonOut(id=view.courier.id, name=view.courier.name, phone=None)
         if view.courier
         else None,
+        courier_name=d.courier_name or (view.courier.name if view.courier else None),
+        courier_phone=d.courier_phone,
+        link_url=view.link_url,
         customer_first_name=first_name(view.customer.name),
         customer_phone=a.get("phone") or view.customer.phone,
         address=DeliveryAddressOut(

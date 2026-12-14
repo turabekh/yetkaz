@@ -24,6 +24,7 @@ import { ApiError } from '../api/errors'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 export type DeliveryActionKind = 'picked_up' | 'delivered' | 'problem' | 'void_payment' | 'refund'
+export type OutsideActionKind = 'assign_outside'
 export type YandexActionKind = 'yandex_assign' | 'yandex_picked_up' | 'yandex_delivered' | 'yandex_failed'
 export type YandexMode = 'unknown' | 'manual' | 'api'
 export const adminOrdersPageSize = 50
@@ -157,7 +158,7 @@ export const useAdminOrderStore = defineStore('adminOrder', {
     state: 'idle' as LoadState,
     errorCode: null as string | null,
     pending: false,
-    pendingAction: null as OrderEventKind | 'override' | 'assign' | DeliveryActionKind | YandexActionKind | ApprovalDecision | null,
+    pendingAction: null as OrderEventKind | 'override' | 'assign' | OutsideActionKind | DeliveryActionKind | YandexActionKind | ApprovalDecision | null,
     actionErrorCode: null as string | null,
     actionFields: null as Record<string, string> | null,
     actionDone: false,
@@ -201,7 +202,7 @@ export const useAdminOrderStore = defineStore('adminOrder', {
         return
       }
     },
-    async run(kind: OrderEventKind | 'override' | 'assign' | YandexActionKind | ApprovalDecision, action: (id: string) => Promise<AdminOrderDetail>, client: AdminOrdersApi): Promise<boolean> {
+    async run(kind: OrderEventKind | 'override' | 'assign' | OutsideActionKind | YandexActionKind | ApprovalDecision, action: (id: string) => Promise<AdminOrderDetail>, client: AdminOrdersApi): Promise<boolean> {
       const id = this.orderId
       if (!id || this.pending) return false
       this.pending = true
@@ -244,6 +245,16 @@ export const useAdminOrderStore = defineStore('adminOrder', {
       const ok = await this.run('assign', (id) => client.assign(id, courierId), client)
       if (ok) void this.loadCouriers(client)
       return ok
+    },
+    assignOutside(name: string, phone: string, client: AdminOrdersApi = adminOrdersApi()) {
+      const cleanName = name.trim()
+      const cleanPhone = phone.trim()
+      if (!cleanName || !cleanPhone) {
+        this.actionErrorCode = 'delivery.outside_invalid'
+        this.actionFields = cleanName ? { phone: 'invalid' } : { name: 'length' }
+        return Promise.resolve(false)
+      }
+      return this.run('assign_outside', (id) => client.assignOutside(id, cleanName, cleanPhone), client)
     },
     assignYandex(trackingUrl: string, externalId: string, feeText: string, client: AdminOrdersApi = adminOrdersApi()) {
       const problem = trackingUrlProblem(trackingUrl)

@@ -1,8 +1,10 @@
 from dataclasses import dataclass, replace
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from enum import StrEnum
 from typing import Protocol
 
+from app.core.accounts.errors import PhoneInvalid
+from app.core.accounts.phone import normalise_phone
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.delivery.errors import (
@@ -13,6 +15,7 @@ from app.core.delivery.errors import (
     DeliveryIllegalState,
     DeliveryNotFound,
     DeliveryOrderNotReady,
+    DeliveryOutsideInvalid,
     DeliveryPrepaymentRequired,
     DeliveryProblemInvalid,
     DeliverySelfDeliveryDisabled,
@@ -20,6 +23,7 @@ from app.core.delivery.errors import (
     DeliveryYandexApiManaged,
     DeliveryYandexDisabled,
 )
+from app.core.delivery.link import LINK_ENABLED, LINK_HOURS, link_url, new_link_token
 from app.core.delivery.prepayment import COD_ALLOWED, ENABLED
 from app.core.delivery.providers import yandex_provider
 from app.core.delivery.yandex import (
@@ -46,6 +50,11 @@ from app.core.orders.status import OrderActor, OrderStatusService, PersonRef
 from app.core.timezone import STORE_TIME_ZONE
 
 OWN = "own"
+OUTSIDE = "outside"
+OUTSIDE_RULE = "outside"
+OUTSIDE_NAME_MIN = 2
+OUTSIDE_NAME_MAX = 80
+WEBAPP_URL = "telegram.webapp_url"
 CASH_MAX = 2**53 - 1
 NOTE_MAX = 500
 DISPATCHERS = frozenset({Actor.OPERATOR, Actor.ADMIN})
@@ -97,6 +106,10 @@ class Delivery:
     external_status: str | None = None
     external_version: int | None = None
     auto: bool = False
+    courier_name: str | None = None
+    courier_phone: str | None = None
+    link_token: str | None = None
+    link_expires_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -115,6 +128,7 @@ class DeliveryView:
     order: Order
     customer: PersonRef
     amount_to_collect: int
+    link_url: str | None = None
 
 
 class DeliveryRepo(Protocol):
@@ -127,6 +141,8 @@ class DeliveryRepo(Protocol):
     async def set_on_shift(self, store_id: str, user_id: str, on_shift: bool) -> None: ...
 
     async def get(self, store_id: str, delivery_id: str) -> Delivery | None: ...
+
+    async def by_link_token(self, token: str) -> Delivery | None: ...
 
     async def active_for_order(self, store_id: str, order_id: str) -> Delivery | None: ...
 
@@ -161,6 +177,21 @@ def clean_note(note: str | None) -> str | None:
     if len(text) > NOTE_MAX:
         raise DeliveryProblemInvalid(fields={"note": "length"})
     return text or None
+
+
+def clean_outside(name: object, phone: object) -> tuple[str, str]:
+    fields: dict[str, str] = {}
+    text = " ".join(name.split()) if isinstance(name, str) else ""
+    if not OUTSIDE_NAME_MIN <= len(text) <= OUTSIDE_NAME_MAX:
+        fields["name"] = "length"
+    number = ""
+    try:
+        number = normalise_phone(phone if isinstance(phone, str) else "")
+    except PhoneInvalid:
+        fields["phone"] = "invalid"
+    if fields:
+        raise DeliveryOutsideInvalid(fields=fields)
+    return text, number
 
 
 def valid_cash(value: object) -> int:
@@ -317,6 +348,14 @@ class DeliveryService:
         self.dispatcher(actor, auto)
         return await self.give(order_id, courier_id, actor, "auto" if auto else "manual")
 
+    async def assign_outside(
+        self, order_id: str, name: object, phone: object, actor: OrderActor
+    ) -> DeliveryView:
+        self.dispatcher(actor)
+        outside = clean_outside(name, phone)
+        view = await self.give(order_id, None, actor, OUTSIDE_RULE, outside)
+        return await self.picked_up(view.delivery.id, actor)
+
     async def take(self, order_id: str, actor: OrderActor) -> DeliveryView:
         if actor.user_id is None or not actor.actors & SELF_TAKERS:
             raise DeliveryForbidden()
@@ -326,18 +365,31 @@ class DeliveryService:
         return await self.picked_up(view.delivery.id, actor)
 
     async def give(
-        self, order_id: str, courier_id: str, actor: OrderActor, rule: str
+        self,
+        order_id: str,
+        courier_id: str | None,
+        actor: OrderActor,
+        rule: str,
+        outside: tuple[str, str] | None = None,
     ) -> DeliveryView:
         own = rule == SELF_RULE
         await self.repo.lock_order(actor.store_id, order_id)
         order = await self.status.orders.lock(actor.store_id, order_id)
         if order is None:
             raise OrderNotFound()
-        if not own and await self.repo.courier(actor.store_id, courier_id) is None:
+        if outside is None and courier_id is None:
+            raise DeliveryCourierInvalid(fields={"courier_id": "invalid"})
+        if (
+            courier_id is not None
+            and not own
+            and await self.repo.courier(actor.store_id, courier_id) is None
+        ):
             raise DeliveryCourierInvalid(fields={"courier_id": "invalid"})
         active = await self.repo.active_for_order(actor.store_id, order_id)
         if active is not None and active.status == DeliveryStatus.PICKED_UP.value:
             if own and active.courier_id == courier_id:
+                return await self.view(active)
+            if outside is not None and self.same_outside(active, outside):
                 return await self.view(active)
             raise DeliveryAlreadyPickedUp()
         ready = order.status in (OrderStatus.PACKED.value, OrderStatus.DELIVERY_FAILED.value) or (
@@ -345,9 +397,10 @@ class DeliveryService:
         )
         if not ready:
             raise DeliveryOrderNotReady(fields={"status": order.status})
-        if active is not None and active.courier_id == courier_id:
+        if active is not None and courier_id is not None and active.courier_id == courier_id:
             return await self.view(active)
         now = self.clock.now()
+        hours = await self.setting(LINK_HOURS, actor.store_id)
         if active is not None:
             active.status = DeliveryStatus.REASSIGNED.value
             await self.repo.save(active)
@@ -361,7 +414,12 @@ class DeliveryService:
             DeliveryStatus.ASSIGNED.value,
             now,
             actor.user_id,
+            OUTSIDE if outside else OWN,
             auto=rule == "auto",
+            courier_name=outside[0] if outside else None,
+            courier_phone=outside[1] if outside else None,
+            link_token=new_link_token(),
+            link_expires_at=now + timedelta(hours=hours if isinstance(hours, int) else 48),
         )
         await self.repo.add(delivery)
         await self.audit.record(
@@ -372,8 +430,10 @@ class DeliveryService:
             {
                 "order_id": order_id,
                 "courier_id": courier_id,
-                "provider": OWN,
+                "provider": delivery.provider,
                 "rule": rule,
+                "courier_name": delivery.courier_name,
+                "courier_phone": delivery.courier_phone,
             },
             store_id=actor.store_id,
         )
@@ -546,6 +606,12 @@ class DeliveryService:
                 raise DeliveryNotFound()
         return await self.view(delivery)
 
+    def same_outside(self, delivery: Delivery, outside: tuple[str, str]) -> bool:
+        return (
+            delivery.provider == OUTSIDE
+            and (delivery.courier_name, delivery.courier_phone) == outside
+        )
+
     def dispatcher(self, actor: OrderActor, auto: bool = False) -> None:
         if auto and Actor.SYSTEM in actor.actors:
             return
@@ -617,7 +683,7 @@ class DeliveryService:
             )
 
     async def card(self, delivery: Delivery) -> None:
-        if delivery.provider == YANDEX:
+        if delivery.provider != OWN:
             return
         await enqueue_card(self.jobs, delivery)
 
@@ -638,7 +704,20 @@ class DeliveryService:
             order,
             customer or PersonRef(order.customer_id, None),
             amount_to_collect(order),
+            await self.staff_link(delivery),
         )
+
+    async def staff_link(self, delivery: Delivery) -> str | None:
+        if (
+            delivery.link_token is None
+            or delivery.link_expires_at is None
+            or delivery.link_expires_at <= self.clock.now()
+            or delivery.status in (DeliveryStatus.REASSIGNED.value, DeliveryStatus.CANCELLED.value)
+            or not await self.setting(LINK_ENABLED, delivery.store_id)
+        ):
+            return None
+        base = await self.setting(WEBAPP_URL, delivery.store_id)
+        return link_url(str(base or ""), delivery.link_token)
 
 
 async def enqueue_card(jobs: JobsService, delivery: Delivery) -> None:
@@ -672,6 +751,6 @@ class ActiveDeliveryCloser:
             return
         active.status = DeliveryStatus.CANCELLED.value
         await self.repo.save(active)
-        if active.provider != YANDEX:
+        if active.provider == OWN:
             await enqueue_card(self.jobs, active)
         await enqueue_yandex_cancel(self.jobs, active)

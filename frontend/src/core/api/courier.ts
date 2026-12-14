@@ -28,7 +28,10 @@ export interface Delivery {
   order_id: string
   order_number: number
   order_status: OrderStatus
-  provider: 'own' | 'yandex'
+  provider: 'own' | 'yandex' | 'outside'
+  courier_name?: string | null
+  courier_phone?: string | null
+  link_url?: string | null
   auto?: boolean
   tracking_url?: string | null
   external_id?: string | null
