@@ -91,7 +91,8 @@ def slip_lines(items: list[OrderItem]) -> tuple[list[SlipLine], list[SlipChange]
                 )
             )
         elif item.status == "picked" and original is None and qty != item.requested_qty:
-            changes.append(SlipChange("weight", *base, qty))
+            short = not item.is_weighed and qty < item.requested_qty
+            changes.append(SlipChange("short" if short else "weight", *base, qty))
     return lines, changes
 
 

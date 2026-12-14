@@ -218,7 +218,7 @@ describe('StaffChatInbox', () => {
 })
 
 describe('OrderChatPanel', () => {
-  it('renders the staff thread without a mic and a title without a name', async () => {
+  it('renders the staff thread with a mic and a title without a name', async () => {
     const { thread } = install({ summary: summary() })
     const wrapper = mount(OrderChatPanel, { attachTo: document.body, props: { orderId: 'o2', orderNumber: 102, customerName: null }, global: { plugins: plugins(), stubs } })
     await flushPromises()
@@ -226,7 +226,7 @@ describe('OrderChatPanel', () => {
     expect(body().find('[data-test="staff-chat-title"]').text()).toBe('Buyurtma № 102')
     expect(body().findAll('[data-test="chat-message"]')).toHaveLength(1)
     expect(body().find('[data-test="chat-input"]').exists()).toBe(true)
-    expect(body().find('[data-test="chat-mic"]').exists()).toBe(false)
+    expect(body().find('[data-test="chat-mic"]').exists()).toBe(true)
     await body().find('[data-test="staff-chat-close"]').trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(1)
     wrapper.unmount()

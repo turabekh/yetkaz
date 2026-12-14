@@ -71,6 +71,9 @@ export interface PickList {
   placed_at: string
   substitution_policy: string | null
   note: string | null
+  customer_phone?: string | null
+  landmark?: string | null
+  payment_method?: string
   picker: PickerRef | null
   progress: { done: number; total: number }
   lines: PickLine[]
@@ -107,7 +110,7 @@ export function pickingApi(client: ApiClient = api) {
 
 export type PickingApi = ReturnType<typeof pickingApi>
 
-export type SlipChangeKind = 'out' | 'substituted' | 'weight'
+export type SlipChangeKind = 'out' | 'substituted' | 'weight' | 'short'
 
 export interface SlipLine {
   id: string
@@ -167,3 +170,39 @@ export function packingApi(client: ApiClient = api) {
 }
 
 export type PackingApi = ReturnType<typeof packingApi>
+
+export interface SendCourier {
+  id: string
+  name: string | null
+  telegram_linked: boolean
+  active_deliveries: number
+  on_shift?: boolean | null
+}
+
+export interface SentDelivery {
+  provider: string
+  status: string
+  courier_id: string | null
+  courier_name: string | null
+  courier_phone: string | null
+  link_url: string | null
+}
+
+export interface SendState {
+  order_status: string
+  delivery: SentDelivery | null
+}
+
+export function orderSendApi(client: ApiClient = api) {
+  const base = '/staff/picking'
+  const order = (id: string) => `${base}/orders/${encodeURIComponent(id)}`
+  const post = (path: string, body: unknown) => client.request<SendState>(path, { method: 'POST', body: JSON.stringify(body), headers: jsonHeaders })
+  return {
+    couriers: () => client.request<{ items: SendCourier[] }>(`${base}/couriers`),
+    delivery: (id: string) => client.request<SendState>(`${order(id)}/delivery`),
+    sendCourier: (id: string, courierId: string) => post(`${order(id)}/send/courier`, { courier_id: courierId }),
+    sendOutside: (id: string, name: string, phone: string) => post(`${order(id)}/send/outside`, { name, phone })
+  }
+}
+
+export type OrderSendApi = ReturnType<typeof orderSendApi>

@@ -2,13 +2,13 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, File, Form, Response, UploadFile
 from pydantic import BaseModel
 
 from app.api.chat import AUDIO_CACHE, MessageIn, MessageOut, ThreadOut, message_out, thread_out
 from app.api.deps import OrderChat, require_roles
 from app.core.accounts.entities import AccessClaims, Role
-from app.core.orders.chat import STORE
+from app.core.orders.chat import CLIENT_ID_MAX, STORE
 
 router = APIRouter(prefix="/api/staff", tags=["staff"])
 
@@ -41,6 +41,27 @@ async def staff_send(
 ) -> MessageOut:
     sent = await chat.staff_send_text(
         claims.store_id, claims, str(order_id), payload.text, payload.client_id
+    )
+    return message_out(sent, STORE)
+
+
+@router.post("/orders/{order_id}/messages/voice", response_model=MessageOut, status_code=201)
+async def staff_send_voice(
+    order_id: UUID,
+    claims: ChatClaims,
+    chat: OrderChat,
+    audio: Annotated[UploadFile, File()],
+    duration_ms: Annotated[int, Form(ge=0, le=3_600_000)],
+    client_id: Annotated[str, Form(min_length=1, max_length=CLIENT_ID_MAX)],
+) -> MessageOut:
+    sent = await chat.staff_send_voice(
+        claims.store_id,
+        claims,
+        str(order_id),
+        await audio.read(),
+        audio.content_type or "",
+        duration_ms,
+        client_id,
     )
     return message_out(sent, STORE)
 

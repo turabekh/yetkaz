@@ -3,7 +3,7 @@ import { pickingApi, type PickingApi, type PickLine, type PickList, type PickQue
 import { ApiError } from '../api/errors'
 import { errorCodeOf } from '../i18n/errors'
 import { browserStorage, type KeyValueStorage } from '../storage'
-import { progressOf, sortQueue } from '../domain/picking'
+import { isShortQty, progressOf, sortQueue } from '../domain/picking'
 import { isOverweight, weighedLineTotal } from '../domain/weighing'
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error'
@@ -277,6 +277,13 @@ export const usePickListStore = defineStore('pickList', {
       if (!line || !line.is_weighed || line.status === 'picked' || line.weight_approval === 'pending' || !this.canPick) return
       this.errorCode = null
       this.enqueue('pick', line, null, client, qty)
+    },
+    pickShort(itemId: string, qty: string, client: PickingApi = pickingApi()): boolean {
+      const line = this.lineById(itemId)
+      if (!line || line.is_weighed || line.status !== 'pending' || line.request || !this.canPick || !isShortQty(qty, line.requested_qty, line.step)) return false
+      this.errorCode = null
+      this.enqueue('pick', line, null, client, qty)
+      return true
     },
     markOut(itemId: string, client: PickingApi = pickingApi()) {
       const line = this.lineById(itemId)

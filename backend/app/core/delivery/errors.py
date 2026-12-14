@@ -51,6 +51,11 @@ class DeliverySelfDeliveryDisabled(Conflict):
     default_message = "Staff cannot take deliveries themselves in this store."
 
 
+class DeliveryPickerAssignDisabled(Conflict):
+    code = "delivery.picker_assign_disabled"
+    default_message = "Pickers cannot send orders to a courier in this store."
+
+
 class DeliveryOrderNotReady(Conflict):
     code = "delivery.order_not_ready"
     default_message = "Only packed orders or failed deliveries can be given to a courier."

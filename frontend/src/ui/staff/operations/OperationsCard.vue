@@ -11,6 +11,7 @@ import AppButton from '../../base/AppButton.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
 import YandexAssign from '../../admin/orders/YandexAssign.vue'
+import PickEntryLink from '../picking/PickEntryLink.vue'
 import { useAdminOrderStore } from '../../../core/stores/adminOrders'
 
 const props = defineProps<{ card: BoardCard; fresh: boolean; drawerOpen?: boolean }>()
@@ -162,6 +163,7 @@ async function confirmTransfer() {
         <q-icon name="o_call" size="20px" />
         <span>{{ t('operations.call') }}</span>
       </a>
+      <PickEntryLink :order-id="card.id" :status="card.status" from="operations" compact />
       <AppButton v-if="canAssignFromBoard(card.status)" variant="secondary" type="button" :label="t('operations.assign')" data-test="card-assign" @click="emit('open', card.id)" />
       <AppButton v-if="canAssignFromBoard(card.status) && !yandexOpen && !drawerOpen" variant="secondary" type="button" icon="o_local_shipping" :label="t('yandex.boardAction')" data-test="card-yandex-open" @click="openYandex()" />
       <AppButton v-if="canMarkTransfer(card) && !transferOpen" variant="secondary" type="button" :label="t('operations.transfer')" :disabled="payments.pendingId !== null" data-test="card-transfer" @click="openTransfer()" />

@@ -120,6 +120,7 @@ describe('pick list pack button', () => {
     const { wrapper, router } = await mountAt(PickListPage, '/staff/picking/o1', '/staff/picking/:id')
     const done = wrapper.get('[data-test="pick-done"]')
     expect(done.attributes('disabled')).toBeUndefined()
+    expect(done.text()).toBe('Qadoqlash va joʻnatish')
     await done.trigger('click')
     const sheet = wrapper.get('[data-test="bag-sheet"]')
     expect(sheet.attributes('role')).toBe('dialog')
@@ -380,5 +381,14 @@ describe('admin order packing section', () => {
     stub((url) => (url === '/api/admin/orders/o1' ? json(detail(null)) : undefined))
     const { wrapper } = await mountAt(AdminOrderPage, '/admin/orders/o1', '/admin/orders/:id', 'en')
     expect(wrapper.find('[data-test="order-packing"]').exists()).toBe(false)
+  })
+})
+
+describe('slip page short picks', () => {
+  it('names a line picked with less than requested among the changes', async () => {
+    const change = { kind: 'short' as const, item_id: 'm', name: 'Sut', name_ru: 'Молоко', unit: 'piece' as const, from_qty: '5.000', to_qty: '2.000', substitute_name: null, substitute_name_ru: null, detail: null }
+    stub((url) => (url.endsWith('/orders/o1/slip') ? json(slip({ changes: [change] })) : undefined))
+    const { wrapper } = await mountAt(SlipPage, '/staff/picking/o1/slip', '/staff/picking/:id/slip')
+    expect(wrapper.get('[data-test="slip-changes"]').text()).toContain('Sut: 5 dona soʻralgan, 2 dona bor edi')
   })
 })

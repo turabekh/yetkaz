@@ -36,3 +36,16 @@ export function slipBackTarget(from: unknown, orderId: string): SlipBackTarget {
   if (from === 'operations') return '/staff/operations'
   return `/staff/picking/${orderId}`
 }
+
+export interface ChecklistEntry {
+  kind: 'list' | 'send'
+  path: string
+  labelKey: string
+}
+
+export function checklistEntry(status: string, orderId: string): ChecklistEntry | null {
+  const base = `/staff/picking/${encodeURIComponent(orderId)}`
+  if (status === 'confirmed' || status === 'picking') return { kind: 'list', path: base, labelKey: 'picking.openList' }
+  if (status === 'packed') return { kind: 'send', path: `${base}/slip`, labelKey: 'picking.send.title' }
+  return null
+}

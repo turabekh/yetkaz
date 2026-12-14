@@ -132,6 +132,36 @@ class OrderChatService:
         client_id: str,
     ) -> ChatMessage:
         order = await self.customer_order(store_id, customer_id, order_id)
+        return await self.store_voice(
+            order, store_id, CUSTOMER, customer_id, data, mime, duration_ms, client_id
+        )
+
+    async def staff_send_voice(
+        self,
+        store_id: str,
+        actor: AccessClaims,
+        order_id: str,
+        data: bytes,
+        mime: str,
+        duration_ms: int,
+        client_id: str,
+    ) -> ChatMessage:
+        order = await self.staff_order(store_id, actor, order_id)
+        return await self.store_voice(
+            order, store_id, STORE, actor.user_id, data, mime, duration_ms, client_id
+        )
+
+    async def store_voice(
+        self,
+        order: ChatOrder,
+        store_id: str,
+        sender: str,
+        sender_user_id: str,
+        data: bytes,
+        mime: str,
+        duration_ms: int,
+        client_id: str,
+    ) -> ChatMessage:
         await self.ensure_open(order, store_id)
         kind = base_mime(mime)
         max_bytes = int(await self.settings.get("voice.max_bytes", store_id))
@@ -151,8 +181,8 @@ class OrderChatService:
                 id=message_id,
                 store_id=store_id,
                 order_id=order.id,
-                sender=CUSTOMER,
-                sender_user_id=customer_id,
+                sender=sender,
+                sender_user_id=sender_user_id,
                 kind="voice",
                 body=None,
                 audio_key=key,

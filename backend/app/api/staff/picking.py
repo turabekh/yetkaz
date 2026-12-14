@@ -7,9 +7,11 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.approvals import ApprovalOut, approval_out
-from app.api.deps import Picking, require_roles
+from app.api.delivery_out import CourierListOut, courier_out, delivery_out
+from app.api.deps import Deliveries, Picking, require_roles
 from app.api.packing import SlipOut, slip_out
 from app.core.accounts.entities import AccessClaims, Role
+from app.core.delivery.couriers import SendState
 from app.core.fulfilment.picking import PickLine, PickList, QueueEntry
 from app.core.orders.machine import actors_for
 from app.core.orders.status import OrderActor, PersonRef
@@ -53,6 +55,31 @@ class ScanIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     client_action_id: UUID
     code: Annotated[str, Field(min_length=1, max_length=CODE_MAX)]
+
+
+class SendCourierIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    courier_id: UUID
+
+
+class SendOutsideIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(max_length=200)
+    phone: str = Field(max_length=40)
+
+
+class SentDeliveryOut(BaseModel):
+    provider: str
+    status: str
+    courier_id: str | None
+    courier_name: str | None
+    courier_phone: str | None
+    link_url: str | None
+
+
+class SentOut(BaseModel):
+    order_status: str
+    delivery: SentDeliveryOut | None
 
 
 class PersonOut(BaseModel):
@@ -105,6 +132,9 @@ class PickListOut(BaseModel):
     number: int
     status: str
     customer_first_name: str | None
+    customer_phone: str | None
+    landmark: str | None
+    payment_method: str
     placed_at: datetime
     substitution_policy: str
     note: str | None
@@ -120,6 +150,23 @@ class PickListOut(BaseModel):
 
 def actor_of(claims: AccessClaims) -> OrderActor:
     return OrderActor(claims.store_id, claims.user_id, actors_for(claims.roles))
+
+
+def sent_out(state: SendState) -> SentOut:
+    if state.view is None:
+        return SentOut(order_status=state.order_status, delivery=None)
+    shown = delivery_out(state.view)
+    return SentOut(
+        order_status=state.order_status,
+        delivery=SentDeliveryOut(
+            provider=shown.provider,
+            status=shown.status,
+            courier_id=shown.courier.id if shown.courier else None,
+            courier_name=shown.courier_name,
+            courier_phone=shown.courier_phone,
+            link_url=shown.link_url,
+        ),
+    )
 
 
 def person_out(person: PersonRef | None) -> PersonOut | None:
@@ -169,6 +216,9 @@ def pick_list_out(view: PickList) -> PickListOut:
         number=order.number,
         status=order.status,
         customer_first_name=view.customer_first_name,
+        customer_phone=view.customer_phone,
+        landmark=view.landmark,
+        payment_method=order.payment_method,
         placed_at=order.placed_at,
         substitution_policy=order.substitution_policy,
         note=order.note,
@@ -187,6 +237,33 @@ def pick_list_out(view: PickList) -> PickListOut:
 async def queue(claims: PickerClaims, service: Picking) -> QueueOut:
     entries = await service.queue(actor_of(claims))
     return QueueOut(items=[queue_item_out(e) for e in entries])
+
+
+@router.get("/couriers")
+async def couriers(claims: PickerClaims, deliveries: Deliveries) -> CourierListOut:
+    found = await deliveries.send_couriers(actor_of(claims))
+    return CourierListOut(items=[courier_out(c) for c in found])
+
+
+@router.get("/orders/{order_id}/delivery")
+async def sent_delivery(order_id: UUID, claims: PickerClaims, deliveries: Deliveries) -> SentOut:
+    return sent_out(await deliveries.sent(str(order_id), actor_of(claims)))
+
+
+@router.post("/orders/{order_id}/send/courier")
+async def send_to_courier(
+    order_id: UUID, body: SendCourierIn, claims: PickerClaims, deliveries: Deliveries
+) -> SentOut:
+    return sent_out(await deliveries.send(str(order_id), str(body.courier_id), actor_of(claims)))
+
+
+@router.post("/orders/{order_id}/send/outside")
+async def send_to_outside(
+    order_id: UUID, body: SendOutsideIn, claims: PickerClaims, deliveries: Deliveries
+) -> SentOut:
+    return sent_out(
+        await deliveries.send_outside(str(order_id), body.name, body.phone, actor_of(claims))
+    )
 
 
 @router.get("/orders/{order_id}")

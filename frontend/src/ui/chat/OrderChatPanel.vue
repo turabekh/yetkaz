@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import ChatThread from './ChatThread.vue'
 import { useStaffChatUnreadStore } from '../../core/stores/staffChatUnread'
 
-const props = defineProps<{ orderId: string; orderNumber: number; customerName?: string | null | undefined }>()
+const props = defineProps<{ orderId: string; orderNumber: number; customerName?: string | null | undefined; draft?: string | undefined }>()
 const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
@@ -33,7 +33,7 @@ onBeforeUnmount(() => {
             <q-icon name="o_close" size="24px" />
           </button>
         </header>
-        <ChatThread :order-id="orderId" side="staff" :mic="false" />
+        <ChatThread :order-id="orderId" side="staff" :initial-draft="draft" />
       </section>
     </div>
   </Teleport>

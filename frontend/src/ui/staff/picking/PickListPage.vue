@@ -2,9 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { usePickListStore } from '../../../core/stores/picking'
+import { usePickListStore, usePickQueueStore } from '../../../core/stores/picking'
 import { useSessionStore } from '../../../core/stores/session'
-import { formatPlacedTime, groupByZone } from '../../../core/domain/picking'
+import { formatPlacedTime, groupByZone, isShortPick } from '../../../core/domain/picking'
+import { telLink } from '../../../core/domain/adminOrders'
 import { formatQty } from '../../../core/domain/quantity'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { hasAnyRole } from '../../../core/auth/access'
@@ -12,7 +13,7 @@ import type { PickLine } from '../../../core/api/picking'
 import AppButton from '../../base/AppButton.vue'
 import BarcodeScanner from '../../base/BarcodeScanner.vue'
 import WeighPad from './WeighPad.vue'
-import SubstituteSheet from './SubstituteSheet.vue'
+import ProblemSheet from './ProblemSheet.vue'
 import CountdownText from '../../base/CountdownText.vue'
 import { isClosedLine } from '../../../core/domain/substitution'
 import { canPack } from '../../../core/domain/packing'
@@ -44,6 +45,15 @@ function markOut() {
   if (notFoundId.value) store.markOut(notFoundId.value)
   notFoundId.value = null
 }
+function pickLess(qty: string) {
+  if (notFoundId.value) store.pickShort(notFoundId.value, qty)
+  notFoundId.value = null
+}
+const paymentMethods = ['cash', 'transfer', 'click', 'payme']
+const paymentKey = computed(() => {
+  const method = store.list?.payment_method
+  return method && paymentMethods.includes(method) ? `picking.slip.paymentMethods.${method}` : null
+})
 function offer(productId: string, qty: string) {
   if (notFoundId.value) store.substitute(notFoundId.value, productId, qty)
   notFoundId.value = null
@@ -64,6 +74,7 @@ function qtyOf(line: PickLine) {
   const unit = t(`cart.units.${line.unit}`)
   const text = formatQty(line.requested_qty, unit)
   if (line.is_weighed && line.status === 'picked' && line.picked_qty) return t('picking.weigh.weighedLine', { requested: text, picked: formatQty(line.picked_qty, unit) })
+  if (isShortPick(line) && line.picked_qty) return t('picking.problem.shortLine', { requested: text, picked: formatQty(line.picked_qty, unit) })
   return line.is_weighed ? t('picking.weighed', { qty: text }) : text
 }
 const myId = computed(() => session.me?.id ?? null)
@@ -83,6 +94,11 @@ function tap(line: PickLine) {
 function submitWeight(qty: string) {
   if (store.weighingId) store.weigh(store.weighingId, qty)
   store.weighingId = null
+}
+const queue = usePickQueueStore()
+const needsStart = computed(() => store.list?.status === 'confirmed' && !store.list.picker)
+async function start() {
+  await queue.claim(orderId.value)
 }
 const packable = computed(() => !lockedOut.value && canPack(store.lines, store.pendingCount, store.list?.status))
 function openBags() {
@@ -147,9 +163,19 @@ onBeforeUnmount(() => {
       >
         <div class="pick__bar-fill" :style="{ width: `${percent}%` }" />
       </div>
-      <OrderChatButton v-if="store.list" class="pick__chat" block :order-id="store.list.id" :order-number="store.list.number" :customer-name="store.list.customer_first_name" />
+      <div v-if="store.list && (store.list.landmark || paymentKey || store.list.note)" class="pick__facts" data-test="pick-facts">
+        <span v-if="store.list.landmark" class="pick__fact" data-test="pick-landmark"><q-icon name="o_place" size="18px" />{{ t('picking.slip.landmark', { landmark: store.list.landmark }) }}</span>
+        <span v-if="paymentKey" class="pick__fact" data-test="pick-payment"><q-icon name="o_payments" size="18px" />{{ t('picking.slip.payment', { method: t(paymentKey) }) }}</span>
+        <span v-if="store.list.note" class="pick__fact pick__fact--note" data-test="pick-note"><q-icon name="o_sticky_note_2" size="18px" />{{ t('picking.slip.note', { note: store.list.note }) }}</span>
+      </div>
+      <div v-if="store.list" class="pick__contact">
+        <a v-if="store.list.customer_phone" class="pick__call" :href="telLink(store.list.customer_phone)" data-test="pick-call"><q-icon name="o_call" size="22px" />{{ t('picking.problem.call') }}</a>
+        <OrderChatButton class="pick__chat" block :label="t('picking.problem.write')" :order-id="store.list.id" :order-number="store.list.number" :customer-name="store.list.customer_first_name" />
+      </div>
     </header>
 
+    <p v-if="needsStart" class="pick__banner" role="status" data-test="pick-start-hint"><q-icon name="info" size="18px" />{{ t('picking.startHint') }}</p>
+    <p v-if="queue.errorCode && needsStart" class="pick__error" role="alert" data-test="pick-start-error">{{ translateErrorCode(t, queue.errorCode) }}</p>
     <p v-if="!online" class="pick__banner" role="status" data-test="pick-offline"><q-icon name="cloud_off" size="18px" />{{ t('picking.offline') }}</p>
     <p v-if="store.pendingCount > 0" class="pick__banner" role="status" data-test="pick-pending"><q-icon name="sync" size="18px" />{{ t('picking.pending', { n: store.pendingCount }) }}</p>
     <p v-if="store.errorCode && store.state === 'ready'" class="pick__error" role="alert" data-test="pick-error">{{ translateErrorCode(t, store.errorCode) }}</p>
@@ -184,7 +210,7 @@ onBeforeUnmount(() => {
             <span v-if="line.request?.kind === 'substitute'" class="pick__await" data-test="pick-sub-pending"><q-icon name="hourglass_empty" size="16px" />{{ subName(line) ? t('picking.sub.asked', { name: subName(line) }) : t('picking.sub.askedPending') }}<CountdownText v-if="line.request.expires_at" :expires-at="line.request.expires_at" text-key="picking.sub.countdown" /></span>
             <span v-else-if="line.weight_approval === 'rejected' && line.status !== 'picked'" class="pick__await" data-test="pick-rejected"><q-icon name="block" size="16px" />{{ t('picking.weigh.rejected') }}</span>
           </div>
-          <button v-if="line.status === 'pending' && !line.request" type="button" class="pick__notfound" :disabled="checksDisabled" data-test="pick-not-found" @click="notFoundId = line.id">{{ t('picking.notFound') }}</button>
+          <button v-if="line.status === 'pending' && !line.request" type="button" class="pick__problem" :disabled="checksDisabled" data-test="pick-not-found" @click="notFoundId = line.id"><q-icon name="o_report_problem" size="22px" />{{ t('picking.problem.button') }}</button>
           <button
             v-if="!isClosedLine(line.status)"
             type="button"
@@ -206,14 +232,32 @@ onBeforeUnmount(() => {
     <BarcodeScanner v-if="cameraOpen" data-test="pick-camera" @scanned="store.scan($event)" />
     <BarcodeScanner v-if="!cameraOpen" class="pick__wedge" :reader-factory="() => null" @scanned="store.scan($event)" />
 
-    <SubstituteSheet v-if="notFoundLine" :line="notFoundLine" :name="nameOf(notFoundLine)" :policy="store.list?.substitution_policy ?? null" :exclude-ids="productIds" @out="markOut" @substitute="offer" @cancel="notFoundId = null" />
+    <ProblemSheet
+      v-if="notFoundLine && store.list"
+      :key="notFoundLine.id"
+      :line="notFoundLine"
+      :name="nameOf(notFoundLine)"
+      :policy="store.list.substitution_policy ?? null"
+      :exclude-ids="productIds"
+      :order-id="store.list.id"
+      :order-number="store.list.number"
+      :customer-name="store.list.customer_first_name"
+      :customer-phone="store.list.customer_phone ?? null"
+      :policy-text="policyKey ? t(policyKey) : null"
+      @less="pickLess"
+      @out="markOut"
+      @substitute="offer"
+      @cancel="notFoundId = null"
+    />
     <BagSheet v-if="bagSheetOpen" :pending="packing.packing" @submit="pack" @cancel="bagSheetOpen = false" />
     <WeighPad v-if="weighingLine" :line="weighingLine" :name="nameOf(weighingLine)" :overweight-pct="store.list?.overweight_pct ?? null" @submit="submitWeight" @cancel="store.weighingId = null" />
 
     <footer class="pick__footer">
       <button type="button" class="pick__scan" :aria-label="t('picking.scan')" :aria-pressed="cameraOpen" data-test="pick-scan" @click="cameraOpen = !cameraOpen"><q-icon name="qr_code_scanner" size="24px" /></button>
       <div class="pick__done">
+        <AppButton v-if="needsStart" size="lg" block icon="play_arrow" :label="t('picking.start')" :loading="queue.claimingId !== null" :disabled="queue.claimingId !== null" data-test="pick-start" @click="start" />
         <AppButton
+          v-else
           size="lg"
           block
           :disabled="!packable || packing.packing"
@@ -228,7 +272,12 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.pick__chat { margin-top: var(--space-2); }
+.pick__facts { display: flex; flex-direction: column; gap: var(--space-1); margin-left: var(--space-2); }
+.pick__fact { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); overflow-wrap: anywhere; }
+.pick__fact--note { color: var(--ink); }
+.pick__contact { display: flex; gap: var(--space-2); margin-left: var(--space-2); }
+.pick__contact > * { flex: 1 1 0; min-width: 0; }
+.pick__call { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--touch-lg); padding: 0 var(--space-3); border: 1px solid var(--primary); border-radius: var(--radius-md); background: var(--surface); color: var(--primary); font-size: var(--text-md); font-weight: 700; text-decoration: none; }
 .pick { display: flex; flex-direction: column; min-height: 100%; background: var(--ground); padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .pick__header { background: var(--surface); border-bottom: 1px solid var(--line); padding: var(--space-2) var(--space-4) var(--space-3) var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); }
 .pick__head-row { display: flex; align-items: center; gap: var(--space-1); }
@@ -254,8 +303,8 @@ onBeforeUnmount(() => {
 .pick__name { font-size: var(--text-lg); font-weight: 700; }
 .pick__qty { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
 .pick__await { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 700; color: var(--attention); }
-.pick__notfound { min-height: var(--touch); padding: 0 var(--space-2); border: 0; background: transparent; color: var(--attention); font: inherit; font-size: var(--text-sm); font-weight: 700; }
-.pick__notfound:disabled { opacity: 0.5; }
+.pick__problem { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--touch); padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--attention-tint); color: var(--ink); font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
+.pick__problem:disabled { opacity: 0.5; cursor: not-allowed; }
 .pick__check { width: 52px; height: 52px; flex: 0 0 auto; border-radius: var(--radius-pill); border: 2px solid var(--primary); background: var(--surface); color: var(--primary); display: flex; align-items: center; justify-content: center; padding: 0; }
 .pick__check--on { background: var(--primary); color: var(--ink-inverse); }
 .pick__policy { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-1); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); margin: 0; }
@@ -268,7 +317,7 @@ onBeforeUnmount(() => {
 @media (max-width: 599px) {
   .pick__row { gap: var(--space-2); min-height: 60px; }
   .pick__name { font-size: var(--text-md); line-height: 20px; }
-  .pick__notfound { flex: none; padding: 0 var(--space-1); font-size: var(--text-xs); font-weight: 600; color: var(--ink-2); text-decoration: underline; }
+  .pick__problem { flex-direction: column; gap: 0; min-width: 64px; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); }
   .pick__check { width: 48px; height: 48px; }
   .pick__title { font-size: var(--text-lg); }
 }

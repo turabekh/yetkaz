@@ -16,6 +16,7 @@ from app.core.delivery.errors import (
     DeliveryNotFound,
     DeliveryOrderNotReady,
     DeliveryOutsideInvalid,
+    DeliveryPickerAssignDisabled,
     DeliveryPrepaymentRequired,
     DeliveryProblemInvalid,
     DeliverySelfDeliveryDisabled,
@@ -59,6 +60,8 @@ CASH_MAX = 2**53 - 1
 NOTE_MAX = 500
 DISPATCHERS = frozenset({Actor.OPERATOR, Actor.ADMIN})
 SELF_DELIVERY = "delivery.self_delivery_enabled"
+PICKER_ASSIGN = "delivery.picker_can_assign"
+SENDERS = DISPATCHERS | {Actor.PICKER}
 SELF_RULE = "self"
 SELF_TAKERS = frozenset({Actor.ADMIN, Actor.OPERATOR, Actor.PICKER, Actor.COURIER})
 
@@ -129,6 +132,12 @@ class DeliveryView:
     customer: PersonRef
     amount_to_collect: int
     link_url: str | None = None
+
+
+@dataclass(frozen=True)
+class SendState:
+    order_status: str
+    view: DeliveryView | None
 
 
 class DeliveryRepo(Protocol):
@@ -355,6 +364,37 @@ class DeliveryService:
         outside = clean_outside(name, phone)
         view = await self.give(order_id, None, actor, OUTSIDE_RULE, outside)
         return await self.picked_up(view.delivery.id, actor)
+
+    async def sender(self, actor: OrderActor) -> OrderActor:
+        if actor.actors & DISPATCHERS:
+            return actor
+        if Actor.PICKER not in actor.actors:
+            raise DeliveryForbidden()
+        if not await self.setting(PICKER_ASSIGN, actor.store_id):
+            raise DeliveryPickerAssignDisabled()
+        # AI-CONTEXT: a picker allowed to send acts as an operator for this one call only.
+        return replace(actor, actors=frozenset({Actor.OPERATOR}))
+
+    async def send_couriers(self, actor: OrderActor) -> list[Courier]:
+        return await self.couriers(await self.sender(actor))
+
+    async def send(self, order_id: str, courier_id: str, actor: OrderActor) -> SendState:
+        view = await self.assign(order_id, courier_id, await self.sender(actor))
+        return SendState(view.order.status, view)
+
+    async def send_outside(
+        self, order_id: str, name: object, phone: object, actor: OrderActor
+    ) -> SendState:
+        view = await self.assign_outside(order_id, name, phone, await self.sender(actor))
+        return SendState(view.order.status, view)
+
+    async def sent(self, order_id: str, actor: OrderActor) -> SendState:
+        if not actor.actors & SENDERS:
+            raise DeliveryForbidden()
+        order = await self.status.orders.get(actor.store_id, order_id)
+        if order is None:
+            raise OrderNotFound()
+        return SendState(order.status, await self.for_order(order_id, actor))
 
     async def take(self, order_id: str, actor: OrderActor) -> DeliveryView:
         if actor.user_id is None or not actor.actors & SELF_TAKERS:

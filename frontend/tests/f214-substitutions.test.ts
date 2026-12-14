@@ -92,7 +92,7 @@ describe('picker Topilmadi sheet', () => {
     ['no_substitute', false]
   ])('policy %s offers substitute: %s', async (policy, offers) => {
     const wrapper = await openSheet(policy)
-    expect(wrapper.get('[data-test="sub-out"]').text()).toBe('Tugagan deb belgilash')
+    expect(wrapper.get('[data-test="sub-out"]').text()).toBe('Umuman yoʻq')
     expect(wrapper.find('[data-test="sub-offer"]').exists()).toBe(offers)
     expect(wrapper.get('[data-test="pick-policy"]').text()).toBe(messages.uz.picking.policy[policy as 'call_me'])
   })

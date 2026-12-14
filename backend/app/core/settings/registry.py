@@ -743,6 +743,15 @@ ENTRIES = (
         default=True,
     ),
     SettingDef(
+        "delivery.picker_can_assign",
+        T.BOOL,
+        "delivery",
+        "Pickers send orders to couriers",
+        "When on, a picker can give a packed order to a store courier or an outside driver from"
+        " the packing screen. Owners, admins and operators can always do it.",
+        default=True,
+    ),
+    SettingDef(
         "delivery.link_enabled",
         T.BOOL,
         "delivery",

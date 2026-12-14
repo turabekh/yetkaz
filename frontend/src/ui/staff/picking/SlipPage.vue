@@ -12,7 +12,7 @@ import { translateErrorCode } from '../../../core/i18n/errors'
 import type { SlipChange, SlipLine } from '../../../core/api/picking'
 import AppButton from '../../base/AppButton.vue'
 import MoneyText from '../../base/MoneyText.vue'
-import SelfDeliverButton from '../courier/SelfDeliverButton.vue'
+import SendPanel from './SendPanel.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -40,6 +40,7 @@ function changeText(change: SlipChange) {
   const name = ru.value ? change.name_ru || change.name : change.name
   if (change.kind === 'out') return t('picking.slip.changeOut', { name })
   if (change.kind === 'substituted') return t('picking.slip.changeSub', { name, substitute: (ru.value ? change.substitute_name_ru || change.substitute_name : change.substitute_name) ?? '' })
+  if (change.kind === 'short') return t('picking.slip.changeShort', { name, from: formatQty(change.from_qty ?? '0', unit(change.unit)), to: formatQty(change.to_qty ?? '0', unit(change.unit)) })
   return t('picking.slip.changeWeight', { name, from: formatQty(change.from_qty ?? '0', unit(change.unit)), to: formatQty(change.to_qty ?? '0', unit(change.unit)) })
 }
 function load() {
@@ -61,7 +62,7 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
   <q-page class="slip">
     <header class="slip__header no-print">
       <button type="button" class="slip__back" :aria-label="t('picking.slip.back')" data-test="slip-back" @click="back"><q-icon name="arrow_back" size="24px" /></button>
-      <AppButton variant="secondary" icon="print" :label="t('picking.slip.print')" data-test="slip-print" @click="print" />
+      <AppButton variant="quiet" icon="print" :label="t('picking.slip.print')" data-test="slip-print" @click="print" />
     </header>
 
     <p v-if="store.slipState === 'loading' && !slip" class="slip__state" data-test="slip-loading">{{ t('picking.slip.loading') }}</p>
@@ -69,7 +70,8 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
       <p>{{ store.slipError ? translateErrorCode(t, store.slipError) : t('picking.slip.loadError') }}</p>
       <AppButton variant="secondary" :label="t('picking.slip.retry')" @click="load" />
     </div>
-    <article v-else-if="slip" class="slip__sheet" data-test="slip">
+    <SendPanel v-if="slip" class="no-print" :order-id="slip.id" :order-number="slip.number" :slip-status="slip.status" />
+    <article v-if="slip" class="slip__sheet" data-test="slip">
       <h1 class="slip__title" data-test="slip-title">{{ t('picking.slip.title', { number: slip.number }) }}</h1>
       <p v-if="slip.bag_count" class="slip__bags" data-test="slip-bags"><q-icon name="shopping_bag" size="22px" />{{ t('picking.slip.bags', { n: slip.bag_count }) }}</p>
 
@@ -106,7 +108,7 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
         <h2 class="slip__h">{{ t('picking.slip.changes') }}</h2>
         <ul class="slip__changes">
           <li v-for="change in slip.changes" :key="`${change.kind}-${change.item_id}`" :data-kind="change.kind" data-test="slip-change">
-            <q-icon :name="change.kind === 'out' ? 'remove_shopping_cart' : change.kind === 'substituted' ? 'swap_horiz' : 'scale'" size="18px" />{{ changeText(change) }}
+            <q-icon :name="change.kind === 'out' ? 'remove_shopping_cart' : change.kind === 'substituted' ? 'swap_horiz' : change.kind === 'short' ? 'remove_circle_outline' : 'scale'" size="18px" />{{ changeText(change) }}
           </li>
         </ul>
       </section>
@@ -129,7 +131,6 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
         {{ slip.packer_name ? t('picking.slip.packedBy', { name: slip.packer_name, time: formatOrderDate(slip.packed_at, locale) }) : t('picking.slip.packedAt', { time: formatOrderDate(slip.packed_at, locale) }) }}
       </p>
     </article>
-    <SelfDeliverButton v-if="slip && slip.status === 'packed'" class="slip__self no-print" :order-id="slip.id" />
   </q-page>
 </template>
 
@@ -138,7 +139,6 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
 .slip__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); background: var(--surface); border-bottom: 1px solid var(--line); }
 .slip__back { border: 0; background: transparent; cursor: pointer; width: var(--touch); height: var(--touch); display: flex; align-items: center; justify-content: center; color: var(--ink); }
 .slip__state { padding: var(--space-4); }
-.slip__self { margin: 0 var(--space-3); }
 .slip__sheet { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-3); padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .slip__title { margin: 0; font-size: var(--text-xl); font-weight: 800; }
 .slip__bags { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); font-weight: 700; }

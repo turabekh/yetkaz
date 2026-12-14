@@ -119,7 +119,7 @@ async def test_weight_rules_required_positive_three_places_and_refused_for_non_w
         await adjust(session).adjust(store_id, None, product, "10", "more")
     other, piece = await claimed(unit_of_work, weighed[0][4], sam)
     with pytest.raises(PickingWeightNotAllowed):
-        await weigh(unit_of_work, other, piece.id, sam, "3.000")
+        await weigh(unit_of_work, other, piece.id, sam, "5.000")
 
 
 async def test_over_limit_asks_customer_and_approval_picks_at_proposed_weight(weighed):

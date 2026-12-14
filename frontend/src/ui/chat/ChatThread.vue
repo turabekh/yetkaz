@@ -10,11 +10,11 @@ import { chatTextMax, formatChatDuration, formatChatTime } from '../../core/doma
 import { translateErrorCode } from '../../core/i18n/errors'
 import { useOrderChatStore, type ChatSide } from '../../core/stores/orderChat'
 
-const props = withDefaults(defineProps<{ orderId: string; side?: ChatSide; mic?: boolean }>(), { side: 'customer', mic: true })
+const props = withDefaults(defineProps<{ orderId: string; side?: ChatSide; mic?: boolean; initialDraft?: string | undefined }>(), { side: 'customer', mic: true, initialDraft: undefined })
 
 const { t, locale } = useI18n()
 const chat = useOrderChatStore()
-const draft = ref('')
+const draft = ref(props.initialDraft ?? '')
 const list = ref<HTMLElement | null>(null)
 const now = ref(Date.now())
 const playingId = ref<string | null>(null)

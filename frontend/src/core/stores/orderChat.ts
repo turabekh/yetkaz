@@ -69,6 +69,7 @@ function initial() {
     recordPhase: 'idle' as ChatRecordPhase,
     recordStartedAt: 0,
     voiceProblem: null as RecorderErrorCode | null,
+    voicePreface: null as string | null,
     session: 0,
     loadSeq: 0,
     recordSeq: 0
@@ -257,9 +258,14 @@ export const useOrderChatStore = defineStore('orderChat', {
         return
       }
       if (seq !== this.recordSeq || session !== this.session) return
+      const preface = this.voicePreface
+      if (preface && this.sendText(preface)) this.voicePreface = null
       const clientId = deps.newKey()
       recordings.set(clientId, recording)
       this.enqueue({ clientId, kind: 'voice', text: null, durationMs: recording.durationMs, createdAt: new Date(deps.now()).toISOString(), status: 'sending', errorCode: null })
+    },
+    setVoicePreface(text: string | null) {
+      this.voicePreface = text
     },
     dismissVoiceProblem() {
       this.voiceProblem = null

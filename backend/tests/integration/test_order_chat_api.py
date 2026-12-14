@@ -354,7 +354,7 @@ async def test_voice_message_appears_in_both_threads_with_the_readers_audio_url(
     heard = await client.get(staff_url)
     assert (heard.status_code, heard.content) == (200, OGG)
     assert heard.headers["cache-control"] == "private, max-age=3600"
-    assert (await client.post(staff(order) + "/voice")).status_code in (404, 405)
+    assert (await client.post(staff(order) + "/voice")).status_code == 422
 
 
 async def test_another_customer_gets_404_on_voice_upload_and_audio_download(

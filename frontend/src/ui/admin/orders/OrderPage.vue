@@ -19,6 +19,7 @@ import OrderPayments from './OrderPayments.vue'
 import { cancelledByOverride, hasReturned } from '../../../core/domain/orderCancel'
 import OrderRefund from './OrderRefund.vue'
 import OrderChatButton from '../../chat/OrderChatButton.vue'
+import PickEntryLink from '../../staff/picking/PickEntryLink.vue'
 
 type Panel = { kind: 'event'; event: OrderEventKind } | { kind: 'override' } | null
 
@@ -131,6 +132,7 @@ watch(
       </AdminPageHeader>
 
       <section class="order-page__actions" data-test="order-actions">
+        <PickEntryLink class="order-page__entry" :order-id="order.id" :status="order.status" :from="props.orderId ? 'operations' : 'admin'" />
         <h2 class="order-page__h2">{{ t('adminOrders.actions') }}</h2>
         <div class="order-page__buttons">
           <AppButton
@@ -312,6 +314,7 @@ watch(
 .order-page__h3 { font-size: var(--text-md); margin: 0; }
 .order-page__actions { display: flex; flex-direction: column; gap: var(--space-3); }
 .order-page__buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.order-page__entry { align-self: flex-start; }
 .order-page__panel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); }
 .order-page__field { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); }
 .order-page__approval { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }

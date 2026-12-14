@@ -138,6 +138,8 @@ class PickList:
     picker: PersonRef | None
     lines: list[PickLine] = field(default_factory=list)
     overweight_pct: int = 0
+    customer_phone: str | None = None
+    landmark: str | None = None
 
     @property
     def done(self) -> int:
@@ -218,15 +220,24 @@ class PickingRepo(Protocol):
     ) -> None: ...
 
 
-def check_weight(item: OrderItem, weight: Decimal | None) -> None:
+def short_qty(item: OrderItem, qty: Decimal | None) -> Decimal | None:
+    if qty is None or qty == item.requested_qty:
+        return None
+    if not qty.is_finite() or qty <= 0 or qty > item.requested_qty:
+        raise PickingWeightNotAllowed(fields={"qty": "not_weighed"})
+    if qty != qty.quantize(QTY_PLACES) or (item.step > 0 and qty % item.step != 0):
+        raise PickingWeightInvalid(fields={"qty": "step"})
+    return qty
+
+
+def check_weight(item: OrderItem, weight: Decimal | None) -> Decimal | None:
     if not item.is_weighed:
-        if weight is not None:
-            raise PickingWeightNotAllowed(fields={"qty": "not_weighed"})
-        return
+        return short_qty(item, weight)
     if weight is None:
         raise PickingWeightRequired(fields={"qty": "required"})
     if not weight.is_finite() or weight <= 0 or weight != weight.quantize(QTY_PLACES):
         raise PickingWeightInvalid(fields={"qty": "invalid"})
+    return weight
 
 
 def first_name(full_name: str | None) -> str | None:
@@ -329,12 +340,15 @@ class PickingService:
         if order.status not in OPEN and (picker_id is None or picker_id != actor.user_id):
             raise PickingOrderNotFound()
         picker = await self.repo.person(actor.store_id, picker_id) if picker_id else None
+        working = picker_id == actor.user_id or bool(actor.actors & SUPERVISORS)
         return PickList(
             order,
             first_name(customer.name if customer else None),
             picker,
             sort_lines(await self.repo.lines(actor.store_id, order_id)),
             await self.overweight_pct(actor.store_id),
+            customer.phone if customer and working else None,
+            order.address.get("landmark") if working else None,
         )
 
     async def line(self, order_id: str, item_id: str, actor: OrderActor) -> PickLine:
@@ -381,7 +395,7 @@ class PickingService:
         picking = kind is PickKind.PICK and item.status == PENDING
         unpicking = kind is PickKind.UNPICK and item.status == PICKED
         if kind is PickKind.PICK:
-            check_weight(item, weight)
+            weight = check_weight(item, weight)
         if picking and item.weight_approval == APPROVAL_PENDING:
             raise PickingAwaitingCustomer()
         if picking:
