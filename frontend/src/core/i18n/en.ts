@@ -271,7 +271,7 @@ const en: Messages = {
   account: {
     signIn: 'Sign in',
     signInTitle: 'Sign in to your account',
-    registerTitle: 'Create an account',
+    need: { name: 'Enter your name.', phone: 'Enter your full phone number: 9 digits.', password: 'Enter your password.', newPassword: 'Choose a password: at least 8 characters.' }, registerTitle: 'Create an account',
     register: 'Create account',
     noAccount: 'No account yet?',
     haveAccount: 'Already have an account?',

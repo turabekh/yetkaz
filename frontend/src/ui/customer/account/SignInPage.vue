@@ -22,12 +22,22 @@ const phone = ref('')
 const password = ref('')
 const errorText = computed(() => (session.errorCode ? t(customerErrorKey(session.errorCode)) : ''))
 const registerLink = computed(() => ({ path: customerRegisterPath, query: route.query.next ? { next: route.query.next } : {} }))
-const ready = computed(() => isCompleteNational(phone.value) && password.value !== '')
+const missing = computed(() => {
+  if (!isCompleteNational(phone.value)) return { field: 'phone', key: 'phone' }
+  if (password.value === '') return { field: 'password', key: 'password' }
+  return null
+})
+const tried = ref(false)
+const form = ref<HTMLFormElement | null>(null)
 
 onMounted(() => session.clearError())
 
 async function submit() {
-  if (!ready.value) return
+  if (missing.value) {
+    tried.value = true
+    form.value?.querySelector<HTMLElement>(`[data-test="${missing.value.field}"]`)?.focus()
+    return
+  }
   const ok = await session.loginCustomer({ phone: phone.value, password: password.value })
   if (!ok) return
   password.value = ''
@@ -37,13 +47,17 @@ async function submit() {
 </script>
 
 <template>
-  <form class="account" novalidate @submit.prevent="submit">
+  <form ref="form" class="account" novalidate @submit.prevent="submit">
     <h1 class="account__title">{{ t('account.signInTitle') }}</h1>
     <PhoneField v-model="phone" />
     <PasswordField v-model="password" autocomplete="current-password" />
     <p v-if="errorText" data-test="account-error" class="account__error" role="alert">
       <q-icon name="error_outline" size="20px" />
       <span>{{ errorText }}</span>
+    </p>
+    <p v-if="tried && missing" data-test="account-missing" class="account__error" role="alert">
+      <q-icon name="error_outline" size="20px" />
+      <span>{{ t(`account.need.${missing.key}`) }}</span>
     </p>
     <div class="account__actions">
       <AppButton
@@ -54,7 +68,7 @@ async function submit() {
         icon="login"
         :label="t('account.signIn')"
         :loading="session.pending"
-        :disabled="!ready"
+        :disabled="session.pending"
       />
       <p class="account__switch">
         <span>{{ t('account.noAccount') }}</span>

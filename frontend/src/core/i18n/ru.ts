@@ -271,7 +271,7 @@ const ru: Messages = {
   account: {
     signIn: 'Войти',
     signInTitle: 'Вход в аккаунт',
-    registerTitle: 'Регистрация',
+    need: { name: 'Напишите ваше имя.', phone: 'Введите номер телефона полностью: 9 цифр.', password: 'Введите пароль.', newPassword: 'Придумайте пароль: не меньше 8 символов.' }, registerTitle: 'Регистрация',
     register: 'Зарегистрироваться',
     noAccount: 'Нет аккаунта?',
     haveAccount: 'Уже есть аккаунт?',

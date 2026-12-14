@@ -25,12 +25,23 @@ const language = ref<CustomerLocale>(locale.locale === 'ru' ? 'ru' : 'uz')
 const languages: readonly CustomerLocale[] = ['uz', 'ru']
 const errorText = computed(() => (session.errorCode ? t(customerErrorKey(session.errorCode)) : ''))
 const signInLink = computed(() => ({ path: customerSignInPath, query: route.query.next ? { next: route.query.next } : {} }))
-const ready = computed(() => fullName.value.trim() !== '' && isCompleteNational(phone.value) && password.value.length >= 8)
+const missing = computed(() => {
+  if (fullName.value.trim() === '') return { field: 'full-name', key: 'name' }
+  if (!isCompleteNational(phone.value)) return { field: 'phone', key: 'phone' }
+  if (password.value.length < 8) return { field: 'password', key: 'newPassword' }
+  return null
+})
+const tried = ref(false)
+const form = ref<HTMLFormElement | null>(null)
 
 onMounted(() => session.clearError())
 
 async function submit() {
-  if (!ready.value) return
+  if (missing.value) {
+    tried.value = true
+    form.value?.querySelector<HTMLElement>(`[data-test="${missing.value.field}"]`)?.focus()
+    return
+  }
   const ok = await session.registerCustomer({
     phone: phone.value,
     password: password.value,
@@ -45,7 +56,7 @@ async function submit() {
 </script>
 
 <template>
-  <form class="account" novalidate @submit.prevent="submit">
+  <form ref="form" class="account" novalidate @submit.prevent="submit">
     <h1 class="account__title">{{ t('account.registerTitle') }}</h1>
     <p v-if="route.query.next === '/cart'" class="account__why" role="note" data-test="register-why">{{ t('cart.phoneWhy') }}</p>
     <label class="account-field">
@@ -64,6 +75,10 @@ async function submit() {
       <q-icon name="error_outline" size="20px" />
       <span>{{ errorText }}</span>
     </p>
+    <p v-if="tried && missing" data-test="account-missing" class="account__error" role="alert">
+      <q-icon name="error_outline" size="20px" />
+      <span>{{ t(`account.need.${missing.key}`) }}</span>
+    </p>
     <div class="account__actions">
       <AppButton
         data-test="submit"
@@ -73,7 +88,7 @@ async function submit() {
         icon="person_add"
         :label="t('account.register')"
         :loading="session.pending"
-        :disabled="!ready"
+        :disabled="session.pending"
       />
       <p class="account__switch">
         <span>{{ t('account.haveAccount') }}</span>

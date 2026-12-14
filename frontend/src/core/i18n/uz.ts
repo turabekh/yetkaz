@@ -269,7 +269,7 @@ export default {
   account: {
     signIn: 'Kirish',
     signInTitle: 'Hisobingizga kiring',
-    registerTitle: 'Roʻyxatdan oʻtish',
+    need: { name: 'Ismingizni yozing.', phone: 'Telefon raqamingizni toʻliq kiriting: 9 ta raqam.', password: 'Parolingizni kiriting.', newPassword: 'Parol oʻylab toping: kamida 8 belgi.' }, registerTitle: 'Roʻyxatdan oʻtish',
     register: 'Roʻyxatdan oʻtish',
     noAccount: 'Hisobingiz yoʻqmi?',
     haveAccount: 'Hisobingiz bormi?',
