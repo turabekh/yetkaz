@@ -360,7 +360,7 @@ describe('operations page', () => {
     expect(document.body.classList.contains('ops-scroll-lock')).toBe(false)
     expect(slipBackTarget('operations', 'o3')).toBe('/staff/operations')
     expect(slipBackTarget('admin', 'o3')).toEqual({ name: 'admin-order', params: { id: 'o3' } })
-    expect(slipBackTarget(undefined, 'o3')).toBe('/staff/picking/o3')
+    expect(slipBackTarget(undefined, 'o3')).toBe('/staff/picking')
   })
 
   it('closes an inner panel before the drawer, ignores Escape in a field and focuses the title when the card is gone', async () => {

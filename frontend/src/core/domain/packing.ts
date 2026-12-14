@@ -34,7 +34,7 @@ export type SlipBackTarget = string | { name: 'admin-order'; params: { id: strin
 export function slipBackTarget(from: unknown, orderId: string): SlipBackTarget {
   if (from === 'admin') return { name: 'admin-order', params: { id: orderId } }
   if (from === 'operations') return '/staff/operations'
-  return `/staff/picking/${orderId}`
+  return '/staff/picking'
 }
 
 export interface ChecklistEntry {

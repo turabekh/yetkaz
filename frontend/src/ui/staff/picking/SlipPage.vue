@@ -47,7 +47,8 @@ function load() {
   if (orderId.value) void store.loadSlip(orderId.value)
 }
 function back() {
-  if (router.options.history.state.back) return router.back()
+  const previous = router.options.history.state.back
+  if (typeof previous === 'string' && !previous.startsWith('/staff/picking')) return router.back()
   void router.push(slipBackTarget(route.query.from, orderId.value))
 }
 function print() {

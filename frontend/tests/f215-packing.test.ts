@@ -349,7 +349,7 @@ describe('packing fixes', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
-  it('falls back to the admin order or the pick list when opened directly', async () => {
+  it('falls back to the admin order or the orders screen when opened directly', async () => {
     stub((url) => (url.endsWith('/orders/o1/slip') ? json(slip()) : undefined))
     const admin = await mountAt(SlipPage, '/staff/picking/o1/slip?from=admin', '/staff/picking/:id/slip')
     await admin.wrapper.get('[data-test="slip-back"]').trigger('click')
@@ -358,7 +358,7 @@ describe('packing fixes', () => {
     const picker = await mountAt(SlipPage, '/staff/picking/o1/slip', '/staff/picking/:id/slip')
     await picker.wrapper.get('[data-test="slip-back"]').trigger('click')
     await flushPromises()
-    expect(picker.router.currentRoute.value.fullPath).toBe('/staff/picking/o1')
+    expect(picker.router.currentRoute.value.fullPath).toBe('/staff/picking')
   })
 })
 

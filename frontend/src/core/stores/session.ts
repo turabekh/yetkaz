@@ -17,6 +17,7 @@ import { usePaymePayStore } from './paymePay'
 import { useOrdersStore } from './orders'
 import { usePickListStore, usePickQueueStore } from './picking'
 import { usePackingStore } from './packing'
+import { useOutgoingOrdersStore } from './outgoingOrders'
 import { useOrderSendStore } from './orderSend'
 import { useCourierStore } from './courier'
 import { usePaymentsStore } from './payments'
@@ -57,6 +58,7 @@ function resetSessionScopedStores() {
   usePaymePayStore().resetForSession()
   useOrdersStore().resetForSession()
   usePickQueueStore().$reset()
+  useOutgoingOrdersStore().resetForSession()
   usePickListStore().resetForSession()
   usePackingStore().resetForSession()
   useOrderSendStore().resetForSession()

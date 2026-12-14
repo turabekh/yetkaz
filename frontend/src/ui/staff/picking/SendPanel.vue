@@ -25,7 +25,7 @@ const mine = computed(() => store.orderId === props.orderId)
 const delivery = computed(() => (mine.value ? store.delivery : null))
 const status = computed(() => (mine.value && store.orderStatus ? store.orderStatus : props.slipStatus))
 const active = computed(() => delivery.value?.status === 'assigned' || delivery.value?.status === 'picked_up')
-const choosing = computed(() => status.value === 'packed' && !active.value)
+const choosing = computed(() => (status.value === 'packed' || status.value === 'delivery_failed') && !active.value)
 const summary = computed(() => (choosing.value ? null : delivery.value))
 const loading = computed(() => store.state === 'loading' && !delivery.value)
 const busy = computed(() => store.pending !== null || courier.takePendingId !== null)
@@ -168,6 +168,11 @@ watch(() => props.orderId, (id) => {
         <q-icon name="o_error" size="20px" />
         <span>{{ actionError }}</span>
       </p>
+      <p class="send__muted" data-test="send-stays">{{ t('staffOrders.stays') }}</p>
+      <router-link to="/staff/picking" class="send__link send__link--back" data-test="send-back-to-orders">
+        <q-icon name="o_list_alt" size="20px" />
+        <span>{{ t('staffOrders.backToOrders') }}</span>
+      </router-link>
     </template>
   </section>
 </template>
@@ -193,6 +198,7 @@ watch(() => props.orderId, (id) => {
 .send__field { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); }
 .send__field input { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
 .send__link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch); color: var(--primary); font-weight: 600; text-decoration: none; }
+.send__link--back { align-self: flex-start; font-weight: 700; }
 .send__link--button { padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .send__linkbox { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--surface-2); }
 .send__url { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; user-select: all; }

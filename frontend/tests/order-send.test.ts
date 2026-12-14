@@ -225,6 +225,14 @@ describe('send panel on the slip page', () => {
     expect(wrapper.find('[data-test="self-deliver-action"]').exists()).toBe(false)
   })
 
+  it('offers the choices again when the last delivery failed', async () => {
+    slipApi(undefined, { order_status: 'delivery_failed', delivery: { provider: 'own', status: 'failed', courier_id: 'c1', courier_name: 'Sam', courier_phone: null, link_url: null } })
+    const { wrapper } = await mountSlip()
+    expect(wrapper.find('[data-test="send-store"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="send-outside"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="send-next"]').exists()).toBe(false)
+  })
+
   it('goes to the picking queue with the next order button', async () => {
     slipApi(undefined, toSam)
     const { wrapper, router } = await mountSlip()

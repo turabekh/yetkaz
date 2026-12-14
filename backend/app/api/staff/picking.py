@@ -12,7 +12,13 @@ from app.api.deps import Deliveries, Picking, require_roles
 from app.api.packing import SlipOut, slip_out
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.delivery.couriers import SendState
-from app.core.fulfilment.picking import PickLine, PickList, QueueEntry
+from app.core.fulfilment.picking import (
+    Outgoing,
+    OutgoingEntry,
+    PickLine,
+    PickList,
+    QueueEntry,
+)
 from app.core.orders.machine import actors_for
 from app.core.orders.status import OrderActor, PersonRef
 
@@ -102,6 +108,32 @@ class QueueOut(BaseModel):
     items: list[QueueItemOut]
 
 
+class OutgoingDeliveryOut(BaseModel):
+    provider: str
+    status: str
+    courier_id: str | None
+    courier_name: str | None
+    courier_phone: str | None
+
+
+class OutgoingItemOut(BaseModel):
+    id: str
+    number: int
+    status: str
+    customer_first_name: str | None
+    landmark: str | None
+    total: int
+    payment_method: str
+    bag_count: int | None
+    since: datetime
+    delivery: OutgoingDeliveryOut | None
+
+
+class OutgoingOut(BaseModel):
+    to_send: list[OutgoingItemOut]
+    on_the_way: list[OutgoingItemOut]
+
+
 class PickLineOut(BaseModel):
     id: str
     product_id: str
@@ -186,6 +218,37 @@ def queue_item_out(entry: QueueEntry) -> QueueItemOut:
     )
 
 
+def outgoing_item_out(entry: OutgoingEntry) -> OutgoingItemOut:
+    sent = entry.delivery
+    return OutgoingItemOut(
+        id=entry.id,
+        number=entry.number,
+        status=entry.status,
+        customer_first_name=entry.customer_first_name,
+        landmark=entry.landmark,
+        total=entry.total,
+        payment_method=entry.payment_method,
+        bag_count=entry.bag_count,
+        since=entry.since,
+        delivery=OutgoingDeliveryOut(
+            provider=sent.provider,
+            status=sent.status,
+            courier_id=sent.courier_id,
+            courier_name=sent.courier_name,
+            courier_phone=sent.courier_phone,
+        )
+        if sent
+        else None,
+    )
+
+
+def outgoing_out(found: Outgoing) -> OutgoingOut:
+    return OutgoingOut(
+        to_send=[outgoing_item_out(e) for e in found.to_send],
+        on_the_way=[outgoing_item_out(e) for e in found.on_the_way],
+    )
+
+
 def line_out(line: PickLine) -> PickLineOut:
     item = line.item
     return PickLineOut(
@@ -237,6 +300,11 @@ def pick_list_out(view: PickList) -> PickListOut:
 async def queue(claims: PickerClaims, service: Picking) -> QueueOut:
     entries = await service.queue(actor_of(claims))
     return QueueOut(items=[queue_item_out(e) for e in entries])
+
+
+@router.get("/outgoing")
+async def outgoing(claims: PickerClaims, service: Picking) -> OutgoingOut:
+    return outgoing_out(await service.outgoing(actor_of(claims)))
 
 
 @router.get("/couriers")

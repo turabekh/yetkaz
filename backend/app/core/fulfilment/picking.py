@@ -108,6 +108,35 @@ class QueueEntry:
 
 
 @dataclass(frozen=True)
+class OutgoingDelivery:
+    provider: str
+    status: str
+    courier_id: str | None
+    courier_name: str | None
+    courier_phone: str | None
+
+
+@dataclass(frozen=True)
+class OutgoingEntry:
+    id: str
+    number: int
+    status: str
+    customer_first_name: str | None
+    landmark: str | None
+    total: int
+    payment_method: str
+    bag_count: int | None
+    since: datetime
+    delivery: OutgoingDelivery | None
+
+
+@dataclass(frozen=True)
+class Outgoing:
+    to_send: list[OutgoingEntry]
+    on_the_way: list[OutgoingEntry]
+
+
+@dataclass(frozen=True)
 class PickLine:
     item: OrderItem
     shelf_location: str | None
@@ -164,6 +193,8 @@ class SubstituteProduct:
 
 class PickingRepo(Protocol):
     async def queue(self, store_id: str, picker_id: str | None) -> list[QueueEntry]: ...
+
+    async def outgoing(self, store_id: str) -> Outgoing: ...
 
     async def picker_of(self, store_id: str, order_id: str) -> str | None: ...
 
@@ -279,6 +310,11 @@ class PickingService:
 
     async def queue(self, actor: OrderActor) -> list[QueueEntry]:
         return await self.repo.queue(actor.store_id, actor.user_id)
+
+    async def outgoing(self, actor: OrderActor) -> Outgoing:
+        if not actor.actors & PICKERS:
+            raise PickingNotClaimer()
+        return await self.repo.outgoing(actor.store_id)
 
     async def locked(self, order_id: str, actor: OrderActor) -> Order:
         if not actor.actors & PICKERS:

@@ -42,6 +42,32 @@ export interface PickQueueItem {
   picker: PickerRef | null
 }
 
+export interface OutgoingDelivery {
+  provider: string
+  status: string
+  courier_id: string | null
+  courier_name: string | null
+  courier_phone: string | null
+}
+
+export interface OutgoingItem {
+  id: string
+  number: number
+  status: string
+  customer_first_name: string | null
+  landmark: string | null
+  total: number
+  payment_method: string
+  bag_count: number | null
+  since: string
+  delivery: OutgoingDelivery | null
+}
+
+export interface OutgoingOrders {
+  to_send: OutgoingItem[]
+  on_the_way: OutgoingItem[]
+}
+
 export interface PickLine {
   id: string
   product_id: string
@@ -93,6 +119,7 @@ export function pickingApi(client: ApiClient = api) {
     client.request<T>(path, body === undefined ? { method: 'POST' } : { method: 'POST', body: JSON.stringify(body), headers: jsonHeaders, ...(signal ? { signal } : {}) })
   return {
     queue: () => client.request<{ items: PickQueueItem[] }>(`${base}/queue`),
+    outgoing: () => client.request<OutgoingOrders>(`${base}/outgoing`),
     get: (id: string) => client.request<PickList>(order(id)),
     claim: (id: string) => post<PickList>(`${order(id)}/claim`),
     pick: (id: string, itemId: string, clientActionId: string, signal?: AbortSignal, qty: string | null = null) =>

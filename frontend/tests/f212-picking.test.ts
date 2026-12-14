@@ -441,6 +441,6 @@ describe('picking review fixes', () => {
     })
     mounted.push(wrapper)
     expect(wrapper.find('[data-test="nav-picking"]').exists()).toBe(shown)
-    if (shown) expect(wrapper.get('[data-test="nav-picking"]').text()).toContain('Yigʻish')
+    if (shown) expect(wrapper.get('[data-test="nav-picking"]').text()).toContain('Buyurtmalar')
   })
 })

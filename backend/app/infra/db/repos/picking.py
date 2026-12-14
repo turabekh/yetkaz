@@ -3,12 +3,16 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
+from app.core.delivery.couriers import ACTIVE, OUTSIDE, OWN
 from app.core.fulfilment.errors import PickingActionConflict, PickingBagCountInvalid
 from app.core.fulfilment.picking import (
     PENDING,
+    Outgoing,
+    OutgoingDelivery,
+    OutgoingEntry,
     PickAction,
     PickingRepo,
     PickLine,
@@ -19,6 +23,8 @@ from app.core.fulfilment.picking import (
 from app.core.orders.placement import ApprovalRequest, OrderItem, OrderStatus
 from app.core.orders.status import PersonRef
 from app.infra.db.models import (
+    DeliveryRow,
+    OrderEventRow,
     OrderItemRow,
     OrderRow,
     PickActionRow,
@@ -29,10 +35,120 @@ from app.infra.db.models import (
 )
 from app.infra.db.repos.orders import pending_requests, person_ref, to_item, to_request
 
+OUTGOING_LIMIT = 200
+
+
+def outgoing_delivery(
+    delivery: DeliveryRow | None, name: str | None, username: str | None, phone: str | None
+) -> OutgoingDelivery | None:
+    if delivery is None:
+        return None
+    courier_name, courier_phone = None, None
+    if delivery.provider == OWN:
+        courier_name, courier_phone = name or username, phone
+    elif delivery.provider == OUTSIDE:
+        courier_name, courier_phone = delivery.courier_name, delivery.courier_phone
+    return OutgoingDelivery(
+        delivery.provider, delivery.status, delivery.courier_id, courier_name, courier_phone
+    )
+
 
 class SqlPickingRepo(PickingRepo):
     def __init__(self, session: Any) -> None:
         self.session = session
+
+    async def outgoing(self, store_id: str) -> Outgoing:
+        packed = OrderRow.status == OrderStatus.PACKED.value
+        failed = OrderRow.status == OrderStatus.DELIVERY_FAILED.value
+        out = OrderRow.status == OrderStatus.OUT_FOR_DELIVERY.value
+        sent = DeliveryRow.id.is_not(None)
+        to_send = await self.outgoing_entries(store_id, (packed & ~sent) | failed)
+        last = await self.last_deliveries(
+            store_id,
+            [e.id for e in to_send if e.status == OrderStatus.DELIVERY_FAILED.value],
+        )
+        return Outgoing(
+            [replace(entry, delivery=last.get(entry.id)) for entry in to_send],
+            await self.outgoing_entries(store_id, (packed & sent) | out),
+        )
+
+    async def outgoing_entries(self, store_id: str, condition: Any) -> list[OutgoingEntry]:
+        customer = UserRow.__table__.alias("customer")
+        courier = UserRow.__table__.alias("courier")
+        entered = (
+            select(func.max(OrderEventRow.created_at))
+            .where(
+                OrderEventRow.store_id == store_id,
+                OrderEventRow.order_id == OrderRow.id,
+                OrderEventRow.to_status == OrderRow.status,
+            )
+            .correlate(OrderRow)
+            .scalar_subquery()
+        )
+        since = func.coalesce(
+            case((OrderRow.status == OrderStatus.PACKED.value, OrderRow.packed_at)),
+            entered,
+            OrderRow.placed_at,
+        ).label("since")
+        rows = await self.session.execute(
+            select(
+                OrderRow,
+                since,
+                customer.c.full_name,
+                DeliveryRow,
+                courier.c.full_name,
+                courier.c.username,
+                courier.c.phone,
+            )
+            .join(customer, customer.c.id == OrderRow.customer_id)
+            .outerjoin(
+                DeliveryRow,
+                (DeliveryRow.order_id == OrderRow.id)
+                & (DeliveryRow.store_id == store_id)
+                & DeliveryRow.status.in_(sorted(ACTIVE)),
+            )
+            .outerjoin(
+                courier, (courier.c.id == DeliveryRow.courier_id) & (courier.c.store_id == store_id)
+            )
+            .where(OrderRow.store_id == store_id, condition)
+            .order_by(since, OrderRow.number)
+            .limit(OUTGOING_LIMIT)
+            .execution_options(populate_existing=True)
+        )
+        return [
+            OutgoingEntry(
+                order.id,
+                order.number,
+                order.status,
+                first_name(customer_name),
+                (order.address or {}).get("landmark"),
+                order.total,
+                order.payment_method,
+                order.bag_count,
+                entered_at,
+                outgoing_delivery(delivery, c_name, c_username, c_phone),
+            )
+            for order, entered_at, customer_name, delivery, c_name, c_username, c_phone in rows
+        ]
+
+    async def last_deliveries(
+        self, store_id: str, order_ids: list[str]
+    ) -> dict[str, OutgoingDelivery | None]:
+        if not order_ids:
+            return {}
+        rows = await self.session.execute(
+            select(DeliveryRow, UserRow.full_name, UserRow.username, UserRow.phone)
+            .outerjoin(
+                UserRow, (UserRow.id == DeliveryRow.courier_id) & (UserRow.store_id == store_id)
+            )
+            .where(DeliveryRow.store_id == store_id, DeliveryRow.order_id.in_(order_ids))
+            .order_by(DeliveryRow.assigned_at.desc(), DeliveryRow.id.desc())
+            .execution_options(populate_existing=True)
+        )
+        found: dict[str, OutgoingDelivery | None] = {}
+        for delivery, name, username, phone in rows:
+            found.setdefault(delivery.order_id, outgoing_delivery(delivery, name, username, phone))
+        return found
 
     async def queue(self, store_id: str, picker_id: str | None) -> list[QueueEntry]:
         customer = UserRow.__table__.alias("customer")
