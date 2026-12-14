@@ -123,7 +123,12 @@ function fakeClient() {
     current: vi.fn(async (): Promise<AppVoiceRequest | null> => null),
     show: vi.fn(async () => request('received')),
     choose: vi.fn(async () => proposal()),
-    toCart: vi.fn(async () => ({ added: 2, skipped: 0 }))
+    toCart: vi.fn(async () => ({ added: 2, skipped: 0 })),
+    remove: vi.fn(async () => proposal()),
+    confirm: vi.fn(async () => ({ order_id: 'o1', order_number: 77, total: 34000 })),
+    cancel: vi.fn(async () => undefined),
+    askOperator: vi.fn(async () => undefined),
+    speech: vi.fn(async (): Promise<Blob> => { throw new ApiError('voice.tts_unavailable', 503) })
   }
 }
 
@@ -337,6 +342,7 @@ async function mountHome(signedIn = true, locale = 'uz') {
     routes: [
       { path: '/', name: 'customer-home', component: HomeVoice },
       { path: '/cart', name: 'customer-cart', component: { template: '<div data-test="cart-page" />' } },
+      { path: '/orders/:id', name: 'customer-order', component: { template: '<div data-test="order-page" />' } },
       { path: '/account/sign-in', name: 'customer-sign-in', component: { template: '<div />' } }
     ]
   })
@@ -601,11 +607,11 @@ describe('review fixes', () => {
     await flushPromises()
     const sheet = wrapper.get('[data-test="voice-sheet"]')
     expect(sheet.element.contains(document.activeElement)).toBe(true)
-    const close = wrapper.get('[data-test="voice-close"]').element as HTMLButtonElement
-    close.focus()
+    const last = wrapper.get('[data-test="voice-ask-operator"]').element as HTMLButtonElement
+    last.focus()
     await sheet.trigger('keydown', { key: 'Tab' })
     expect(sheet.element.contains(document.activeElement)).toBe(true)
-    expect(document.activeElement).not.toBe(close)
+    expect(document.activeElement).not.toBe(last)
     await sheet.trigger('keydown', { key: 'Escape' })
     await flushPromises()
     expect(wrapper.find('[data-test="voice-sheet"]').exists()).toBe(false)
@@ -666,5 +672,135 @@ describe('review fixes', () => {
     await voice.stopRecording()
     await flushPromises()
     expect(voice.problem).toBe(problem)
+  })
+})
+
+describe('one-tap voice order', () => {
+  const sure = (): AppProposal =>
+    proposal({
+      lines: [
+        { ...proposal().lines[0]!, photo: { thumb_url: '/api/files/photos/ph1/thumb' } },
+        { line_id: 'l3', phrase: 'zzz', status: 'unknown', product_id: null, name: null, qty: null, qty_text: null, unit: null, line_total: null, choices: [] }
+      ],
+      unresolved: 0,
+      unknown: 1,
+      can_confirm: true,
+      revision: 'rev1'
+    })
+
+  async function openSheet(prop: AppProposal) {
+    client.show.mockResolvedValue(request('proposed', prop))
+    const mounted = await mountHome()
+    await holdAndRelease(mounted.wrapper)
+    clock.advance(0)
+    await flushPromises()
+    return mounted
+  }
+
+  it('shows the photo, the unclear item and a big confirm button that places the order', async () => {
+    const { wrapper, router } = await openSheet(sure())
+    const sheet = wrapper.get('[data-test="voice-sheet"]')
+    expect(sheet.find('img.vsheet__photo').attributes('src')).toBe('/api/files/photos/ph1/thumb')
+    expect(sheet.text()).toContain('Tushunmadim: zzz')
+    const confirm = wrapper.get('[data-test="voice-confirm"]')
+    expect(confirm.text()).toContain('Ha, buyurtma beraman')
+    expect(wrapper.get('[data-test="voice-to-cart"]').text()).toContain('Savatda oʻzgartirish')
+    await confirm.trigger('click')
+    await flushPromises()
+    expect(client.confirm).toHaveBeenCalledWith('pr1', 34000, 'rev1')
+    const placed = wrapper.get('[data-test="voice-placed"]')
+    expect(placed.text()).toContain('Buyurtma № 77 qabul qilindi')
+    expect(placed.text()).toContain('34 000')
+    await wrapper.get('[data-test="voice-view-order"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('customer-order')
+    expect(router.currentRoute.value.params.id).toBe('o1')
+    expect(useVoiceOrderStore().phase).toBe('idle')
+    wrapper.unmount()
+  })
+
+  it('offers only the cart when one-tap is not possible', async () => {
+    const { wrapper } = await openSheet(proposal({ can_confirm: false }))
+    expect(wrapper.find('[data-test="voice-confirm"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="voice-to-cart"]').text()).toContain('Savatga qoʻshish')
+    wrapper.unmount()
+  })
+
+  it('a refused confirm shows the reason and keeps the sheet', async () => {
+    client.confirm.mockRejectedValue(new ApiError('proposal.refused', 409, 'refused', { reason: 'order.prepayment_required' }))
+    const { wrapper } = await openSheet(sure())
+    await wrapper.get('[data-test="voice-confirm"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test="voice-action-error"]').text()).toBe(messages.uz.errors.order.prepayment_required)
+    expect(wrapper.find('[data-test="voice-placed"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="voice-confirm"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('removes a line, and cancel closes the request', async () => {
+    client.remove.mockResolvedValue(proposal({ lines: [sure().lines[0]!], unresolved: 0, unknown: 0, can_confirm: true, revision: 'rev2' }))
+    const { wrapper } = await openSheet(sure())
+    await wrapper.get('[data-test="voice-remove-l3"]').trigger('click')
+    await flushPromises()
+    expect(client.remove).toHaveBeenCalledWith('pr1', 'l3', 'uz')
+    expect(wrapper.get('[data-test="voice-sheet"]').text()).not.toContain('zzz')
+    await wrapper.get('[data-test="voice-cancel"]').trigger('click')
+    await flushPromises()
+    expect(client.cancel).toHaveBeenCalledWith('pr1')
+    expect(wrapper.find('[data-test="voice-sheet"]').exists()).toBe(false)
+    expect(useVoiceOrderStore().phase).toBe('idle')
+    wrapper.unmount()
+  })
+
+  it('asking for an operator switches to the waiting state and keeps polling', async () => {
+    const { wrapper } = await openSheet(sure())
+    client.show.mockResolvedValue(request('needs_operator'))
+    await wrapper.get('[data-test="voice-ask-operator"]').trigger('click')
+    await flushPromises()
+    clock.advance(0)
+    await flushPromises()
+    expect(client.askOperator).toHaveBeenCalledWith('pr1')
+    expect(wrapper.find('[data-test="voice-operator"]').exists()).toBe(true)
+    await wrapper.get('[data-test="voice-try-again"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="voice-sheet"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('reads the order aloud once when it appears, replays on the button and hides the button when unavailable', async () => {
+    const plays: string[] = []
+    class FakeAudio {
+      onended: (() => void) | null = null
+      onerror: (() => void) | null = null
+      constructor(readonly src: string) {}
+      play() { plays.push(this.src); return Promise.resolve() }
+      pause() { return undefined }
+    }
+    vi.stubGlobal('Audio', FakeAudio)
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:speech')
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
+    client.speech.mockResolvedValue(new Blob(['mp3'], { type: 'audio/mpeg' }))
+    const { wrapper } = await openSheet(sure())
+    await flushPromises()
+    expect(client.speech).toHaveBeenCalledWith('pr1', 'uz')
+    expect(plays).toEqual(['blob:speech'])
+    const listen = wrapper.get('[data-test="voice-listen"]')
+    expect(listen.attributes('aria-pressed')).toBe('true')
+    await listen.trigger('click')
+    expect(listen.attributes('aria-pressed')).toBe('false')
+    await listen.trigger('click')
+    await flushPromises()
+    expect(plays).toHaveLength(2)
+    wrapper.unmount()
+    expect(revoke).toHaveBeenCalled()
+    create.mockRestore()
+    revoke.mockRestore()
+    const again = await openSheet(sure())
+    client.speech.mockRejectedValue(new ApiError('voice.tts_unavailable', 503))
+    useVoiceOrderStore().speechMissing = false
+    await useVoiceOrderStore().loadSpeech()
+    await flushPromises()
+    expect(again.wrapper.find('[data-test="voice-listen"]').exists()).toBe(false)
+    again.wrapper.unmount()
   })
 })

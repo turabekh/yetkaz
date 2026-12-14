@@ -3,10 +3,15 @@ import { api, type ApiClient } from './client'
 export type AppVoiceStatus = 'received' | 'transcribed' | 'proposed' | 'needs_operator' | 'confirmed' | 'discarded'
 export type AppProposalLineStatus = 'sure' | 'choice' | 'unknown' | 'unavailable'
 
+export interface AppProposalPhoto {
+  thumb_url: string
+}
+
 export interface AppProposalChoice {
   product_id: string
   name: string
   price: number
+  photo?: AppProposalPhoto | null
 }
 
 export interface AppProposalLine {
@@ -19,6 +24,7 @@ export interface AppProposalLine {
   qty_text: string | null
   unit: string | null
   line_total: number | null
+  photo?: AppProposalPhoto | null
   choices: AppProposalChoice[]
 }
 
@@ -31,8 +37,19 @@ export interface AppProposal {
   total: number | null
   address_needed: boolean
   can_add: boolean
+  can_confirm?: boolean
+  outside_zones?: boolean
+  min_total?: number
+  below_minimum?: boolean
+  revision?: string
   unresolved: number
   unknown: number
+}
+
+export interface AppPlacedOrder {
+  order_id: string
+  order_number: number
+  total: number
 }
 
 export interface AppVoiceRequest {
@@ -89,7 +106,23 @@ export function appVoiceApi(client: ApiClient = api) {
         body: JSON.stringify({ line_id: lineId, product_id: productId }),
         headers: { 'Content-Type': 'application/json' }
       }),
-    toCart: (proposalId: string) => client.request<AppToCartResult>(`/voice/proposals/${encodeURIComponent(proposalId)}/to-cart`, { method: 'POST' })
+    toCart: (proposalId: string) => client.request<AppToCartResult>(`/voice/proposals/${encodeURIComponent(proposalId)}/to-cart`, { method: 'POST' }),
+    remove: (proposalId: string, lineId: string, locale: string) =>
+      client.request<AppProposal>(`/voice/proposals/${encodeURIComponent(proposalId)}/remove?locale=${encodeURIComponent(locale)}`, {
+        method: 'POST',
+        body: JSON.stringify({ line_id: lineId }),
+        headers: { 'Content-Type': 'application/json' }
+      }),
+    confirm: (proposalId: string, expectedTotal: number, revision: string | null) =>
+      client.request<AppPlacedOrder>(`/voice/proposals/${encodeURIComponent(proposalId)}/confirm`, {
+        method: 'POST',
+        body: JSON.stringify({ expected_total: expectedTotal, revision }),
+        headers: { 'Content-Type': 'application/json' }
+      }),
+    cancel: (proposalId: string) => client.request<void>(`/voice/proposals/${encodeURIComponent(proposalId)}/cancel`, { method: 'POST' }),
+    askOperator: (proposalId: string) => client.request<void>(`/voice/proposals/${encodeURIComponent(proposalId)}/operator`, { method: 'POST' }),
+    speech: async (proposalId: string, locale: string): Promise<Blob> =>
+      (await client.download(`/voice/proposals/${encodeURIComponent(proposalId)}/speech?locale=${encodeURIComponent(locale)}`, 'audio/mpeg')).blob
   }
 }
 

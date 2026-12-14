@@ -588,6 +588,14 @@ class VoiceAudioService:
             return False
         if result.route == "propose" and intent != "remove":
             return True
+        matched = any(line.status != "unknown" for line in result.lines)
+        if (
+            matched
+            and intent != "remove"
+            and result.route != "chat"
+            and bool(await self.settings.get("voice.propose_partial", store_id))
+        ):
+            return True
         if await self.proposals.open_for(store_id, request.user_id, request.channel) is None:
             return False
         return any(line.status != "unknown" for line in result.lines)

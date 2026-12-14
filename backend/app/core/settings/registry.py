@@ -1388,6 +1388,43 @@ ENTRIES = (
         default=False,
     ),
     SettingDef(
+        "voice.tts_provider",
+        T.ENUM,
+        "voice",
+        "Read-aloud provider",
+        "Service that reads the understood order back to the customer in the app. With the "
+        "fake provider, or when the chosen provider has no API key, nothing is read aloud.",
+        default="fake",
+        options=("fake", "elevenlabs"),
+    ),
+    SettingDef(
+        "voice.tts_voice",
+        T.STR,
+        "voice",
+        "Read-aloud voice",
+        "ElevenLabs voice id used to read orders aloud.",
+        default="JBFqnCBsd6RMkjVDRZzb",
+    ),
+    SettingDef(
+        "voice.tts_model",
+        T.ENUM,
+        "voice",
+        "Read-aloud model",
+        "ElevenLabs text-to-speech model used to read orders aloud.",
+        default="eleven_v3",
+        options=("eleven_v3", "eleven_multilingual_v2"),
+    ),
+    SettingDef(
+        "voice.propose_partial",
+        T.BOOL,
+        "voice",
+        "Show the customer what was understood",
+        "When on, a voice or text order with at least one recognised product is shown to the "
+        "customer at once, with unclear items marked, instead of waiting for an operator. "
+        "The customer can still ask for an operator.",
+        default=True,
+    ),
+    SettingDef(
         "voice.llm_provider",
         T.ENUM,
         "voice",

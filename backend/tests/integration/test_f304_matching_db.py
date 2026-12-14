@@ -17,6 +17,7 @@ from app.core.voice.entities import TelegramSender, VoiceMessage
 from app.core.voice.fakes import FakeSpeechToText
 from app.core.voice.matching import FakeLlmMatcher, LlmPick
 from app.core.voice.parsing import LlmUnavailable, ParseResult, RequestedItem
+from app.infra.accounts import settings_service_factory
 from app.infra.db.engine import build_session_factory, unit_of_work_factory
 from app.infra.db.models import (
     AuditLogRow,
@@ -27,6 +28,7 @@ from app.infra.db.models import (
     ProductRow,
     StoreRow,
     UserRow,
+    VoiceProposalRow,
     VoiceRequestRow,
 )
 from app.infra.db.repos.voice_matching import SqlCandidateRepo
@@ -463,7 +465,7 @@ async def voice_job(unit_of_work, store_id, transcript, stt_confidence, picker=N
     ("transcript", "stt_confidence", "error", "route", "confidence"),
     [
         ("ikki lepyoshka", 0.9, None, "propose", "0.900"),
-        ("ikki lepyoshka", 0.5, "low_confidence", "operator", "0.500"),
+        ("ikki lepyoshka", 0.5, None, "operator", "0.500"),
         ("bir kilo zzzz", 0.9, "unknown_items", "operator", "0.000"),
     ],
     ids=["propose", "low confidence", "unknown items"],
@@ -493,6 +495,31 @@ async def test_pipeline_stores_matches_and_routes_through_the_real_worker(
     assert "voice.matched" in actions
     assert ("voice.needs_operator" in actions) is (error is not None)
     assert len(messenger.sent()) == (0 if error is None else 1)
+
+
+async def test_partly_understood_order_is_shown_to_the_customer_with_the_unclear_item(shop):
+    unit_of_work, store_id, ids, _ = shop
+    row, _, actions = await voice_job(unit_of_work, store_id, "ikki lepyoshka, bir kilo zzzz", 0.9)
+    assert (row.status, row.error) == ("proposed", None)
+    assert row.parsed["route"] == "operator"
+    assert [line["status"] for line in row.parsed["lines"]] == ["sure", "unknown"]
+    assert "voice.needs_operator" not in actions
+    async with unit_of_work() as session:
+        proposal = await session.scalar(
+            select(VoiceProposalRow).where(VoiceProposalRow.voice_request_id == row.id)
+        )
+    assert [line["status"] for line in proposal.lines] == ["sure", "unknown"]
+    assert proposal.lines[0]["product_id"] == ids["non"]
+
+
+async def test_partial_proposals_can_be_switched_off_so_unclear_orders_wait_for_an_operator(shop):
+    unit_of_work, store_id, _, _ = shop
+    async with unit_of_work() as session:
+        await settings_service_factory(clock)(session).set("voice.propose_partial", False, store_id)
+    row, messenger, actions = await voice_job(unit_of_work, store_id, "ikki lepyoshka", 0.5)
+    assert (row.status, row.error) == ("needs_operator", "low_confidence")
+    assert "voice.needs_operator" in actions
+    assert len(messenger.sent()) == 1
 
 
 async def test_pipeline_question_goes_to_chat_without_matching(shop):

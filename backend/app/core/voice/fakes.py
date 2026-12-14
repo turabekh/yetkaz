@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 
+from app.core.voice.readback import SpokenAudio
 from app.core.voice.stt import Transcript
 
 
@@ -51,3 +52,14 @@ class FakeAudioConverter:
         if self.fail_with is not None:
             raise self.fail_with
         return kind.encode() + b":" + audio
+
+
+@dataclass
+class FakeTextToSpeech:
+    name: str = "fake"
+    audio: bytes = b"ID3-fake-speech"
+    spoken: list[tuple[str, str]] = field(default_factory=list)
+
+    async def speak(self, text: str, language: str) -> SpokenAudio:
+        self.spoken.append((text, language))
+        return SpokenAudio(self.audio, "audio/mpeg")

@@ -1,9 +1,16 @@
 import { defineStore } from 'pinia'
 import { ApiError } from '../api/errors'
-import { appVoiceApi, type AppProposal, type AppVoiceApi, type AppVoiceRequest } from '../api/appVoice'
+import { appVoiceApi, type AppPlacedOrder, type AppProposal, type AppVoiceApi, type AppVoiceRequest } from '../api/appVoice'
 import { browserRecorderEnv, createRecorder, RecorderError, type Recorder, type RecorderEnv, type Recording } from '../voice/recorder'
 
-export type VoicePhase = 'idle' | 'starting' | 'recording' | 'sending' | 'processing' | 'needs_operator' | 'proposal' | 'closed' | 'error'
+export type VoicePhase = 'idle' | 'starting' | 'recording' | 'sending' | 'processing' | 'needs_operator' | 'proposal' | 'placed' | 'closed' | 'error'
+export type VoiceAction = 'confirm' | 'cancel' | 'operator' | 'remove'
+
+function actionCode(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'unknown'
+  const reason = error.code === 'proposal.refused' ? error.fields?.reason : undefined
+  return typeof reason === 'string' && reason ? reason : error.code
+}
 export type VoiceProblem =
   | 'not_allowed'
   | 'no_microphone'
@@ -78,6 +85,10 @@ function initial() {
     choosingLine: null as string | null,
     actionError: null as string | null,
     adding: false,
+    action: null as VoiceAction | null,
+    removingLine: null as string | null,
+    placed: null as AppPlacedOrder | null,
+    speechMissing: false,
     hidden: false,
     pollFailures: 0,
     permissionAsked: false
@@ -87,7 +98,9 @@ function initial() {
 export const useVoiceOrderStore = defineStore('voiceOrder', {
   state: initial,
   getters: {
-    sheetOpen: (state) => !state.hidden && (state.phase === 'processing' || state.phase === 'needs_operator' || state.phase === 'proposal' || state.phase === 'closed'),
+    sheetOpen: (state) =>
+      !state.hidden && (state.phase === 'processing' || state.phase === 'needs_operator' || state.phase === 'proposal' || state.phase === 'placed' || state.phase === 'closed'),
+    busy: (state) => state.action !== null || state.adding || state.choosingLine !== null,
     banner: (state): 'ready' | 'waiting' | null => {
       if (!state.hidden) return null
       if (state.phase === 'proposal' && state.proposal) return 'ready'
@@ -326,6 +339,91 @@ export const useVoiceOrderStore = defineStore('voiceOrder', {
         this.adding = false
       }
     },
+    async removeLine(lineId: string) {
+      const proposal = this.proposal
+      if (!proposal || this.action) return
+      const seq = ++this.chooseSeq
+      this.action = 'remove'
+      this.removingLine = lineId
+      this.actionError = null
+      try {
+        const next = await deps.client.remove(proposal.id, lineId, this.locale)
+        if (seq === this.chooseSeq && this.proposal?.id === proposal.id) this.proposal = next
+      } catch (error) {
+        if (seq === this.chooseSeq) this.actionError = actionCode(error)
+      } finally {
+        this.action = null
+        this.removingLine = null
+      }
+    },
+    async confirm(): Promise<boolean> {
+      const proposal = this.proposal
+      if (!proposal || this.action || proposal.total === null) return false
+      const seq = ++this.chooseSeq
+      this.action = 'confirm'
+      this.actionError = null
+      try {
+        const placed = await deps.client.confirm(proposal.id, proposal.total, proposal.revision ?? null)
+        if (seq !== this.chooseSeq) return false
+        this.stopPolling()
+        this.placed = placed
+        this.proposal = null
+        this.hidden = false
+        this.phase = 'placed'
+        return true
+      } catch (error) {
+        if (seq !== this.chooseSeq) return false
+        this.actionError = actionCode(error)
+        if (error instanceof ApiError && (error.code === 'proposal.stale' || error.code === 'proposal.closed')) this.schedulePoll(0)
+        return false
+      } finally {
+        this.action = null
+      }
+    },
+    async cancelProposal() {
+      const proposal = this.proposal
+      if (!proposal || this.action) return
+      this.action = 'cancel'
+      this.actionError = null
+      try {
+        await deps.client.cancel(proposal.id)
+        this.clearRequest()
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'proposal.closed') this.clearRequest()
+        else this.actionError = actionCode(error)
+      } finally {
+        this.action = null
+      }
+    },
+    async askOperator() {
+      const proposal = this.proposal
+      if (!proposal || this.action) return
+      this.action = 'operator'
+      this.actionError = null
+      try {
+        await deps.client.askOperator(proposal.id)
+        this.proposal = null
+        this.phase = 'needs_operator'
+        this.schedulePoll(0)
+      } catch (error) {
+        this.actionError = actionCode(error)
+      } finally {
+        this.action = null
+      }
+    },
+    async loadSpeech(): Promise<Blob | null> {
+      const proposal = this.proposal
+      if (!proposal || this.speechMissing) return null
+      try {
+        return await deps.client.speech(proposal.id, this.locale)
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 503) this.speechMissing = true
+        return null
+      }
+    },
+    startOver() {
+      this.clearRequest()
+    },
     close() {
       if (this.phase === 'processing' || this.phase === 'needs_operator' || this.phase === 'proposal') {
         this.hidden = true
@@ -341,6 +439,7 @@ export const useVoiceOrderStore = defineStore('voiceOrder', {
       this.requestId = null
       this.request = null
       this.proposal = null
+      this.placed = null
       this.choosingLine = null
       this.actionError = null
     }

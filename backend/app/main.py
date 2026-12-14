@@ -117,11 +117,12 @@ from app.infra.picking import picking_service_factory
 from app.infra.reports import dashboard_service_factory, report_service_factory
 from app.infra.sales import pos_service_factory, sale_service_factory, shift_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
-from app.infra.voice import llm_adapters_state, stt_adapters_state
+from app.infra.voice import llm_adapters_state, stt_adapters_state, tts_selector
 from app.infra.voice_proposals import (
     app_voice_factory,
     operator_console_factory,
     proposal_service_factory,
+    readback_service_factory,
 )
 from app.seed import seed_owner_safely
 from app.settings import AppSettings, get_settings, trusted_proxies, usable_secret_key
@@ -231,6 +232,7 @@ def create_app(
     application.state.operator_console = operator_console_factory(clock, file_storage)
     application.state.app_voice = app_voice_factory(clock, file_storage)
     application.state.proposal_service = proposal_service_factory(clock)
+    application.state.readback = readback_service_factory(clock, tts_selector())
     application.state.photo_service = photo_service_factory(clock, file_storage, images)
     application.state.audit_service = audit_service_factory(clock)
     application.state.settings_service = settings_service_factory(clock)

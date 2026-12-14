@@ -14,9 +14,10 @@ from app.core.voice.app_intake import AppVoiceService
 from app.core.voice.operator import OperatorAlerts, OperatorConsole
 from app.core.voice.proposal_message import ProposalMessageService, ProposalTapService
 from app.core.voice.proposals import ProposalService
+from app.core.voice.readback import ReadbackService, SpokenAudio, TtsSelector
 from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.catalog import alias_learning_factory
-from app.infra.db.repos.catalog import SqlProductRepo
+from app.infra.db.repos.catalog import SqlProductPhotoRepo, SqlProductRepo
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.telegram import SqlCallbackRepo, SqlTelegramUsers
 from app.infra.db.repos.voice import SqlVoiceRequestRepo
@@ -43,6 +44,7 @@ def proposal_service_factory(clock: Clock) -> Callable[[Any], ProposalService]:
             audit(session),
             clock,
             learning(session),
+            SqlProductPhotoRepo(session),
         )
 
     return build
@@ -210,5 +212,16 @@ def app_voice_factory(clock: Clock, storage: FileStorage) -> Callable[[Any], App
             proposals(session),
             SqlProposalRepo(session),
         )
+
+    return build
+
+
+def readback_service_factory(clock: Clock, select: TtsSelector) -> Callable[[Any], ReadbackService]:
+    proposals = proposal_service_factory(clock)
+    settings = settings_service_factory(clock)
+    cache: dict[tuple[str, str, str], SpokenAudio] = {}
+
+    def build(session: Any) -> ReadbackService:
+        return ReadbackService(proposals(session), settings(session), select, cache)
 
     return build

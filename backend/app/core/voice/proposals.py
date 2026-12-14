@@ -1,11 +1,11 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal, Protocol
 
 from app.core.audit.service import AuditService
 from app.core.catalog.aliases import AliasLearning
-from app.core.catalog.ports import ProductRepo
+from app.core.catalog.ports import ProductPhotoRepo, ProductRepo
 from app.core.catalog.search import normalise_search_text
 from app.core.clock import Clock
 from app.core.errors import Conflict, DomainError, NotFound, ValidationFailed
@@ -160,6 +160,7 @@ class ProposalView:
     min_total: int = 0
     below_minimum: bool = False
     revision: str = ""
+    photos: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -284,6 +285,7 @@ class ProposalService:
     audit: AuditService
     clock: Clock
     learning: AliasLearning | None = None
+    photos: ProductPhotoRepo | None = None
 
     async def open_for(
         self, store_id: str, customer_id: str, channel: str = "telegram"
@@ -563,7 +565,18 @@ class ProposalService:
             min_total=min_total,
             below_minimum=below,
             revision=proposal.revision,
+            photos=await self.photo_ids(store_id, rows),
         )
+
+    async def photo_ids(self, store_id: str, rows: list[ViewLine]) -> dict[str, str]:
+        if self.photos is None:
+            return {}
+        wanted = {row.product_id for row in rows if row.product_id}
+        wanted.update(choice[0] for row in rows for choice in row.choices)
+        if not wanted:
+            return {}
+        found = await self.photos.primaries(store_id, sorted(wanted))
+        return {product_id: photo.id for product_id, photo in found.items()}
 
     async def delivery(self, customer_id: str, subtotal: int) -> tuple[int | None, bool, bool]:
         options = await self.placement.options(CartOwner(user_id=customer_id))

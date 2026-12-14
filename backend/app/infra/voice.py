@@ -17,6 +17,7 @@ from app.core.voice.intake import (
 )
 from app.core.voice.matching import CatalogMatcher, LlmProductPicker
 from app.core.voice.parsing import LlmOrderParser
+from app.core.voice.readback import TextToSpeech, TtsSelector
 from app.core.voice.stt import SpeechToText
 from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.audio.ffmpeg import FfmpegAudioConverter
@@ -33,6 +34,7 @@ from app.infra.llm.anthropic import (
 )
 from app.infra.stt.aisha import AishaSpeechToText
 from app.infra.stt.elevenlabs import ElevenLabsSpeechToText
+from app.infra.tts.elevenlabs import ElevenLabsTextToSpeech
 
 STT_ADAPTERS = {
     "elevenlabs": ElevenLabsSpeechToText.__name__,
@@ -105,6 +107,26 @@ def stt_selector(override: SpeechToText | None = None) -> SttSelector:
                 return None
             return AishaSpeechToText(key.strip(), converter, timeout_seconds=timeout)
         return None
+
+    return select
+
+
+def tts_selector(override: TextToSpeech | None = None) -> TtsSelector:
+    async def select(settings: SettingsService, store_id: str) -> TextToSpeech | None:
+        if override is not None:
+            return override
+        if await settings.get("voice.tts_provider", store_id) != "elevenlabs":
+            return None
+        key = await settings.get("voice.elevenlabs_api_key", store_id)
+        voice = await settings.get("voice.tts_voice", store_id)
+        if blank(key) or blank(voice):
+            return None
+        return ElevenLabsTextToSpeech(
+            key.strip(),
+            voice=voice.strip(),
+            model=await settings.get("voice.tts_model", store_id),
+            timeout_seconds=float(await settings.get("voice.stt_timeout_seconds", store_id)),
+        )
 
     return select
 
