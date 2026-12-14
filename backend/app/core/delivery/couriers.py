@@ -15,6 +15,7 @@ from app.core.delivery.errors import (
     DeliveryOrderNotReady,
     DeliveryPrepaymentRequired,
     DeliveryProblemInvalid,
+    DeliverySelfDeliveryDisabled,
     DeliveryWrongProvider,
     DeliveryYandexApiManaged,
     DeliveryYandexDisabled,
@@ -48,6 +49,9 @@ OWN = "own"
 CASH_MAX = 2**53 - 1
 NOTE_MAX = 500
 DISPATCHERS = frozenset({Actor.OPERATOR, Actor.ADMIN})
+SELF_DELIVERY = "delivery.self_delivery_enabled"
+SELF_RULE = "self"
+SELF_TAKERS = frozenset({Actor.ADMIN, Actor.OPERATOR, Actor.PICKER, Actor.COURIER})
 
 
 class DeliveryStatus(StrEnum):
@@ -311,15 +315,30 @@ class DeliveryService:
         self, order_id: str, courier_id: str, actor: OrderActor, auto: bool = False
     ) -> DeliveryView:
         self.dispatcher(actor, auto)
+        return await self.give(order_id, courier_id, actor, "auto" if auto else "manual")
+
+    async def take(self, order_id: str, actor: OrderActor) -> DeliveryView:
+        if actor.user_id is None or not actor.actors & SELF_TAKERS:
+            raise DeliveryForbidden()
+        if not await self.setting(SELF_DELIVERY, actor.store_id):
+            raise DeliverySelfDeliveryDisabled()
+        view = await self.give(order_id, actor.user_id, actor, SELF_RULE)
+        return await self.picked_up(view.delivery.id, actor)
+
+    async def give(
+        self, order_id: str, courier_id: str, actor: OrderActor, rule: str
+    ) -> DeliveryView:
+        own = rule == SELF_RULE
         await self.repo.lock_order(actor.store_id, order_id)
         order = await self.status.orders.lock(actor.store_id, order_id)
         if order is None:
             raise OrderNotFound()
-        courier = await self.repo.courier(actor.store_id, courier_id)
-        if courier is None:
+        if not own and await self.repo.courier(actor.store_id, courier_id) is None:
             raise DeliveryCourierInvalid(fields={"courier_id": "invalid"})
         active = await self.repo.active_for_order(actor.store_id, order_id)
         if active is not None and active.status == DeliveryStatus.PICKED_UP.value:
+            if own and active.courier_id == courier_id:
+                return await self.view(active)
             raise DeliveryAlreadyPickedUp()
         ready = order.status in (OrderStatus.PACKED.value, OrderStatus.DELIVERY_FAILED.value) or (
             order.status == OrderStatus.OUT_FOR_DELIVERY.value and active is not None
@@ -342,7 +361,7 @@ class DeliveryService:
             DeliveryStatus.ASSIGNED.value,
             now,
             actor.user_id,
-            auto=auto,
+            auto=rule == "auto",
         )
         await self.repo.add(delivery)
         await self.audit.record(
@@ -354,7 +373,7 @@ class DeliveryService:
                 "order_id": order_id,
                 "courier_id": courier_id,
                 "provider": OWN,
-                "rule": "auto" if auto else "manual",
+                "rule": rule,
             },
             store_id=actor.store_id,
         )
@@ -371,9 +390,13 @@ class DeliveryService:
         if delivery.provider == YANDEX:
             await self.prepaid(order, actor.store_id)
         if order.status == OrderStatus.PACKED.value:
-            await self.status.transition(order.id, OrderEventKind.DISPATCH.value, actor)
+            await self.status.transition(
+                order.id, OrderEventKind.DISPATCH.value, self.mover(delivery, actor)
+            )
         elif order.status == OrderStatus.DELIVERY_FAILED.value:
-            await self.status.transition(order.id, OrderEventKind.REDISPATCH.value, actor)
+            await self.status.transition(
+                order.id, OrderEventKind.REDISPATCH.value, self.mover(delivery, actor)
+            )
         elif order.status != OrderStatus.OUT_FOR_DELIVERY.value:
             raise DeliveryOrderNotReady(fields={"status": order.status})
         delivery.status = DeliveryStatus.PICKED_UP.value
@@ -399,7 +422,9 @@ class DeliveryService:
             cash = 0
         else:
             cash = expected if cash_collected is None else valid_cash(cash_collected)
-        await self.status.transition(order.id, OrderEventKind.DELIVER.value, actor)
+        await self.status.transition(
+            order.id, OrderEventKind.DELIVER.value, self.mover(delivery, actor)
+        )
         delivery.status = DeliveryStatus.DELIVERED.value
         delivery.delivered_at = self.clock.now()
         delivery.cash_expected = expected
@@ -425,7 +450,10 @@ class DeliveryService:
         if delivery.status != DeliveryStatus.PICKED_UP.value:
             raise DeliveryIllegalState(fields={"status": delivery.status})
         await self.status.transition(
-            order.id, OrderEventKind.FAIL_DELIVERY.value, actor, problem.value
+            order.id,
+            OrderEventKind.FAIL_DELIVERY.value,
+            self.mover(delivery, actor),
+            problem.value,
         )
         delivery.status = DeliveryStatus.FAILED.value
         delivery.failed_at = self.clock.now()
@@ -531,9 +559,22 @@ class DeliveryService:
     def owns(self, delivery: Delivery, actor: OrderActor) -> bool:
         return (
             bool(actor.actors & DISPATCHERS)
-            or (Actor.COURIER in actor.actors and delivery.courier_id == actor.user_id)
+            or self.own_courier(delivery, actor)
             or (Actor.SYSTEM in actor.actors and delivery.booking == BOOKING_API)
         )
+
+    def own_courier(self, delivery: Delivery, actor: OrderActor) -> bool:
+        return (
+            actor.user_id is not None
+            and delivery.courier_id == actor.user_id
+            and bool(actor.actors & SELF_TAKERS)
+        )
+
+    def mover(self, delivery: Delivery, actor: OrderActor) -> OrderActor:
+        # AI-CONTEXT: a picker who took the delivery moves the order as its courier only.
+        if self.own_courier(delivery, actor) and not actor.actors & DISPATCHERS:
+            return replace(actor, actors=frozenset({Actor.COURIER}))
+        return actor
 
     async def locked(self, delivery_id: str, actor: OrderActor) -> tuple[Delivery, Order]:
         found = await self.repo.get(actor.store_id, delivery_id)

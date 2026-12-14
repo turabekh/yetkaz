@@ -46,6 +46,11 @@ class DeliveryCourierInvalid(ValidationFailed):
     default_message = "Choose an active courier."
 
 
+class DeliverySelfDeliveryDisabled(Conflict):
+    code = "delivery.self_delivery_disabled"
+    default_message = "Staff cannot take deliveries themselves in this store."
+
+
 class DeliveryOrderNotReady(Conflict):
     code = "delivery.order_not_ready"
     default_message = "Only packed orders or failed deliveries can be given to a courier."

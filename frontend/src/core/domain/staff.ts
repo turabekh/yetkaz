@@ -29,3 +29,10 @@ export function canImpersonate(actor: ImpersonationActor, target: StaffMember): 
   if (actor.impersonating || !target.active || target.id === actor.id) return false
   return canManage(actor.roles, target)
 }
+
+export const allRounderRoles: readonly Role[] = ['operator', 'picker', 'courier', 'cashier']
+
+export function withAllRounder(selected: readonly Role[], assignable: readonly Role[]): Role[] {
+  const added = allRounderRoles.filter((role) => assignable.includes(role) && !selected.includes(role))
+  return [...selected, ...added]
+}

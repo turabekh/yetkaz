@@ -734,6 +734,15 @@ ENTRIES = (
         max=1_000_000_000,
     ),
     SettingDef(
+        "delivery.self_delivery_enabled",
+        T.BOOL,
+        "delivery",
+        "Staff deliver orders themselves",
+        "When on, an owner, admin, operator, picker or courier can take a packed order and"
+        " deliver it without being assigned by an operator.",
+        default=True,
+    ),
+    SettingDef(
         "delivery.yandex_enabled",
         T.BOOL,
         "delivery",

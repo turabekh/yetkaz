@@ -20,7 +20,10 @@ export const useCourierStore = defineStore('courier', {
     onShift: false,
     shiftPending: false,
     shiftSeq: 0,
-    shiftErrorCode: null as string | null
+    shiftErrorCode: null as string | null,
+    takePendingId: null as string | null,
+    takeErrorCode: null as string | null,
+    takeErrorId: null as string | null
   }),
   getters: {
     active: (state) => state.items.filter(isActiveDelivery),
@@ -101,6 +104,27 @@ export const useCourierStore = defineStore('courier', {
           this.pendingId = null
           this.pendingAction = null
         }
+      }
+    },
+    async take(orderId: string, client: CourierApi = courierApi()): Promise<boolean> {
+      if (this.takePendingId) return false
+      const generation = this.generation
+      this.takePendingId = orderId
+      this.takeErrorCode = null
+      this.takeErrorId = null
+      try {
+        const delivery = await client.take(orderId)
+        if (generation !== this.generation) return false
+        this.seq += 1
+        this.items = [delivery, ...this.items.filter((item) => item.id !== delivery.id)]
+        return true
+      } catch (error) {
+        if (generation !== this.generation) return false
+        this.takeErrorCode = errorCodeOf(error)
+        this.takeErrorId = orderId
+        return false
+      } finally {
+        if (generation === this.generation) this.takePendingId = null
       }
     },
     pickedUp(id: string, client: CourierApi = courierApi()) {

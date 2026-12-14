@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { staffLocales, type Role, type StaffLocale, type StaffMember } from '../../core/api/types'
 import { formatAuditTime } from '../../core/domain/audit'
-import { assignableRoles, canImpersonate, canManage, minPasswordLength } from '../../core/domain/staff'
+import { allRounderRoles, assignableRoles, canImpersonate, canManage, minPasswordLength, withAllRounder } from '../../core/domain/staff'
 import { translateErrorCode, translateFieldErrors } from '../../core/i18n/errors'
 import { useSessionStore } from '../../core/stores/session'
 import { useStaffStore } from '../../core/stores/staff'
@@ -36,6 +36,10 @@ const addButton = ref<HTMLElement | null>(null)
 let opener: HTMLElement | null = null
 
 const roleOptions = computed(() => assignableRoles(session.roles))
+const canPreset = computed(() => allRounderRoles.some((role) => roleOptions.value.includes(role)))
+function applyAllRounder() {
+  selectedRoles.value = withAllRounder(selectedRoles.value, roleOptions.value)
+}
 const listError = computed(() => (staff.errorCode ? translateErrorCode(t, staff.errorCode) : ''))
 const actionError = computed(() => (staff.actionError ? translateErrorCode(t, staff.actionError.code) : ''))
 const impersonationError = computed(() => (session.impersonationError ? translateErrorCode(t, session.impersonationError) : ''))
@@ -178,6 +182,10 @@ onMounted(() => {
         :aria-describedby="fieldErrors.roles ? 'staff-roles-error' : undefined"
       >
         <legend>{{ t('staffAdmin.roles') }}</legend>
+        <div v-if="canPreset" class="staff-roles__preset">
+          <AppButton variant="secondary" icon="o_done_all" block :label="t('staffAdmin.allRounder')" data-test="staff-all-rounder" @click="applyAllRounder" />
+          <small class="staff-field__hint" data-test="staff-all-rounder-hint">{{ t('staffAdmin.allRounderHint') }}</small>
+        </div>
         <label v-for="role in roleOptions" :key="role" class="staff-roles__option">
           <input v-model="selectedRoles" type="checkbox" :value="role" :data-test="`staff-role-${role}`">
           <span>{{ t(`staffAdmin.role.${role}`) }}</span>
@@ -317,6 +325,7 @@ onMounted(() => {
 .staff-field__error { color: var(--danger); }
 .staff-roles { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
 .staff-roles legend { margin-bottom: var(--space-1); font-size: var(--text-sm); }
+.staff-roles__preset { display: flex; flex-direction: column; gap: var(--space-1); flex-basis: 100%; }
 .staff-roles__option { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch); padding-right: var(--space-3); }
 @media (max-width: 599px) {
   .staff-page { padding: var(--space-3) var(--space-4) var(--space-4); gap: var(--space-3); }

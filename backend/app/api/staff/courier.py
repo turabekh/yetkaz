@@ -14,7 +14,9 @@ from app.core.orders.status import OrderActor
 router = APIRouter(prefix="/api/staff/courier", tags=["staff"])
 
 COURIER_ROLES = frozenset({Role.COURIER, Role.OPERATOR, Role.OWNER, Role.ADMIN})
-CourierClaims = Annotated[AccessClaims, require_roles(COURIER_ROLES)]
+SELF_DELIVERY_ROLES = COURIER_ROLES | {Role.PICKER}
+CourierClaims = Annotated[AccessClaims, require_roles(SELF_DELIVERY_ROLES)]
+AssignedCourierClaims = Annotated[AccessClaims, require_roles(COURIER_ROLES)]
 CourierOnlyClaims = Annotated[AccessClaims, require_roles(frozenset({Role.COURIER}))]
 
 
@@ -61,6 +63,11 @@ async def set_shift(body: ShiftIn, claims: CourierOnlyClaims, deliveries: Delive
     return ShiftOut(on_shift=await deliveries.set_shift(body.on_shift, actor_of(claims)))
 
 
+@router.post("/orders/{order_id}/take", response_model=DeliveryOut)
+async def take_order(order_id: UUID, claims: CourierClaims, deliveries: Deliveries) -> DeliveryOut:
+    return delivery_out(await deliveries.take(str(order_id), actor_of(claims)))
+
+
 @router.get("/deliveries/{delivery_id}", response_model=DeliveryOut)
 async def get_delivery(
     delivery_id: UUID, claims: CourierClaims, deliveries: Deliveries
@@ -70,7 +77,7 @@ async def get_delivery(
 
 @router.post("/deliveries/{delivery_id}/picked-up", response_model=DeliveryOut)
 async def picked_up(
-    delivery_id: UUID, claims: CourierClaims, deliveries: Deliveries
+    delivery_id: UUID, claims: AssignedCourierClaims, deliveries: Deliveries
 ) -> DeliveryOut:
     return delivery_out(await deliveries.picked_up(str(delivery_id), actor_of(claims)))
 

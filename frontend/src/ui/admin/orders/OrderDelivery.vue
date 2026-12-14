@@ -9,6 +9,7 @@ import AppButton from '../../base/AppButton.vue'
 import AppCard from '../../base/AppCard.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
+import SelfDeliverButton from '../../staff/courier/SelfDeliverButton.vue'
 import YandexAssign from './YandexAssign.vue'
 import YandexDelivery from './YandexDelivery.vue'
 
@@ -152,6 +153,7 @@ watch(assignable, (value) => {
         </p>
         <AppButton type="button" :label="t('adminOrders.delivery.assign')" :disabled="!chosen || store.pending" :loading="store.pendingAction === 'assign'" data-test="assign-confirm" @click="assign()" />
       </template>
+      <SelfDeliverButton v-if="order" :order-id="order.id" :disabled="store.pending" />
       <YandexAssign v-if="!(delivery?.provider === 'yandex' && delivery.booking === 'api' && delivery.status === 'assigned')" :update="delivery?.provider === 'yandex' && delivery.status === 'assigned'" />
     </div>
   </AppCard>

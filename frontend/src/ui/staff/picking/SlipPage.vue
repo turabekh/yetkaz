@@ -12,6 +12,7 @@ import { translateErrorCode } from '../../../core/i18n/errors'
 import type { SlipChange, SlipLine } from '../../../core/api/picking'
 import AppButton from '../../base/AppButton.vue'
 import MoneyText from '../../base/MoneyText.vue'
+import SelfDeliverButton from '../courier/SelfDeliverButton.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -128,6 +129,7 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
         {{ slip.packer_name ? t('picking.slip.packedBy', { name: slip.packer_name, time: formatOrderDate(slip.packed_at, locale) }) : t('picking.slip.packedAt', { time: formatOrderDate(slip.packed_at, locale) }) }}
       </p>
     </article>
+    <SelfDeliverButton v-if="slip && slip.status === 'packed'" class="slip__self no-print" :order-id="slip.id" />
   </q-page>
 </template>
 
@@ -136,6 +138,7 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
 .slip__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); background: var(--surface); border-bottom: 1px solid var(--line); }
 .slip__back { border: 0; background: transparent; cursor: pointer; width: var(--touch); height: var(--touch); display: flex; align-items: center; justify-content: center; color: var(--ink); }
 .slip__state { padding: var(--space-4); }
+.slip__self { margin: 0 var(--space-3); }
 .slip__sheet { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-3); padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .slip__title { margin: 0; font-size: var(--text-xl); font-weight: 800; }
 .slip__bags { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); font-weight: 700; }

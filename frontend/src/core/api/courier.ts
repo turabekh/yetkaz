@@ -72,6 +72,7 @@ export function courierApi(client: ApiClient = api) {
     list: () => client.request<DeliveryList>('/staff/courier/deliveries'),
     setShift: (onShift: boolean) =>
       client.request<ShiftState>('/staff/courier/shift', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ on_shift: onShift }) }),
+    take: (orderId: string) => client.request<Delivery>(`/staff/courier/orders/${encodeURIComponent(orderId)}/take`, { method: 'POST' }),
     pickedUp: (id: string) => client.request<Delivery>(`${path(id)}/picked-up`, { method: 'POST' }),
     delivered: (id: string, cash: number | null) =>
       client.request<Delivery>(`${path(id)}/delivered`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(cash === null ? {} : { cash_collected: cash }) }),

@@ -78,13 +78,14 @@ async def test_delivered_rejects_bad_cash_values(client, shop, store_id, db_sess
     assert refused.status_code == 422
 
 
-async def test_other_courier_gets_404_and_picker_gets_403(client, shop, store_id, db_session):
+async def test_other_courier_gets_404_and_picker_sees_nothing(client, shop, store_id, db_session):
     _, delivery = await assigned(client, shop, store_id, db_session)
     await as_staff(client, db_session, store_id, "kur2", ["courier"])
     refused = await client.post(f"{COURIER}/{delivery['id']}/picked-up")
     assert (refused.status_code, refused.json()["code"]) == (404, "delivery.not_found")
     await as_staff(client, db_session, store_id, "pick9", ["picker"])
-    assert (await client.get(COURIER)).status_code == 403
+    assert (await client.get(COURIER)).json()["items"] == []
+    assert (await client.post(f"{COURIER}/{delivery['id']}/picked-up")).status_code == 403
     assert (await client.get("/api/admin/couriers")).status_code == 403
 
 

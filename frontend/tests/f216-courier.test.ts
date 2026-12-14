@@ -186,7 +186,7 @@ describe('courier store', () => {
     const slow = new Promise((resolve) => { release = resolve })
     const client = {
       list: vi.fn().mockReturnValueOnce(slow).mockResolvedValueOnce({ items: [delivery({ id: 'new' })], cash_total: 0 }),
-      setShift: vi.fn(), pickedUp: vi.fn(), delivered: vi.fn(), problem: vi.fn()
+      setShift: vi.fn(), take: vi.fn(), pickedUp: vi.fn(), delivered: vi.fn(), problem: vi.fn()
     }
     const first = store.load(client)
     await store.load(client)
@@ -202,7 +202,7 @@ describe('courier store', () => {
     const slow = new Promise((resolve) => { release = resolve })
     store.items = [delivery()]
     store.state = 'ready'
-    const client = { list: vi.fn().mockReturnValue(slow), setShift: vi.fn(), pickedUp: vi.fn(), delivered: vi.fn(), problem: vi.fn() }
+    const client = { list: vi.fn().mockReturnValue(slow), setShift: vi.fn(), take: vi.fn(), pickedUp: vi.fn(), delivered: vi.fn(), problem: vi.fn() }
     const pending = store.load(client)
     store.resetForSession()
     release({ items: [delivery({ id: 'a2' })], cash_total: 5 })
@@ -213,18 +213,20 @@ describe('courier store', () => {
 })
 
 describe('route gating and entry points', () => {
-  it('lets courier, operator, owner and admin into /staff/courier only', () => {
+  it('lets courier, picker, operator, owner and admin into /staff/courier only', () => {
     const staff = routes.find((route) => route.path === '/staff')
     const route = staff?.children?.find((child) => child.path === 'courier')
-    expect(route?.meta?.roles).toEqual(['courier', 'operator', 'owner', 'admin'])
+    expect(route?.meta?.roles).toEqual(['courier', 'picker', 'operator', 'owner', 'admin'])
   })
 
-  it('shows the courier tile to a courier and not to a picker', async () => {
+  it('shows the courier tile to a courier and a picker and not to a cashier', async () => {
     stubApi(() => undefined)
     const courier = await mountPage(StaffHomePage, '/staff', ['courier'])
     expect(courier.find('[data-test="tile-courier"]').exists()).toBe(true)
     const picker = await mountPage(StaffHomePage, '/staff', ['picker'])
-    expect(picker.find('[data-test="tile-courier"]').exists()).toBe(false)
+    expect(picker.find('[data-test="tile-courier"]').exists()).toBe(true)
+    const cashier = await mountPage(StaffHomePage, '/staff', ['cashier'])
+    expect(cashier.find('[data-test="tile-courier"]').exists()).toBe(false)
   })
 })
 

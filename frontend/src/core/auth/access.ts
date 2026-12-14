@@ -69,7 +69,7 @@ export const sellRoles: readonly Role[] = ['cashier', 'admin', 'owner']
 export const pickRoles: readonly Role[] = ['picker', 'operator', 'owner', 'admin']
 export const voidRoles: readonly Role[] = ['admin', 'owner']
 export const dashboardRoles: readonly Role[] = ['owner', 'admin']
-export const courierRoles: readonly Role[] = ['courier', 'operator', 'owner', 'admin']
+export const courierRoles: readonly Role[] = ['courier', 'picker', 'operator', 'owner', 'admin']
 
 export function hasAnyRole(userRoles: readonly string[] | null, required: readonly Role[] | undefined): boolean {
   if (!required) return true
