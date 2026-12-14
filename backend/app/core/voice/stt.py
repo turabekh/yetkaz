@@ -30,3 +30,7 @@ class SttRejected(DomainError):
     code = "voice.stt_rejected"
     status = 422
     default_message = "Speech-to-text could not transcribe this audio."
+
+
+class SttNoSpeech(SttRejected):
+    default_message = "No speech was recognised in this audio."

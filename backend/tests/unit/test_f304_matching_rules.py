@@ -267,7 +267,13 @@ def pool_line(*candidates):
     [
         ("0.40", "0.90", "choice", None),
         ("0.60", "0.90", "sure", "a"),
-        ("0.40", "0.84", "unknown", None),
+        ("0.40", "0.75", "choice", None),
+        ("0.40", "0.60", "choice", None),
+        ("0.70", "0.75", "choice", None),
+        ("0.70", "0.84", "choice", None),
+        ("0.70", "0.85", "sure", "a"),
+        ("0.40", "0.50", "choice", None),
+        ("0.40", "0.49", "unknown", None),
     ],
 )
 def test_llm_pick_makes_a_choice_unless_the_trigram_was_already_strong(
@@ -298,7 +304,9 @@ def test_llm_pick_with_a_non_string_product_id_or_non_decimal_confidence_is_igno
 def test_llm_pick_limits_come_from_the_caller():
     line = pool_line(cand("0.50", "a"), cand("0.30", "b"))
     assert apply_pick(line, LlmPick("a", D("0.80")), D("0.85"), D("0.6")) == line
-    picked = apply_pick(line, LlmPick("a", D("0.80")), D("0.75"), D("0.5"))
+    asked = apply_pick(line, LlmPick("a", D("0.80")), D("0.75"), D("0.5"))
+    assert (asked.status, asked.chosen) == ("choice", None)
+    picked = apply_pick(line, LlmPick("a", D("0.80")), D("0.75"), D("0.5"), D("0.8"))
     assert (picked.status, picked.chosen) == ("sure", "a")
 
 

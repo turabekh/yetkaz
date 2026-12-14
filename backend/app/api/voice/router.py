@@ -11,10 +11,14 @@ from app.core.catalog.entities import PhotoSize
 from app.core.catalog.photos import photo_url
 from app.core.orders.errors import OrderCustomersOnly, OrderImpersonationBlocked
 from app.core.voice.app_intake import AppRequestView, AppUpload, AppVoiceService
+from app.core.voice.entities import VoiceRequest, VoiceStatus
+from app.core.voice.intake import ERROR_STT_REJECTED
 from app.core.voice.proposals import ProposalService, ProposalView
 from app.core.voice.readback import ReadbackService
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
+
+REASON_NOT_HEARD = "not_heard"
 
 CUSTOMER_ONLY = frozenset({Role.CUSTOMER})
 Locale = Literal["uz", "ru"]
@@ -66,6 +70,7 @@ class ProposalOut(BaseModel):
     revision: str
     unresolved: int
     unknown: int
+    not_found: list[str]
 
 
 class OperatorMessageOut(BaseModel):
@@ -177,7 +182,16 @@ def proposal_out(view: ProposalView) -> ProposalOut:
         revision=view.revision,
         unresolved=view.unresolved,
         unknown=view.unknown,
+        not_found=[line.phrase for line in view.lines if line.status == "unknown" and line.phrase],
     )
+
+
+def request_reason(request: VoiceRequest) -> str | None:
+    if request.status == VoiceStatus.NEEDS_OPERATOR:
+        return request.error
+    if request.status == VoiceStatus.DISCARDED and request.error == ERROR_STT_REJECTED:
+        return REASON_NOT_HEARD
+    return None
 
 
 def request_out(found: AppRequestView) -> RequestOut:
@@ -185,7 +199,7 @@ def request_out(found: AppRequestView) -> RequestOut:
     return RequestOut(
         id=request.id,
         status=request.status.value,
-        reason=request.error if request.status.value == "needs_operator" else None,
+        reason=request_reason(request),
         transcript=request.transcript,
         created_at=request.created_at,
         operator_message=operator_message(request.parsed),

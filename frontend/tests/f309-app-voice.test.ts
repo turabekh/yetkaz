@@ -153,8 +153,12 @@ beforeEach(() => {
   client = fakeClient()
   keyN = 0
   install()
+  vi.spyOn(performance, 'now').mockImplementation(() => clock.t)
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe('recorder', () => {
   it('chooses webm/opus, then mp4, then ogg', () => {
@@ -278,8 +282,8 @@ describe('voice order store', () => {
     expect(voice.phase).toBe('proposal')
   })
 
-  it('a short press shows the hold hint and uploads nothing', async () => {
-    const voice = await recordAndSend(200)
+  it('a recording under one second is not uploaded and shows the too-short hint', async () => {
+    const voice = await recordAndSend(900)
     expect(voice.phase).toBe('error')
     expect(voice.problem).toBe('too_short')
     expect(client.upload).not.toHaveBeenCalled()
@@ -358,6 +362,16 @@ function pointer(type: string, x = 0, y = 0) {
   return new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, bubbles: true })
 }
 
+async function tapMic(button: Element) {
+  button.dispatchEvent(pointer('pointerdown'))
+  await flushPromises()
+  clock.advance(120)
+  button.dispatchEvent(pointer('pointerup'))
+  button.dispatchEvent(pointer('pointerleave'))
+  button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  await flushPromises()
+}
+
 describe('home microphone', () => {
   it('signed-out customers get a sign-in prompt instead of a working mic', async () => {
     const { wrapper } = await mountHome(false)
@@ -382,18 +396,65 @@ describe('home microphone', () => {
     wrapper.unmount()
   })
 
-  it('hold, release uploads; a quick tap says Bosib turing; slide away cancels', async () => {
+  it('a tap keeps recording after release; Yuborish in the banner uploads', async () => {
+    const { wrapper } = await mountHome()
+    expect(wrapper.text()).toContain('Bosing va gapiring')
+    const button = wrapper.get('button.mic__button').element
+    await tapMic(button)
+    expect(wrapper.find('.mic--recording').exists()).toBe(true)
+    expect(client.upload).not.toHaveBeenCalled()
+    expect(document.body.querySelector('[data-test="mic-float"]')?.textContent).toContain('Yozilmoqda — gapiring. Tugagach «Yuborish»ni bosing.')
+    clock.advance(3000)
+    document.body.querySelector<HTMLButtonElement>('[data-test="mic-float-send"]')?.click()
+    await flushPromises()
+    expect(client.upload).toHaveBeenCalledTimes(1)
+    expect(document.body.querySelector('[data-test="mic-float"]')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('a tap then a second tap on the mic uploads; Bekor qilish in the banner sends nothing', async () => {
     const { wrapper } = await mountHome()
     const button = wrapper.get('button.mic__button').element
-    button.dispatchEvent(pointer('pointerdown'))
+    await tapMic(button)
+    clock.advance(2000)
+    document.body.querySelector<HTMLButtonElement>('[data-test="mic-float-cancel"]')?.click()
     await flushPromises()
-    clock.advance(200)
-    button.dispatchEvent(pointer('pointerup'))
-    button.dispatchEvent(pointer('pointerleave'))
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await flushPromises()
-    expect(wrapper.text()).toContain('Bosib turing')
+    expect(wrapper.find('.mic--idle').exists()).toBe(true)
     expect(client.upload).not.toHaveBeenCalled()
+    expect(track.stop).toHaveBeenCalled()
+
+    await tapMic(button)
+    clock.advance(2000)
+    await tapMic(button)
+    expect(client.upload).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('two quick taps under a second upload nothing and show the too-short hint', async () => {
+    const { wrapper } = await mountHome()
+    const button = wrapper.get('button.mic__button').element
+    await tapMic(button)
+    clock.advance(300)
+    await tapMic(button)
+    expect(wrapper.find('.mic--error').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Juda qisqa. Tugmani bosing, gapiring, keyin «Yuborish»ni bosing.')
+    expect(client.upload).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('leaving the page during a latched recording releases the microphone', async () => {
+    const { wrapper } = await mountHome()
+    await tapMic(wrapper.get('button.mic__button').element)
+    wrapper.unmount()
+    await flushPromises()
+    expect(track.stop).toHaveBeenCalled()
+    expect(client.upload).not.toHaveBeenCalled()
+    expect(useVoiceOrderStore().phase).toBe('idle')
+  })
+
+  it('hold and release uploads; slide away cancels', async () => {
+    const { wrapper } = await mountHome()
+    const button = wrapper.get('button.mic__button').element
 
     button.dispatchEvent(pointer('pointerdown', 10, 10))
     await flushPromises()
@@ -629,13 +690,89 @@ describe('review fixes', () => {
     const button = wrapper.get('button.mic__button').element
     button.dispatchEvent(pointer('pointerdown'))
     await flushPromises()
+    clock.advance(4000)
     button.dispatchEvent(pointer('pointerup'))
     await flushPromises()
     grant(fakeStream().stream)
     await flushPromises()
-    expect(wrapper.text()).toContain('Ruxsat berildi — endi bosib turing')
+    expect(wrapper.text()).toContain('Ruxsat berildi — endi tugmani bosing va gapiring')
     expect(client.upload).not.toHaveBeenCalled()
     wrapper.unmount()
+  })
+
+  it('a tap while the permission prompt is open keeps recording once access is granted', async () => {
+    let grant: (s: MediaStream) => void = () => undefined
+    const { wrapper } = await mountHome()
+    install({ getUserMedia: () => new Promise<MediaStream>((r) => (grant = r)) })
+    const button = wrapper.get('button.mic__button').element
+    await tapMic(button)
+    clock.advance(5000)
+    grant(fakeStream().stream)
+    await flushPromises()
+    expect(useVoiceOrderStore().phase).toBe('recording')
+    clock.advance(2000)
+    await tapMic(button)
+    expect(client.upload).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('a recording nobody could hear returns to the mic with the not-heard hint and the next tap records again', async () => {
+    client.show.mockResolvedValue({ ...request('discarded'), reason: 'not_heard', transcript: null })
+    const { wrapper } = await mountHome()
+    await holdAndRelease(wrapper)
+    expect(wrapper.find('[data-test="voice-sheet"]').exists()).toBe(true)
+    clock.advance(0)
+    await flushPromises()
+    expect(wrapper.find('[data-test="voice-sheet"]').exists()).toBe(false)
+    expect(wrapper.find('.mic--error').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Eshitilmadi. Tugmani bosib, balandroq ayting.')
+    const voice = useVoiceOrderStore()
+    expect(voice.requestId).toBeNull()
+    clock.advance(60000)
+    await flushPromises()
+    expect(client.show).toHaveBeenCalledTimes(1)
+    await tapMic(wrapper.get('button.mic__button').element)
+    expect(voice.phase).toBe('recording')
+    expect(voice.problem).toBeNull()
+    expect(wrapper.text()).not.toContain('Eshitilmadi')
+    wrapper.unmount()
+  })
+
+  it('a discarded request without a reason still shows the closed notice', async () => {
+    const plain = request('discarded')
+    delete plain.reason
+    client.show.mockResolvedValue(plain)
+    const { wrapper } = await mountHome()
+    await holdAndRelease(wrapper)
+    clock.advance(0)
+    await flushPromises()
+    expect(wrapper.find('[data-test="voice-closed"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('lists phrases the shop could not match under the lines with an operator action, and nothing when there are none', async () => {
+    client.show.mockResolvedValue(request('proposed', proposal({ not_found: ['qora murch', 'zira'] })))
+    const { wrapper } = await mountHome()
+    await holdAndRelease(wrapper)
+    clock.advance(0)
+    await flushPromises()
+    const block = wrapper.get('[data-test="voice-not-found"]')
+    expect(block.text()).toContain('Topilmadi: qora murch, zira. Ularni qidiruvdan qoʻshishingiz yoki operatordan soʻrashingiz mumkin.')
+    await block.get('[data-test="voice-not-found-operator"]').trigger('click')
+    await flushPromises()
+    expect(client.askOperator).toHaveBeenCalledWith('pr1')
+    wrapper.unmount()
+
+    for (const prop of [proposal(), proposal({ not_found: [] })]) {
+      client.show.mockResolvedValue(request('proposed', prop))
+      const next = await mountHome()
+      await holdAndRelease(next.wrapper)
+      clock.advance(0)
+      await flushPromises()
+      expect(next.wrapper.find('[data-test="voice-lines"]').exists()).toBe(true)
+      expect(next.wrapper.find('[data-test="voice-not-found"]').exists()).toBe(false)
+      next.wrapper.unmount()
+    }
   })
 
   it('blur during a keyboard hold cancels without sending', async () => {

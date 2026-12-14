@@ -17,6 +17,10 @@ const transcript = computed(() => voice.request?.transcript ?? '')
 const actionError = computed(() => (voice.actionError ? translateErrorCode(t, voice.actionError) : ''))
 const operatorMessage = computed(() => voice.request?.operator_message ?? null)
 const placed = computed(() => voice.placed)
+const notFound = computed(() => {
+  const items = (proposal.value?.not_found ?? []).filter((item) => item.trim() !== '')
+  return items.length === 0 ? '' : items.reduce((list, item) => t('voiceOrder.notFoundJoin', { list, item }))
+})
 const speaking = ref(false)
 let player: HTMLAudioElement | null = null
 let playerUrl: string | null = null
@@ -208,6 +212,10 @@ async function addToCart() {
             </div>
           </li>
         </ul>
+        <div v-if="notFound" class="vsheet__missing" data-test="voice-not-found">
+          <p class="vsheet__hint">{{ t('voiceOrder.notFound', { items: notFound }) }}</p>
+          <AppButton :label="t('voiceOrder.askOperator')" variant="quiet" icon="o_support_agent" :loading="voice.action === 'operator'" :disabled="voice.busy" data-test="voice-not-found-operator" @click="voice.askOperator()" />
+        </div>
         <dl class="vsheet__totals">
           <div class="vsheet__row"><dt>{{ t('voiceOrder.subtotal') }}</dt><dd><MoneyText :amount="proposal.subtotal" /></dd></div>
           <div v-if="proposal.delivery_fee !== null" class="vsheet__row"><dt>{{ t('voiceOrder.deliveryFee') }}</dt><dd><MoneyText :amount="proposal.delivery_fee" /></dd></div>
@@ -294,6 +302,7 @@ async function addToCart() {
 .vsheet__chip:disabled { opacity: 0.6; cursor: progress; }
 .vsheet__totals { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
 .vsheet__reply { margin: 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); color: var(--ink); font-size: var(--text-md); text-align: left; white-space: pre-line; }
+.vsheet__missing { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); }
 .vsheet__panel:focus { outline: none; }
 .vsheet__error { margin: 0; color: var(--danger); font-size: var(--text-sm); }
 .vsheet__actions { display: flex; flex-direction: column; gap: var(--space-2); }

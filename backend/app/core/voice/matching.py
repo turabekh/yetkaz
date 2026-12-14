@@ -41,7 +41,8 @@ UNIT_MISMATCH_NOTE = "unit_mismatch"
 OUT_OF_STOCK_NOTE = "out_of_stock"
 COUNTABLE_UNITS = frozenset({"piece", "pack"})
 CHOICE_WEIGHT = Decimal("0.75")
-LLM_PICK_MIN = Decimal("0.85")
+LLM_PICK_MIN = Decimal("0.50")
+LLM_SURE_MIN = Decimal("0.85")
 LLM_PICK_SCORE = Decimal("0.85")
 LLM_SURE_BASE = Decimal("0.6")
 TRIGRAM_CAP = Decimal("0.85")
@@ -403,6 +404,7 @@ def apply_pick(
     pick: LlmPick | None,
     pick_min: Decimal = LLM_PICK_MIN,
     sure_base: Decimal = LLM_SURE_BASE,
+    sure_min: Decimal = LLM_SURE_MIN,
 ) -> LineMatch:
     if line.status != "unknown" or pick is None or not isinstance(pick.product_id, str):
         return line
@@ -420,7 +422,7 @@ def apply_pick(
     )
     rest = tuple(c for c in line.pool if c.product_id != pick.product_id)
     shown = (top, *rest[: SHOW_CANDIDATES - 1])
-    if picked.score >= sure_base:
+    if picked.score >= sure_base and pick.confidence >= sure_min:
         return sure_line(line.item, shown)
     return LineMatch(line.item, "choice", shown, None, line.item.qty)
 

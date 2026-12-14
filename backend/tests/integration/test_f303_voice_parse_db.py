@@ -86,6 +86,7 @@ async def voice(
 
 async def test_rule_parse_is_stored_as_jsonb_and_routed_to_unknown_items_without_the_llm(store):
     unit_of_work, store_id = store
+    await set_setting(unit_of_work, store_id, "voice.llm_always", False)
     llm = FakeLlmOrderParser()
     row, messenger, _ = await voice(unit_of_work, store_id, "ikki kilo olma va bir litr sut", llm)
     assert (row.status, row.error) == ("needs_operator", "unknown_items")
@@ -237,8 +238,9 @@ async def test_a_rule_parse_that_is_not_confident_goes_to_the_llm_and_stores_pro
     assert (row.status, row.error) == ("needs_operator", "unknown_items")
 
 
-async def test_a_confident_rule_parse_with_items_does_not_call_the_llm(store):
+async def test_with_llm_always_off_a_confident_rule_parse_does_not_call_the_llm(store):
     unit_of_work, store_id = store
+    await set_setting(unit_of_work, store_id, "voice.llm_always", False)
     llm = FakeLlmOrderParser()
     row, _, _ = await voice(unit_of_work, store_id, "ikki kilo olma", llm)
     assert llm.calls == []

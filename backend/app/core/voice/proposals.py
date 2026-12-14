@@ -30,6 +30,7 @@ from app.core.voice.ports import VoiceRequestRepo
 ProposalStatus = Literal["open", "confirmed", "edited", "cancelled", "expired"]
 OPEN: ProposalStatus = "open"
 TTL_KEY = "voice.proposal_ttl_minutes"
+MERGE_KEY = "voice.merge_minutes"
 LEARN_CHOICE_KEY = "voice.learn_from_customer_choice"
 CHOICE_FIXES = "choice_fixes"
 MAX_CHOICE_FIXES = 50
@@ -254,6 +255,10 @@ def merge_lines(
     return tuple(merged)
 
 
+def within_merge_window(proposal: Proposal, now: datetime, minutes: int) -> bool:
+    return minutes > 0 and now - proposal.updated_at <= timedelta(minutes=minutes)
+
+
 def phrase_key(text: str) -> str:
     return normalise_search_text(text)
 
@@ -302,6 +307,18 @@ class ProposalService:
             await self.close(proposal, "expired", VoiceStatus.DISCARDED, None)
         return None
 
+    async def mergeable(self, proposal: Proposal | None) -> bool:
+        if proposal is None:
+            return False
+        minutes = int(await self.settings.get(MERGE_KEY, proposal.store_id))
+        return within_merge_window(proposal, self.clock.now(), minutes)
+
+    async def mergeable_for(
+        self, store_id: str, customer_id: str, channel: str = "telegram"
+    ) -> Proposal | None:
+        proposal = await self.current(store_id, customer_id, lock=False, channel=channel)
+        return proposal if await self.mergeable(proposal) else None
+
     async def unit_word(self, store_id: str, unit: str, locale: str) -> str:
         value = await self.settings.get(f"notify.unit_{unit}_{locale}", store_id)
         return str(value) if value else unit
@@ -340,6 +357,9 @@ class ProposalService:
         intent = parsed.get("intent")
         existing = await self.current(store_id, request.user_id, lock=True, channel=request.channel)
         matched = await self.normalised(store_id, lines_from_request(request))
+        if existing is not None and not await self.mergeable(existing):
+            await self.close(existing, "expired", VoiceStatus.DISCARDED, None)
+            existing = None
         if existing is not None:
             return await self.merge(existing, request, matched, intent == "remove")
         ttl = int(await self.settings.get(TTL_KEY, store_id))
@@ -363,7 +383,7 @@ class ProposalService:
             winner = await self.current(
                 store_id, request.user_id, lock=True, channel=request.channel
             )
-            if winner is None:
+            if winner is None or not await self.mergeable(winner):
                 raise
             return await self.merge(winner, request, matched, intent == "remove")
         await self.requests.set_status(store_id, request.id, VoiceStatus.PROPOSED, None, now)

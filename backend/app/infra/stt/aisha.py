@@ -1,7 +1,7 @@
 import httpx
 
 from app.core.voice.audio import AudioConverter
-from app.core.voice.stt import SttRejected, Transcript
+from app.core.voice.stt import SttNoSpeech, Transcript
 from app.infra.stt.http import post
 
 AISHA_URL = "https://back.aisha.group/api/v1/stt/post/"
@@ -43,5 +43,5 @@ class AishaSpeechToText:
             )
         text = str(body.get("transcript") or "").strip()
         if not text:
-            raise SttRejected(message="aisha returned no text.")
+            raise SttNoSpeech(message="aisha returned no text.")
         return Transcript(text=text, language=code, confidence=None, provider=self.name)

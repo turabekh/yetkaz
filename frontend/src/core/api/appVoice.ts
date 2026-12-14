@@ -44,6 +44,7 @@ export interface AppProposal {
   revision?: string
   unresolved: number
   unknown: number
+  not_found?: string[]
 }
 
 export interface AppPlacedOrder {
@@ -55,7 +56,7 @@ export interface AppPlacedOrder {
 export interface AppVoiceRequest {
   id: string
   status: AppVoiceStatus
-  reason: string | null
+  reason?: string | null
   transcript: string | null
   created_at: string
   proposal: AppProposal | null

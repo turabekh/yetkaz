@@ -5,6 +5,7 @@ import pytest
 from app.core.inventory.entities import Availability
 from app.core.voice.intake import (
     PendingMatch,
+    VoiceAudioService,
     ask_picker,
     picked_lines,
     route_reason,
@@ -81,3 +82,73 @@ async def test_ask_picker_lets_programming_errors_escape():
 )
 def test_route_reason(intent, route, lines, reason):
     assert route_reason(MatchResult(tuple(lines), D("0"), route), intent) == reason
+
+
+@pytest.mark.parametrize("confidence", ["0.75", "0.60", "0.50"])
+async def test_a_cautious_pick_becomes_a_choice_with_the_picked_product_first(confidence):
+    picker = FakeLlmMatcher({"qatiq": LlmPick("qatiq-b", D(confidence))})
+    job = PendingMatch(
+        None,
+        ParseResult("order", (RequestedItem("qatiq", D("1"), None),), "uz", "rule"),
+        MatchResult((unknown("qatiq"),), D("0"), "operator"),
+        picker,
+    )
+    [line] = await picked_lines(job)
+    assert (line.status, line.chosen) == ("choice", None)
+    assert [c.product_id for c in line.candidates] == ["qatiq-b", "qatiq-a"]
+    assert "llm" in line.candidates[0].sources
+
+
+async def test_a_pick_under_the_default_minimum_leaves_the_line_unknown():
+    picker = FakeLlmMatcher({"qatiq": LlmPick("qatiq-b", D("0.49"))})
+    job = PendingMatch(
+        None,
+        ParseResult("order", (RequestedItem("qatiq", D("1"), None),), "uz", "rule"),
+        MatchResult((unknown("qatiq"),), D("0"), "operator"),
+        picker,
+    )
+    [line] = await picked_lines(job)
+    assert line.status == "unknown"
+
+
+class StubSettings:
+    def __init__(self, partial):
+        self.partial = partial
+
+    async def get(self, key, store_id):
+        assert key == "voice.propose_partial"
+        return self.partial
+
+
+class NoOpenProposal:
+    async def mergeable_for(self, store_id, customer_id, channel):
+        return None
+
+
+class StubRequest:
+    user_id = "u1"
+    channel = "app"
+
+
+@pytest.mark.parametrize(
+    ("lines", "partial", "intent", "proposed"),
+    [
+        (["choice", "unknown", "unknown"], True, "order", True),
+        (["sure", "unknown"], True, "order", True),
+        (["unknown", "unknown", "unknown"], True, "order", False),
+        (["choice", "unknown"], False, "order", False),
+        (["sure", "unknown"], True, "remove", False),
+    ],
+)
+async def test_a_request_is_proposed_when_at_least_one_line_matched(
+    lines, partial, intent, proposed
+):
+    service = VoiceAudioService(
+        None, None, StubSettings(partial), None, None, None, None, proposals=NoOpenProposal()
+    )
+    matched = tuple(
+        LineMatch(RequestedItem(f"p{i}", D("1"), None), status, (), None, D("1"))
+        for i, status in enumerate(lines)
+    )
+    result = MatchResult(matched, D("0.3"), "operator")
+    assert await service.proposes("s1", StubRequest(), result, intent) is proposed

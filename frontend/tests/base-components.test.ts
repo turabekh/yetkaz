@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { Quasar, QIcon, QSpinner } from 'quasar'
@@ -211,6 +211,157 @@ describe('EmptyState', () => {
 })
 
 describe('MicButton', () => {
+  let now = 0
+  beforeEach(() => {
+    now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.body.querySelectorAll('[data-test="mic-float"]').forEach((node) => node.remove())
+  })
+
+  function mountFloating(props: Record<string, unknown> = {}) {
+    return mount(MicButton, { props: { floating: true, ...props }, attachTo: document.body, global: { plugins: [createI18n({ legacy: false, locale: 'uz', fallbackLocale, messages }), [Quasar, {}]], components: { QIcon, QSpinner } } })
+  }
+
+  async function tap(wrapper: ReturnType<typeof mountWith>, held = 120) {
+    const button = wrapper.get('button.mic__button')
+    await button.trigger('pointerdown', { clientX: 0, clientY: 0 })
+    now += held
+    await button.trigger('pointerup')
+    await button.trigger('pointerleave')
+    await button.trigger('click')
+  }
+
+  it('a short press latches: release does not send, the button turns into send and the next tap sends', async () => {
+    const wrapper = mountWith(MicButton, {})
+    await tap(wrapper)
+    await wrapper.setProps({ state: 'recording' })
+    expect(wrapper.emitted('start')).toHaveLength(1)
+    expect(wrapper.emitted('stop')).toBeUndefined()
+    const button = wrapper.get('button.mic__button')
+    expect(button.attributes('aria-pressed')).toBe('true')
+    expect(button.attributes('aria-label')).toBe(uz.base.mic.send)
+    expect(wrapper.findComponent(QIcon).props('name')).toBe('o_send')
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe(uz.base.mic.tapToSend)
+    expect(wrapper.text()).not.toContain(uz.base.mic.cancelHint)
+    now += 4000
+    await tap(wrapper)
+    expect(wrapper.emitted('stop')).toHaveLength(1)
+    expect(wrapper.emitted('start')).toHaveLength(1)
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+  })
+
+  it('a latched recording that is not floating offers a cancel button under the mic', async () => {
+    const wrapper = mountWith(MicButton, { state: 'recording' })
+    expect(wrapper.find('[data-test="mic-cancel"]').exists()).toBe(false)
+    await tap(wrapper)
+    const cancel = wrapper.get('[data-test="mic-cancel"]')
+    expect(cancel.text()).toBe('Bekor qilish')
+    await cancel.trigger('click')
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+    expect(wrapper.emitted('stop')).toBeUndefined()
+    expect(wrapper.find('[data-test="mic-cancel"]').exists()).toBe(false)
+  })
+
+  it('the floating banner gains send and cancel buttons only while latched', async () => {
+    const wrapper = mountFloating({ state: 'recording' })
+    const button = wrapper.get('button.mic__button')
+    await button.trigger('pointerdown', { clientX: 0, clientY: 0 })
+    expect(document.body.querySelector('[data-test="mic-float-send"]')).toBeNull()
+    expect(document.body.querySelector('[data-test="mic-float"]')?.textContent).toContain(uz.base.mic.listening)
+    now += 100
+    await button.trigger('pointerup')
+    const banner = document.body.querySelector('[data-test="mic-float"]')
+    expect(banner?.classList.contains('mic-float--latched')).toBe(true)
+    expect(banner?.textContent).toContain('Yozilmoqda — gapiring. Tugagach «Yuborish»ni bosing.')
+    expect(wrapper.find('[data-test="mic-cancel"]').exists()).toBe(false)
+    const send = document.body.querySelector<HTMLButtonElement>('[data-test="mic-float-send"]')
+    expect(send?.textContent).toContain('Yuborish')
+    send?.click()
+    expect(wrapper.emitted('stop')).toHaveLength(1)
+    send?.click()
+    expect(wrapper.emitted('stop')).toHaveLength(1)
+    wrapper.unmount()
+
+    const second = mountFloating({ state: 'recording' })
+    await tap(second)
+    const cancel = document.body.querySelector<HTMLButtonElement>('[data-test="mic-float-cancel"]')
+    expect(cancel?.textContent).toContain('Bekor qilish')
+    cancel?.click()
+    await second.vm.$nextTick()
+    expect(second.emitted('cancel')).toHaveLength(1)
+    expect(second.emitted('stop')).toBeUndefined()
+    expect(document.body.querySelector('[data-test="mic-float-cancel"]')).toBeNull()
+    second.unmount()
+  })
+
+  it('latchMs 0 keeps pure hold-to-talk', async () => {
+    const wrapper = mountWith(MicButton, { state: 'recording', latchMs: 0 })
+    await tap(wrapper, 50)
+    expect(wrapper.emitted('stop')).toHaveLength(1)
+    expect(wrapper.find('[data-test="mic-cancel"]').exists()).toBe(false)
+  })
+
+  it('a short Space press latches, Space again sends, Escape cancels', async () => {
+    const wrapper = mountWith(MicButton, { state: 'recording' })
+    const button = wrapper.get('button.mic__button')
+    await button.trigger('keydown', { key: ' ' })
+    now += 80
+    await button.trigger('keyup', { key: ' ' })
+    await button.trigger('blur')
+    expect(wrapper.emitted('stop')).toBeUndefined()
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+    await button.trigger('keydown', { key: ' ' })
+    await button.trigger('keyup', { key: ' ' })
+    expect(wrapper.emitted('stop')).toHaveLength(1)
+
+    const other = mountWith(MicButton, { state: 'recording' })
+    await tap(other)
+    await other.get('button.mic__button').trigger('keydown', { key: 'Escape' })
+    expect(other.emitted('cancel')).toHaveLength(1)
+    expect(other.emitted('stop')).toBeUndefined()
+  })
+
+  it('the latch resets when the state leaves recording, so the next tap starts again', async () => {
+    const wrapper = mountWith(MicButton, { state: 'recording' })
+    await tap(wrapper)
+    expect(wrapper.find('[data-test="mic-cancel"]').exists()).toBe(true)
+    await wrapper.setProps({ state: 'error' })
+    expect(wrapper.find('[data-test="mic-cancel"]').exists()).toBe(false)
+    await wrapper.setProps({ state: 'recording' })
+    expect(wrapper.find('[data-test="mic-cancel"]').exists()).toBe(false)
+    await wrapper.setProps({ state: 'idle' })
+    now += 5000
+    await tap(wrapper)
+    expect(wrapper.emitted('start')).toHaveLength(2)
+    expect(wrapper.emitted('stop')).toBeUndefined()
+  })
+
+  it('a hold that the parent ended does not send on release', async () => {
+    const wrapper = mountWith(MicButton, { state: 'recording' })
+    const button = wrapper.get('button.mic__button')
+    await button.trigger('pointerdown', { clientX: 0, clientY: 0 })
+    now += 3000
+    await wrapper.setProps({ state: 'sending' })
+    await button.trigger('pointerup')
+    expect(wrapper.emitted('stop')).toBeUndefined()
+  })
+
+  it('unmounting while latched cancels; unmounting idle does not', async () => {
+    const onCancel = vi.fn()
+    const wrapper = mountWith(MicButton, { state: 'recording', onCancel })
+    await tap(wrapper)
+    expect(onCancel).not.toHaveBeenCalled()
+    wrapper.unmount()
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    const onIdleCancel = vi.fn()
+    const idle = mountWith(MicButton, { onCancel: onIdleCancel })
+    idle.unmount()
+    expect(onIdleCancel).not.toHaveBeenCalled()
+  })
+
   it('shows a moving wave while recording and, when floating, a banner away from the thumb', async () => {
     const idle = mountWith(MicButton, { floating: true })
     expect(idle.find('[data-test="mic-wave"]').exists()).toBe(false)
@@ -231,8 +382,10 @@ describe('MicButton', () => {
     const wrapper = mountWith(MicButton, {})
     const button = wrapper.get('button')
     await button.trigger('pointerdown', { clientX: 0, clientY: 0 })
+    now += 600
     await button.trigger('pointerup')
-    expect(Object.keys(wrapper.emitted())).toEqual(expect.arrayContaining(['start', 'stop']))
+    expect(wrapper.emitted('start')).toHaveLength(1)
+    expect(wrapper.emitted('stop')).toHaveLength(1)
     expect(wrapper.emitted('cancel')).toBeUndefined()
   })
 
@@ -253,6 +406,7 @@ describe('MicButton', () => {
     Object.defineProperty(button.element, 'setPointerCapture', { value: capture, configurable: true })
 
     await button.trigger('pointerdown', { clientX: 0, clientY: 0, pointerId: 7 })
+    now += 900
     await button.trigger('pointerleave')
     await button.trigger('lostpointercapture')
     await button.trigger('pointerup')

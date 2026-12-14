@@ -1301,6 +1301,18 @@ ENTRIES = (
         max=1440,
     ),
     SettingDef(
+        "voice.merge_minutes",
+        T.INT,
+        "voice",
+        "Add to the open voice list (minutes)",
+        "A new voice or text order is added to the customer's open list only when that list "
+        "was created or last changed within this many minutes; an older list is closed and a "
+        "new one starts. With 0, every order starts a new list.",
+        default=10,
+        min=0,
+        max=240,
+    ),
+    SettingDef(
         "voice.retention_days",
         T.INT,
         "voice",
@@ -1420,6 +1432,24 @@ ENTRIES = (
         "Telegram message sent when a voice order cannot be processed automatically, for "
         "customers using Russian.",
         default="Мы не смогли получить ваше голосовое сообщение. Оператор скоро поможет.",
+    ),
+    SettingDef(
+        "voice.not_heard_uz",
+        T.TEXT,
+        "voice",
+        "Message: nothing was heard (Uzbek)",
+        "Telegram message sent when a voice message has no recognisable speech, for customers "
+        "using Uzbek. No operator is involved.",
+        default="Ovozli xabaringizni eshita olmadik. Iltimos, qaytadan aytib yuboring.",
+    ),
+    SettingDef(
+        "voice.not_heard_ru",
+        T.TEXT,
+        "voice",
+        "Message: nothing was heard (Russian)",
+        "Telegram message sent when a voice message has no recognisable speech, for customers "
+        "using Russian. No operator is involved.",
+        default="Мы не расслышали ваше голосовое сообщение. Пожалуйста, скажите ещё раз.",
     ),
     SettingDef(
         "voice.operator_pending_uz",
@@ -1590,9 +1620,9 @@ ENTRIES = (
         T.BOOL,
         "voice",
         "Always use the language model",
-        "When on, every voice order is read by the language model instead of only those the "
-        "rule parser cannot read.",
-        default=False,
+        "When on, every voice order is read by the language model, which gives cleaner product "
+        "phrases; when off, only orders the rule parser cannot read go to it.",
+        default=True,
     ),
     SettingDef(
         "voice.match_sure",
@@ -1655,7 +1685,20 @@ ENTRIES = (
         "voice",
         "Language model pick confidence",
         "Lowest confidence (0 to 1) the language model must report for its product pick to be"
-        " used for a spoken item the catalog search could not match.",
+        " offered for a spoken item the catalog search could not match. The customer confirms"
+        " the pick unless it also passes the sure confidence and the sure base score.",
+        default=Decimal("0.50"),
+        min=Decimal("0"),
+        max=Decimal("1"),
+    ),
+    SettingDef(
+        "voice.llm_sure_min",
+        T.DECIMAL,
+        "voice",
+        "Language model sure confidence",
+        "A language model pick becomes a sure match only when the model reports at least this"
+        " confidence (0 to 1) and the product passes the sure base score; otherwise the"
+        " customer chooses.",
         default=Decimal("0.85"),
         min=Decimal("0"),
         max=Decimal("1"),

@@ -17,6 +17,7 @@ export type VoiceProblem =
   | 'insecure'
   | 'unsupported'
   | 'too_short'
+  | 'not_heard'
   | 'failed'
   | 'upload_failed'
   | 'too_many'
@@ -25,6 +26,7 @@ export type VoiceProblem =
   | 'disabled'
   | 'poll_failed'
 
+export const minVoiceOrderMs = 1000
 export const pollProcessingMs = 2000
 export const pollOperatorMs = 5000
 export const pollMaxBackoffMs = 30000
@@ -167,6 +169,7 @@ export const useVoiceOrderStore = defineStore('voiceOrder', {
       const seq = ++this.seq
       const current = createRecorder(deps.env, {
         maxSeconds: this.maxSeconds,
+        minMs: minVoiceOrderMs,
         onLimit: (result) => {
           if (recorder === current) void this.finishWith(result)
         }
@@ -295,6 +298,11 @@ export const useVoiceOrderStore = defineStore('voiceOrder', {
       if (request.status === 'needs_operator') {
         this.phase = 'needs_operator'
         this.schedulePoll(pollOperatorMs)
+        return
+      }
+      if (request.status === 'discarded' && request.reason === 'not_heard') {
+        this.clearRequest()
+        this.fail('not_heard')
         return
       }
       if (request.status === 'confirmed' || request.status === 'discarded') {

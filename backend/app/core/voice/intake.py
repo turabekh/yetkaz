@@ -61,8 +61,8 @@ from app.core.voice.parsing import (
     grounded,
 )
 from app.core.voice.ports import VoiceHintRepo, VoiceRequestRepo
-from app.core.voice.proposals import ProposalService
-from app.core.voice.stt import SpeechToText, SttRejected, Transcript
+from app.core.voice.proposals import MERGE_KEY, ProposalService, within_merge_window
+from app.core.voice.stt import SpeechToText, SttNoSpeech, SttRejected, Transcript
 
 AUDIO_CONTENT_TYPE = "audio/ogg"
 TEXT_ORDERS_KEY = "voice.text_orders_enabled"
@@ -76,6 +76,7 @@ ERROR_STORE_FAILED = "voice.store_failed"
 ERROR_STT_UNAVAILABLE = "stt_unavailable"
 ERROR_STT_FAILED = "stt_failed"
 ERROR_STT_REJECTED = "stt_rejected"
+NOT_HEARD_KEY = "voice.not_heard"
 ERROR_AUDIO_CONVERSION = "audio_conversion_failed"
 ERROR_AUDIO_MISSING = "voice.audio_missing"
 ERROR_MATCHER_PENDING = "matcher_pending"
@@ -191,7 +192,7 @@ class VoiceIntakeService:
             store_id=self.store_id,
             actor_id=user.id,
         )
-        follow_up = await self.has_open_proposal(user.id)
+        follow_up = await self.adds_to_proposal(user.id)
         return IntakeResult(request, True, sender_locale(user, sender, chat_locale), follow_up)
 
     async def receive_text(
@@ -250,7 +251,7 @@ class VoiceIntakeService:
             store_id=self.store_id,
             actor_id=user.id,
         )
-        follow_up = await self.has_open_proposal(user.id)
+        follow_up = await self.adds_to_proposal(user.id)
         return IntakeResult(request, True, locale, follow_up)
 
     async def refuse_acknowledgement(self, sender: TelegramSender, chat_locale: str | None) -> None:
@@ -263,11 +264,21 @@ class VoiceIntakeService:
             return False
         return await self.open_proposals.open_for(self.store_id, customer_id) is not None
 
+    async def adds_to_proposal(self, customer_id: str) -> bool:
+        if self.open_proposals is None:
+            return False
+        proposal = await self.open_proposals.open_for(self.store_id, customer_id)
+        now = self.clock.now()
+        if proposal is None or proposal.expires_at <= now:
+            return False
+        minutes = int(await self.settings.get(MERGE_KEY, self.store_id))
+        return within_merge_window(proposal, now, minutes)
+
     async def known(
         self, request: VoiceRequest, sender: TelegramSender, chat_locale: str | None
     ) -> IntakeResult:
         user = await self.users.get(request.user_id)
-        follow_up = await self.has_open_proposal(request.user_id)
+        follow_up = await self.adds_to_proposal(request.user_id)
         return IntakeResult(request, False, sender_locale(user, sender, chat_locale), follow_up)
 
     async def customer_for(
@@ -343,9 +354,10 @@ class PendingMatch:
     parse: ParseResult
     result: MatchResult
     picker: LlmProductPicker | None
-    pick_min: Decimal = Decimal("0.85")
+    pick_min: Decimal = Decimal("0.50")
     sure_base: Decimal = Decimal("0.6")
     max_picks: int = 5
+    sure_min: Decimal = Decimal("0.85")
 
 
 @dataclass
@@ -426,6 +438,29 @@ class VoiceAudioService:
             return None
         return OperatorNotice(request.telegram_chat_id, text) if text else None
 
+    async def discard_unheard(self, store_id: str, request_id: str) -> OperatorNotice | None:
+        request = await self.repo.get(store_id, request_id)
+        if request is None or request.status != VoiceStatus.RECEIVED:
+            return None
+        await self.repo.set_status(
+            store_id, request_id, VoiceStatus.DISCARDED, ERROR_STT_REJECTED, self.clock.now()
+        )
+        await self.audit.record(
+            "voice.not_heard",
+            "voice_request",
+            request_id,
+            before={"status": request.status.value},
+            after={"status": VoiceStatus.DISCARDED.value, "error": ERROR_STT_REJECTED},
+            store_id=store_id,
+            actor_id=None,
+        )
+        if request.telegram_chat_id is None:
+            return None
+        user = await self.users.get(request.user_id)
+        locale = user.locale if user is not None and user.locale in ("uz", "ru") else "uz"
+        text = str(await self.settings.get(f"{NOT_HEARD_KEY}_{locale}", store_id) or "")
+        return OperatorNotice(request.telegram_chat_id, text) if text else None
+
     async def notify(self, notice: OperatorNotice) -> None:
         with suppress(Exception):
             await self.messenger.send(notice.chat_id, notice.text)
@@ -499,7 +534,7 @@ class VoiceAudioService:
             language = user.locale if user is not None and user.locale in ("uz", "ru") else None
         open_proposal = (
             self.proposals is not None
-            and await self.proposals.open_for(store_id, request.user_id, request.channel)
+            and await self.proposals.mergeable_for(store_id, request.user_id, request.channel)
             is not None
         )
         context = ParseContext(open_proposal=open_proposal, language=language)
@@ -579,6 +614,7 @@ class VoiceAudioService:
             Decimal(str(await self.settings.get("voice.llm_pick_min", store_id))),
             Decimal(str(await self.settings.get("voice.llm_sure_base", store_id))),
             int(await self.settings.get("voice.llm_max_picks", store_id)),
+            Decimal(str(await self.settings.get("voice.llm_sure_min", store_id))),
         )
 
     async def proposes(
@@ -596,7 +632,7 @@ class VoiceAudioService:
             and bool(await self.settings.get("voice.propose_partial", store_id))
         ):
             return True
-        if await self.proposals.open_for(store_id, request.user_id, request.channel) is None:
+        if await self.proposals.mergeable_for(store_id, request.user_id, request.channel) is None:
             return False
         return any(line.status != "unknown" for line in result.lines)
 
@@ -730,7 +766,7 @@ async def picked_lines(job: PendingMatch) -> list[LineMatch]:
             continue
         asked += 1
         pick = await ask_picker(job.picker, job.parse.language, line)
-        lines[index] = apply_pick(line, pick, job.pick_min, job.sure_base)
+        lines[index] = apply_pick(line, pick, job.pick_min, job.sure_base, job.sure_min)
     return lines
 
 
@@ -856,6 +892,7 @@ async def transcribe_stage(
         await parse_stage(service, factory, context, request_id)
         return
     failure = ERROR_STT_UNAVAILABLE
+    unheard = False
     if job.stt is not None:
         last = context.attempt >= job.max_attempts
         try:
@@ -864,6 +901,8 @@ async def transcribe_stage(
             transcript = await job.stt.transcribe(audio, mime, job.hints, job.locale)
         except StoredAudioMissing:
             failure = ERROR_AUDIO_MISSING
+        except SttNoSpeech:
+            unheard = True
         except SttRejected:
             failure = ERROR_STT_REJECTED
         except AudioConversionFailed:
@@ -873,16 +912,21 @@ async def transcribe_stage(
                 raise
             failure = ERROR_STT_FAILED
         else:
-            async with factory() as session:
-                notice = await service(session).save_transcript(
-                    context.store_id, request_id, transcript
-                )
-            if notice is not None:
-                await service(None).notify(notice)
-            await parse_stage(service, factory, context, request_id)
-            return
+            unheard = not transcript.text.strip()
+            if not unheard:
+                async with factory() as session:
+                    notice = await service(session).save_transcript(
+                        context.store_id, request_id, transcript
+                    )
+                if notice is not None:
+                    await service(None).notify(notice)
+                await parse_stage(service, factory, context, request_id)
+                return
     async with factory() as session:
-        notice = await service(session).hand_to_operator(context.store_id, request_id, failure)
+        if unheard:
+            notice = await service(session).discard_unheard(context.store_id, request_id)
+        else:
+            notice = await service(session).hand_to_operator(context.store_id, request_id, failure)
     if notice is not None:
         await service(None).notify(notice)
 

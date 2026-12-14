@@ -4,7 +4,7 @@ from typing import Any
 import httpx
 
 from app.core.voice.audio import AudioConverter
-from app.core.voice.stt import SttRejected, Transcript
+from app.core.voice.stt import SttNoSpeech, Transcript
 from app.infra.stt.http import post
 
 ELEVENLABS_URL = "https://api.elevenlabs.io/v1/speech-to-text"
@@ -78,7 +78,7 @@ class ElevenLabsSpeechToText:
             )
         text = str(body.get("text") or "").strip()
         if not text:
-            raise SttRejected(message="elevenlabs returned no text.")
+            raise SttNoSpeech(message="elevenlabs returned no text.")
         detected = body.get("language_code") or code
         return Transcript(
             text=text,
