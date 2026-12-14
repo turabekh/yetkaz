@@ -60,6 +60,8 @@ function itemStatus(status: string): string {
   return te(key) ? t(key) : status
 }
 
+const lastEvent = computed(() => store.order?.events[0] ?? null)
+
 function statusText(status: string): string {
   return t(`adminOrders.status.${status}`)
 }
@@ -276,7 +278,13 @@ watch(
         </div>
       </AppCard>
 
-      <AppCard :title="t('adminOrders.timeline')">
+      <details class="order-page__history" data-test="order-history">
+        <summary class="order-page__history-head" data-test="order-history-toggle">
+          <q-icon name="o_history" size="20px" />
+          <span class="order-page__strong">{{ t('adminOrders.timelineCount', { n: order.events.length }) }}</span>
+          <span v-if="lastEvent" class="order-page__muted order-page__history-last" data-test="order-history-last">{{ t(eventLabelKey(lastEvent.event)) }} · {{ formatOrderDate(lastEvent.at, locale) }}</span>
+          <q-icon name="o_expand_more" size="20px" class="order-page__history-chevron" />
+        </summary>
         <ol class="order-page__timeline" data-test="order-timeline">
           <li v-for="event in order.events" :key="event.id" class="order-page__event" data-test="timeline-event">
             <span class="order-page__muted">{{ formatOrderDate(event.at, locale) }}</span>
@@ -291,7 +299,7 @@ watch(
             </span>
           </li>
         </ol>
-      </AppCard>
+      </details>
     </template>
   </component>
 </template>
@@ -323,6 +331,14 @@ watch(
 .order-page__table th { height: 44px; padding: 0 var(--space-3); background: var(--surface-2); color: var(--ink-2); font-weight: 600; text-align: left; white-space: nowrap; }
 .order-page__table td { height: 48px; padding: 0 var(--space-3); border-bottom: 1px solid var(--line); }
 .order-page__num { text-align: right; font-variant-numeric: tabular-nums; }
+.order-page__history { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.order-page__history-head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch); padding: var(--space-2) var(--space-4); cursor: pointer; list-style: none; }
+.order-page__history-head::-webkit-details-marker { display: none; }
+.order-page__history-head:focus-visible { outline: 2px solid var(--primary); border-radius: var(--radius-lg); }
+.order-page__history-last { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-page__history-chevron { margin-left: auto; color: var(--ink-2); }
+.order-page__history[open] .order-page__history-chevron { transform: rotate(180deg); }
+.order-page__history .order-page__timeline { padding: 0 var(--space-4) var(--space-4); }
 .order-page__timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .order-page__notify { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-xs); }
 .order-page__event { display: flex; flex-direction: column; gap: var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--line-strong); }

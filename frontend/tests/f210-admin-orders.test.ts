@@ -216,6 +216,10 @@ describe('order page', () => {
     expect(events[0]?.get('[data-test="timeline-move"]').text()).toBe('New → Picking')
     expect(events[0]?.get('[data-test="timeline-actor"]').text()).toBe('Zara')
     expect(events[0]?.get('[data-test="timeline-note"]').text()).toBe('Started early')
+    const history = wrapper.get('[data-test="order-history"]')
+    expect((history.element as HTMLDetailsElement).open).toBe(false)
+    expect(wrapper.get('[data-test="order-history-toggle"]').text()).toContain('History (2)')
+    expect(wrapper.get('[data-test="order-history-last"]').text()).toContain('Start picking')
   })
 
   it('shows only the allowed events as buttons', async () => {
