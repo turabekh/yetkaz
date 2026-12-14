@@ -68,5 +68,6 @@ function add() {
 
 <style scoped>
 .cart-control { display: flex; justify-content: flex-end; }
-.cart-control--compact { width: 100%; }
+.cart-control--compact { width: 100%; min-height: 50px; }
+.cart-control--compact :deep(.app-button) { width: 100%; min-height: 50px; }
 </style>

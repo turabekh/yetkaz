@@ -54,9 +54,7 @@ const pill = computed(() => availabilityView(props.product.availability))
   line-height: 17px;
   min-height: 34px;
 }
-.product-card__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); margin-top: auto; }
-.product-card__meta { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.product-card__foot { display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto; min-width: 0; }
+.product-card__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1); min-width: 0; min-height: 24px; }
 .product-card__pill--quiet { display: none; }
-.product-card__foot { flex-wrap: wrap; }
-.product-card__foot :deep(.cart-control--compact) { width: auto; flex: 0 0 auto; margin-left: auto; }
 </style>

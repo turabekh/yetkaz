@@ -46,12 +46,12 @@ onMounted(() => void buyAgain.refresh())
 .buy-again__title { margin: 0; font-size: var(--text-lg); font-weight: 700; line-height: 24px; }
 .buy-again__all { display: inline-flex; align-items: center; min-height: var(--touch); font-size: var(--text-sm); font-weight: 600; color: var(--primary); text-decoration: none; }
 .buy-again__all:focus-visible { outline: 2px solid var(--primary); }
-.buy-again__list { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 2 * var(--space-3)) / 3); gap: var(--space-3); margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; }
+.buy-again__list { display: grid; grid-auto-flow: column; grid-auto-columns: 148px; gap: var(--space-3); margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; }
 .buy-again__card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); scroll-snap-align: start; min-width: 0; }
 .buy-again__link { display: flex; flex-direction: column; gap: var(--space-2); color: var(--ink); text-decoration: none; }
-.buy-again__photo { width: 100%; height: 64px; border-radius: var(--radius-md); background: var(--surface-2); object-fit: cover; }
+.buy-again__photo { width: 100%; height: 88px; border-radius: var(--radius-md); background: var(--surface-2); object-fit: cover; }
 .buy-again__photo--empty { display: flex; align-items: center; justify-content: center; color: var(--ink-2); }
-.buy-again__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--text-sm); font-weight: 600; line-height: 17px; }
-.buy-again__foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-content: space-between; gap: var(--space-1); margin-top: auto; }
+.buy-again__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--text-sm); font-weight: 600; line-height: 17px; min-height: 34px; }
+.buy-again__foot { display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto; min-width: 0; }
 .buy-again__out { display: flex; align-items: center; gap: var(--space-1); margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--danger); }
 </style>
