@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
@@ -12,6 +12,7 @@ import { androidShellUserAgentMarker } from '../src/core/androidShell'
 import { installDismissedKey, installOffer, isIos, useInstallStore, type InstallEnvironment, type InstallPromptEvent } from '../src/core/stores/install'
 import type { KeyValueStorage } from '../src/core/storage'
 import { bypassServerRoutes } from '../src-pwa/serviceWorkerBypass'
+import { isUpdateReady, markUpdateReady, resetUpdateState, takeOverNavigation, updateCheckMs, watchForUpdates } from '../src/core/pwa/appUpdate'
 
 const androidChrome = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'
 const iphoneSafari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'
@@ -242,5 +243,51 @@ describe('installable app files', () => {
     for (const path of ['/api', '/api/reports/sales.csv', '/api/click/prepare', '/telegram/webhook', '/sw.js']) expect(bypassed(path)).toBe(true)
     expect(readFileSync(resolve(root, 'quasar.config.ts'), 'utf8')).toContain('extendPWAGenerateSWOptions: bypassServerRoutes')
     for (const path of ['/', '/cart', '/admin/products', '/apiary', '/orders/telegram']) expect(bypassed(path)).toBe(false)
+  })
+})
+
+describe('automatic app update', () => {
+  const root = resolve(__dirname, '..')
+  afterEach(() => resetUpdateState())
+
+  it('leaves navigation alone until a new version is ready, then loads the next page from the server once', () => {
+    const assign = vi.fn()
+    expect(takeOverNavigation('/cart', { assign })).toBe(false)
+    expect(assign).not.toHaveBeenCalled()
+    markUpdateReady()
+    expect(isUpdateReady()).toBe(true)
+    expect(takeOverNavigation('/cart', { assign })).toBe(true)
+    expect(assign).toHaveBeenCalledWith('/cart')
+    expect(takeOverNavigation('/orders', { assign })).toBe(false)
+    expect(assign).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks for a new version on a timer and when the app comes back to the foreground, only while visible', () => {
+    const update = vi.fn(async () => undefined)
+    const listeners: (() => void)[] = []
+    const doc = { visibilityState: 'visible', addEventListener: (_type: 'visibilitychange', listener: () => void) => { listeners.push(listener) }, removeEventListener: vi.fn() }
+    let tick: () => void = () => undefined
+    const timers = { setInterval: (handler: () => void, ms: number) => { tick = handler; return ms }, clearInterval: vi.fn() }
+    const stop = watchForUpdates({ update }, doc, timers)
+    tick()
+    expect(update).toHaveBeenCalledTimes(1)
+    doc.visibilityState = 'hidden'
+    tick()
+    listeners[0]?.()
+    expect(update).toHaveBeenCalledTimes(1)
+    doc.visibilityState = 'visible'
+    listeners[0]?.()
+    expect(update).toHaveBeenCalledTimes(2)
+    stop()
+    expect(timers.clearInterval).toHaveBeenCalledWith(updateCheckMs)
+    expect(doc.removeEventListener).toHaveBeenCalled()
+  })
+
+  it('registers the worker with the update hooks and guards navigation in the boot file', () => {
+    const registration = readFileSync(resolve(root, 'src-pwa/register-sw.ts'), 'utf8')
+    expect(registration).toContain('updated: () => markUpdateReady()')
+    expect(registration).toContain('watchForUpdates(registration, document, window)')
+    expect(registration).toContain("'vite:preloadError'")
+    expect(readFileSync(resolve(root, 'src/boot/app.ts'), 'utf8')).toContain('takeOverNavigation(router.resolve(to).href, window.location)')
   })
 })
