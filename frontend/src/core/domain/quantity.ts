@@ -54,6 +54,17 @@ export function isAtMax(qty: number | string, range: StepRange): boolean {
   return range.max !== undefined && toMilli(qty) >= toMilli(range.max)
 }
 
+export function typedQty(text: string, range: StepRange): number | null {
+  const clean = text.trim().replace(',', '.')
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(clean)) return null
+  const step = toMilli(range.step)
+  const typed = toMilli(clean.startsWith('.') ? `0${clean}` : clean.replace(/\.$/, ''))
+  if (step <= 0) return null
+  if (typed === 0) return 0
+  const snapped = Math.max(Math.round(typed / step) * step, toMilli(range.min))
+  return fromMilli(range.max === undefined ? snapped : Math.min(snapped, toMilli(range.max)))
+}
+
 export function formatQty(qty: number | string, unitLabel: string): string {
   return `${milliToText(toMilli(qty)).replace('.', ',')} ${unitLabel}`
 }

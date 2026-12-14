@@ -5,7 +5,6 @@ import ProductPrice from '../../base/ProductPrice.vue'
 import CartControl from '../cart/CartControl.vue'
 import { ordersListPath } from '../../../core/auth/access'
 import { availabilityView, localName } from '../../../core/domain/catalog'
-import { oneTapQty } from '../../../core/domain/buyAgain'
 import { useBuyAgainStore } from '../../../core/stores/buyAgain'
 
 const { t, locale } = useI18n()
@@ -34,7 +33,7 @@ onMounted(() => void buyAgain.refresh())
         </p>
         <div class="buy-again__foot">
           <ProductPrice :price="item.price" :unit="item.unit" size="sm" />
-          <CartControl :product="item" compact :add-qty="oneTapQty(item.last_qty, item.step)" />
+          <CartControl :product="item" compact />
         </div>
       </li>
     </ul>

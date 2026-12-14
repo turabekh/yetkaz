@@ -112,6 +112,37 @@ describe('QtyStepper', () => {
     expect(wrapper.get('[data-test="increase"]').attributes('disabled')).toBeDefined()
   })
 
+  it('lets the amount be typed: tap the value, type, leave the field', async () => {
+    const wrapper = mountWith(QtyStepper, { modelValue: 0.5, unitLabel: 'kg', step: 0.1, max: 20 })
+    await wrapper.get('[data-test="qty-value"]').trigger('click')
+    const input = wrapper.get('[data-test="qty-input"]')
+    expect((input.element as HTMLInputElement).value).toBe('0,5')
+    expect(input.attributes('inputmode')).toBe('decimal')
+    await input.setValue('5')
+    await input.trigger('blur')
+    expect(wrapper.emitted('update:modelValue')).toEqual([[5]])
+    expect(wrapper.find('[data-test="qty-input"]').exists()).toBe(false)
+  })
+
+  it('ignores a typed amount that is not a number, removes on zero and cancels on escape', async () => {
+    const wrapper = mountWith(QtyStepper, { modelValue: 2, unitLabel: 'dona' })
+    await wrapper.get('[data-test="qty-value"]').trigger('click')
+    await wrapper.get('[data-test="qty-input"]').setValue('abc')
+    await wrapper.get('[data-test="qty-input"]').trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    await wrapper.get('[data-test="qty-value"]').trigger('click')
+    await wrapper.get('[data-test="qty-input"]').setValue('7')
+    await wrapper.get('[data-test="qty-input"]').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    await wrapper.get('[data-test="qty-value"]').trigger('click')
+    await wrapper.get('[data-test="qty-input"]').setValue('0')
+    await wrapper.get('[data-test="qty-input"]').trigger('blur')
+    expect(wrapper.emitted('remove')).toHaveLength(1)
+    const locked = mountWith(QtyStepper, { modelValue: 2, unitLabel: 'dona', disabled: true })
+    await locked.get('[data-test="qty-value"]').trigger('click')
+    expect(locked.find('[data-test="qty-input"]').exists()).toBe(false)
+  })
+
   it('repeats while held and ignores the click that ends the hold', async () => {
     vi.useFakeTimers()
     const wrapper = mountWith(QtyStepper, { modelValue: 1, unitLabel: 'dona' })

@@ -869,7 +869,7 @@ const ru: Messages = {
   },
   base: {
     loading: 'Загрузка',
-    qty: { increase: 'Увеличить', decrease: 'Уменьшить', remove: 'Убрать', value: 'Количество' },
+    qty: { increase: 'Увеличить', type: 'Ввести количество', decrease: 'Уменьшить', remove: 'Убрать', value: 'Количество' },
     mic: {
       idle: 'Нажмите и говорите',
       recording: 'Отпустите, и мы отправим',

@@ -869,7 +869,7 @@ const en: Messages = {
   },
   base: {
     loading: 'Loading',
-    qty: { increase: 'Increase', decrease: 'Decrease', remove: 'Remove', value: 'Quantity' },
+    qty: { increase: 'Increase', type: 'Type the amount', decrease: 'Decrease', remove: 'Remove', value: 'Quantity' },
     mic: {
       idle: 'Hold and speak',
       recording: 'Release to send',

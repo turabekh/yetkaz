@@ -13,7 +13,6 @@ import { fallbackLocale, messages } from '../src/core/i18n'
 import type { CartLine, CartView } from '../src/core/api/cart'
 import type { FrequentItem, ReorderResult } from '../src/core/api/buyAgain'
 import type { Order } from '../src/core/api/orders'
-import { oneTapQty } from '../src/core/domain/buyAgain'
 import { useBuyAgainStore } from '../src/core/stores/buyAgain'
 import { useCartStore } from '../src/core/stores/cart'
 import { useCheckoutStore } from '../src/core/stores/checkout'
@@ -132,20 +131,6 @@ async function mountAt(path: string) {
 beforeEach(() => localStorage.clear())
 afterEach(() => vi.unstubAllGlobals())
 
-describe('one-tap quantity', () => {
-  it('uses the last quantity when it is step-aligned, otherwise one step', () => {
-    const cases: [string | null, string, string][] = [
-      ['1.500', '0.500', '1.500'],
-      ['1.300', '0.500', '0.500'],
-      ['0.250', '0.500', '0.500'],
-      [null, '1', '1'],
-      ['3', '1', '3'],
-      ['abc', '1', '1']
-    ]
-    for (const [last, step, expected] of cases) expect(oneTapQty(last, step)).toBe(expected)
-  })
-})
-
 describe('home buy-again row', () => {
   it('shows the signed-in customer’s frequent items with name, price and an all-orders link', async () => {
     backend()
@@ -181,12 +166,12 @@ describe('home buy-again row', () => {
     expect(mounted.wrapper.find('[data-test="buy-again"]').exists()).toBe(false)
   })
 
-  it('adds the last quantity through the cart and then shows the stepper', async () => {
+  it('adds one step through the cart and then shows the stepper', async () => {
     const state = backend()
     const { wrapper } = await mountAt('/')
     await wrapper.find('[data-test="buy-again"] [data-test="add-to-cart"]').trigger('click')
     await flushPromises()
-    expect(state.calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([JSON.stringify({ qty: '1.5' })])
+    expect(state.calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([JSON.stringify({ qty: '0.5' })])
     expect(wrapper.find('[data-test="buy-again"] [data-test="cart-stepper"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="buy-again"] [data-test="add-to-cart"]').exists()).toBe(false)
   })

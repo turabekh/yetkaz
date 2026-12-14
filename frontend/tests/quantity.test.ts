@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatQty, isAtMax, isAtMin, milliToText, stepDown, stepUp, toMilli } from '../src/core/domain/quantity'
+import { formatQty, isAtMax, isAtMin, milliToText, stepDown, stepUp, toMilli, typedQty } from '../src/core/domain/quantity'
 
 describe('quantity in thousandths', () => {
   it.each([
@@ -58,5 +58,26 @@ describe('stepping', () => {
   it('formats with a decimal comma and the unit', () => {
     expect(formatQty(1.5, 'kg')).toBe('1,5 kg')
     expect(formatQty(3, 'dona')).toBe('3 dona')
+  })
+})
+
+describe('typed quantity', () => {
+  it('accepts comma or dot, snaps to the step and keeps inside the range', () => {
+    const kg = { step: 0.1, min: 0.1, max: 20 }
+    expect(typedQty('5', kg)).toBe(5)
+    expect(typedQty(' 2,5 ', kg)).toBe(2.5)
+    expect(typedQty('1.26', kg)).toBe(1.3)
+    expect(typedQty('.5', kg)).toBe(0.5)
+    expect(typedQty('3.', kg)).toBe(3)
+    expect(typedQty('0.01', kg)).toBe(0.1)
+    expect(typedQty('99', kg)).toBe(20)
+    expect(typedQty('0', kg)).toBe(0)
+    expect(typedQty('1.2', { step: 0.5, min: 0.5 })).toBe(1)
+    expect(typedQty('2.4', { step: 1, min: 1 })).toBe(2)
+  })
+
+  it('rejects anything that is not a plain number', () => {
+    const range = { step: 1, min: 1 }
+    for (const text of ['', 'abc', '-2', '1,2,3', '1e3', ',']) expect(typedQty(text, range)).toBeNull()
   })
 })

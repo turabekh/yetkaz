@@ -9,7 +9,7 @@ import { localName } from '../../../core/domain/catalog'
 import { unitKey } from '../../../core/domain/cart'
 import { useCartStore } from '../../../core/stores/cart'
 
-const props = withDefaults(defineProps<{ product: ProductCardData | CartLine; size?: 'md' | 'lg'; compact?: boolean; addQty?: string }>(), { size: 'md', compact: false, addQty: '' })
+const props = withDefaults(defineProps<{ product: ProductCardData | CartLine; size?: 'md' | 'lg'; compact?: boolean }>(), { size: 'md', compact: false })
 const { t, locale } = useI18n()
 const cart = useCartStore()
 const productId = computed(() => ('product_id' in props.product ? props.product.product_id : props.product.id))
@@ -25,7 +25,7 @@ function change(qty: number) {
 }
 
 function add() {
-  void cart.setQty(props.product, props.addQty || props.product.step)
+  void cart.setQty(props.product, props.product.step)
 }
 </script>
 

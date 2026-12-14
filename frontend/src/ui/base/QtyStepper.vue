@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatQty, isAtMax, isAtMin, stepDown, stepUp, type StepRange } from '../../core/domain/quantity'
+import { formatQty, isAtMax, isAtMin, milliToText, stepDown, stepUp, toMilli, typedQty, type StepRange } from '../../core/domain/quantity'
 
 const props = withDefaults(
   defineProps<{ modelValue: number; unitLabel: string; step?: number; min?: number | undefined; max?: number | undefined; disabled?: boolean; groupLabel?: string | undefined; compact?: boolean; removable?: boolean }>(),
@@ -18,6 +18,31 @@ const atMin = computed(() => isAtMin(props.modelValue, range.value))
 const atMax = computed(() => isAtMax(props.modelValue, range.value))
 const label = computed(() => formatQty(props.modelValue, props.unitLabel))
 const showRemove = computed(() => props.removable && atMin.value)
+const editing = ref(false)
+const typed = ref('')
+const field = ref<HTMLInputElement | null>(null)
+
+async function startTyping() {
+  if (props.disabled) return
+  stopRepeat()
+  typed.value = milliToText(toMilli(props.modelValue)).replace('.', ',')
+  editing.value = true
+  await nextTick()
+  field.value?.focus()
+  field.value?.select()
+}
+
+function finishTyping() {
+  if (!editing.value) return
+  editing.value = false
+  const qty = typedQty(typed.value, range.value)
+  if (qty === null) return
+  if (qty === 0) {
+    if (props.removable) emit('remove')
+    return
+  }
+  if (toMilli(qty) !== toMilli(props.modelValue)) emit('update:modelValue', qty)
+}
 
 let current = 0
 let delayTimer: ReturnType<typeof setTimeout> | undefined
@@ -114,7 +139,24 @@ onBeforeUnmount(stopRepeat)
     >
       <q-icon :name="showRemove ? 'o_delete' : 'o_remove'" size="22px" />
     </button>
-    <output class="qty-stepper__value" aria-live="polite">{{ label }}</output>
+    <input
+      v-if="editing"
+      ref="field"
+      v-model="typed"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      maxlength="8"
+      class="qty-stepper__value qty-stepper__input"
+      :aria-label="t('base.qty.type')"
+      data-test="qty-input"
+      @blur="finishTyping"
+      @keydown.enter.prevent="finishTyping"
+      @keydown.esc.prevent="editing = false"
+    >
+    <button v-else type="button" class="qty-stepper__value qty-stepper__edit" :disabled="disabled" :title="t('base.qty.type')" data-test="qty-value" @click="startTyping">
+      <output aria-live="polite">{{ label }}</output>
+    </button>
     <button
       type="button"
       class="qty-stepper__btn"
@@ -168,6 +210,11 @@ onBeforeUnmount(stopRepeat)
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
+.qty-stepper__edit { height: var(--touch); padding: 0; border: 0; border-bottom: 1px dashed var(--line-strong); background: none; font-family: inherit; cursor: text; }
+.qty-stepper__edit:disabled { border-bottom-color: transparent; cursor: not-allowed; }
+.qty-stepper__input { width: 72px; height: var(--touch); padding: 0; border: 0; border-radius: var(--radius-sm); background: var(--surface); font-family: inherit; user-select: text; }
+.qty-stepper--compact .qty-stepper__edit, .qty-stepper--compact .qty-stepper__input { height: calc(var(--space-10) + var(--space-1)); }
+.qty-stepper--compact .qty-stepper__input { width: 0; }
 .qty-stepper--compact { display: flex; width: 100%; box-sizing: border-box; gap: 0; padding: 2px; }
 .qty-stepper--compact .qty-stepper__btn { flex: 0 0 auto; width: var(--space-10); height: calc(var(--space-10) + var(--space-1)); }
 .qty-stepper--compact .qty-stepper__value { flex: 1 1 auto; min-width: 0; font-size: var(--text-md); white-space: nowrap; }

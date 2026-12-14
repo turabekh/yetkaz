@@ -867,7 +867,7 @@ export default {
   },
   base: {
     loading: 'Yuklanmoqda',
-    qty: { increase: 'Koʻpaytirish', decrease: 'Kamaytirish', remove: 'Olib tashlash', value: 'Miqdor' },
+    qty: { increase: 'Koʻpaytirish', type: 'Miqdorni yozish', decrease: 'Kamaytirish', remove: 'Olib tashlash', value: 'Miqdor' },
     mic: {
       idle: 'Bosib turing va gapiring',
       recording: 'Qoʻyib yuborsangiz joʻnatiladi',
