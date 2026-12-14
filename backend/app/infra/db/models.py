@@ -1501,3 +1501,34 @@ class PaymeTransactionRow(StoreScopedMixin, Base):
         nullable=True,
         index=True,
     )
+
+
+class OrderMessageRow(IdMixin, Base):
+    __tablename__ = "order_messages"
+    __table_args__ = (
+        CheckConstraint("sender IN ('customer', 'store')", name="sender"),
+        CheckConstraint("kind IN ('text', 'voice')", name="kind"),
+        UniqueConstraint("order_id", "sender_user_id", "client_id"),
+        Index(
+            "ix_order_messages_store_id_order_id_created_at", "store_id", "order_id", "created_at"
+        ),
+    )
+
+    store_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("stores.id", ondelete="RESTRICT"), nullable=False
+    )
+    order_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False
+    )
+    sender: Mapped[str] = mapped_column(String(8), nullable=False)
+    sender_user_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    body: Mapped[str | None] = mapped_column(Text, nullable=True)
+    audio_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    audio_mime: Mapped[str | None] = mapped_column(Text, nullable=True)
+    audio_duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    client_id: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -45,6 +45,7 @@ from app.api.orders.router import checkout_router
 from app.api.orders.router import router as orders_router
 from app.api.payme import payme_router
 from app.api.staff.barcodes import router as staff_barcodes_router
+from app.api.staff.chat import router as staff_chat_router
 from app.api.staff.courier import router as staff_courier_router
 from app.api.staff.new_orders import router as staff_new_orders_router
 from app.api.staff.operations import router as staff_operations_router
@@ -100,6 +101,7 @@ from app.infra.inventory import (
 from app.infra.kit.files import RepoKitFiles
 from app.infra.log_redaction import install_token_redaction
 from app.infra.messaging import build_messenger, close_messenger, raw_bot_token, token_state
+from app.infra.order_chat import order_chat_service_factory
 from app.infra.order_placement import (
     buy_again_service_factory,
     order_placement_service_factory,
@@ -229,6 +231,7 @@ def create_app(
     file_storage = build_file_storage(settings.file_storage, settings.files_dir)
     images = PillowImageProcessor()
     application.state.file_storage = file_storage
+    application.state.order_chat_service = order_chat_service_factory(clock, file_storage)
     application.state.operator_console = operator_console_factory(clock, file_storage)
     application.state.app_voice = app_voice_factory(clock, file_storage)
     application.state.proposal_service = proposal_service_factory(clock)
@@ -312,6 +315,7 @@ def create_app(
     application.include_router(voice_router)
     application.include_router(staff_operations_router)
     application.include_router(staff_new_orders_router)
+    application.include_router(staff_chat_router)
     application.include_router(staff_voice_router)
     # AI-CONTEXT: must stay the last add_middleware (outermost) so request.client.host is proxied
     install_trusted_proxies(application, settings.trusted_proxy_ips)

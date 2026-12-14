@@ -10,6 +10,7 @@ import { useSessionStore } from '../../../core/stores/session'
 import AppButton from '../../base/AppButton.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
+import OrderChatButton from '../../chat/OrderChatButton.vue'
 
 type Sheet = { kind: 'deliver'; id: string } | { kind: 'problem'; id: string } | null
 
@@ -102,6 +103,7 @@ onBeforeUnmount(() => {
           <q-icon name="o_call" size="20px" />
           <span>{{ delivery.customer_phone }}</span>
         </a>
+        <OrderChatButton block :order-id="delivery.order_id" :order-number="delivery.order_number" :customer-name="delivery.customer_first_name" />
         <p v-if="delivery.address.landmark" class="courier__line" data-test="card-landmark">{{ t('courier.landmark', { landmark: delivery.address.landmark }) }}</p>
         <p v-if="delivery.address.street || delivery.address.house" class="courier__line" data-test="card-street">{{ t('courier.addressLine', { street: delivery.address.street ?? '', house: delivery.address.house ?? '' }) }}</p>
         <a v-if="deliveryMapLink(delivery.address)" class="courier__link" :href="deliveryMapLink(delivery.address) ?? undefined" target="_blank" rel="noopener" data-test="card-map">

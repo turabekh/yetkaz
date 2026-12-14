@@ -20,6 +20,7 @@ IMPORT_UPLOAD_LIMIT = MAX_IMPORT_BYTES + MULTIPART_OVERHEAD
 IMPORT_UPLOAD_PATH = re.compile(r"^/api/admin/products/import/?$")
 VOICE_UPLOAD_LIMIT = int(REGISTRY["voice.max_bytes"].max or 0) + MULTIPART_OVERHEAD
 VOICE_UPLOAD_PATH = re.compile(r"^/api/voice/requests/?$")
+CHAT_VOICE_UPLOAD_PATH = re.compile(r"^/api/orders/[^/]+/messages/voice/?$")
 CLICK_CALLBACK_LIMIT = 8 * 1024
 CLICK_CALLBACK_PATH = re.compile(r"^/api/click/(prepare|complete)/?$")
 PAYME_CALLBACK_LIMIT = 16 * 1024
@@ -28,6 +29,7 @@ UPLOAD_RULES: tuple[tuple[re.Pattern[str], int, type[DomainError]], ...] = (
     (PHOTO_UPLOAD_PATH, PHOTO_UPLOAD_LIMIT, ProductPhotoTooLarge),
     (IMPORT_UPLOAD_PATH, IMPORT_UPLOAD_LIMIT, ImportFileTooLarge),
     (VOICE_UPLOAD_PATH, VOICE_UPLOAD_LIMIT, VoiceTooLarge),
+    (CHAT_VOICE_UPLOAD_PATH, VOICE_UPLOAD_LIMIT, VoiceTooLarge),
     (CLICK_CALLBACK_PATH, CLICK_CALLBACK_LIMIT, ClickRequestTooLarge),
     (PAYME_CALLBACK_PATH, PAYME_CALLBACK_LIMIT, PaymeRequestTooLarge),
 )

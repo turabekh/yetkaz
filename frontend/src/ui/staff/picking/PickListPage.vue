@@ -18,6 +18,7 @@ import { isClosedLine } from '../../../core/domain/substitution'
 import { canPack } from '../../../core/domain/packing'
 import { usePackingStore } from '../../../core/stores/packing'
 import BagSheet from './BagSheet.vue'
+import OrderChatButton from '../../chat/OrderChatButton.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -146,6 +147,7 @@ onBeforeUnmount(() => {
       >
         <div class="pick__bar-fill" :style="{ width: `${percent}%` }" />
       </div>
+      <OrderChatButton v-if="store.list" class="pick__chat" block :order-id="store.list.id" :order-number="store.list.number" :customer-name="store.list.customer_first_name" />
     </header>
 
     <p v-if="!online" class="pick__banner" role="status" data-test="pick-offline"><q-icon name="cloud_off" size="18px" />{{ t('picking.offline') }}</p>
@@ -226,6 +228,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.pick__chat { margin-top: var(--space-2); }
 .pick { display: flex; flex-direction: column; min-height: 100%; background: var(--ground); padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .pick__header { background: var(--surface); border-bottom: 1px solid var(--line); padding: var(--space-2) var(--space-4) var(--space-3) var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); }
 .pick__head-row { display: flex; align-items: center; gap: var(--space-1); }

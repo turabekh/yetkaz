@@ -24,6 +24,7 @@ import { groupSubstitutes } from '../../../core/domain/substitution'
 import { cancelReasonMax, cancelReasonValid, customerCanCancel } from '../../../core/domain/orderCancel'
 import { telLink } from '../../../core/domain/adminOrders'
 import { useSessionStore } from '../../../core/stores/session'
+import ChatThread from '../../chat/ChatThread.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -88,6 +89,23 @@ function trapFocus(event: KeyboardEvent) {
   }
 }
 const reasonOk = computed(() => cancelReasonValid(cancelReason.value))
+const chatOpen = ref(false)
+const chatTrigger = ref<HTMLElement | null>(null)
+const chatClose = ref<{ $el?: HTMLElement } | null>(null)
+const unread = computed(() => (chatOpen.value ? 0 : order.value?.unread_messages ?? 0))
+
+async function openChat() {
+  chatOpen.value = true
+  orders.markMessagesRead(id.value)
+  await nextTick()
+  chatClose.value?.$el?.focus()
+}
+
+async function closeChat() {
+  chatOpen.value = false
+  await nextTick()
+  chatTrigger.value?.focus()
+}
 
 async function openSheet() {
   orders.clearCancelError()
@@ -123,6 +141,7 @@ function startTracking(orderId: string) {
 }
 
 watch(id, (value) => {
+  chatOpen.value = false
   void orders.loadOne(value)
   if (poller) startTracking(value)
 }, { immediate: true })
@@ -140,7 +159,7 @@ onBeforeUnmount(() => {
   poller = null
 })
 watch(order, (value) => {
-  if (value?.payment_method === 'transfer' && checkout.state === 'idle') void checkout.load()
+  if (value && checkout.state === 'idle') void checkout.load()
 }, { immediate: true })
 watch(() => orders.cancelError, (code) => {
   if (code && checkout.state === 'idle') void checkout.load()
@@ -165,6 +184,17 @@ watch(() => orders.cancelError, (code) => {
       <h1 class="order__title" data-test="order-number">{{ t('orders.number', { number: order.number }) }}</h1>
       <StatusPill v-if="look" :tone="look.tone" :icon="look.icon" :label="t(look.key)" data-test="order-status" />
       <OrderTracking :order="order" />
+      <div class="order__contact" data-test="order-contact">
+        <button ref="chatTrigger" type="button" class="order__contact-btn order__contact-btn--chat" data-test="order-chat-open" @click="openChat()">
+          <q-icon name="o_chat" size="24px" />
+          <span class="order__contact-label">{{ t('chat.open') }}</span>
+          <span v-if="unread > 0" class="order__badge" :aria-label="t('chat.unread', { n: unread })" data-test="order-chat-unread">{{ unread }}</span>
+        </button>
+        <a v-if="storePhone" class="order__contact-btn" :href="telLink(storePhone)" data-test="order-call">
+          <q-icon name="o_call" size="24px" />
+          <span class="order__contact-label">{{ t('chat.call') }}</span>
+        </a>
+      </div>
       <a v-if="order.delivery_provider === 'yandex' && order.tracking_url" :href="order.tracking_url" target="_blank" rel="noopener noreferrer" class="order__track" data-test="order-yandex-track">
         <q-icon name="o_location_on" size="22px" />
         <span class="order__track-text">
@@ -263,6 +293,13 @@ watch(() => orders.cancelError, (code) => {
           </div>
         </div>
       </div>
+      <div v-if="chatOpen" class="order__chat" role="dialog" aria-modal="true" aria-labelledby="chat-title" data-test="order-chat" @keydown.esc="closeChat()">
+        <header class="order__chat-head">
+          <h2 id="chat-title" class="order__sheet-title">{{ t('chat.title') }}</h2>
+          <AppButton ref="chatClose" variant="secondary" size="lg" icon="o_close" :label="t('chat.close')" data-test="order-chat-close" @click="closeChat()" />
+        </header>
+        <ChatThread :order-id="order.id" side="customer" />
+      </div>
     </template>
   </q-page>
 </template>
@@ -305,6 +342,13 @@ watch(() => orders.cancelError, (code) => {
 .order__field { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); }
 .order__field textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
 .order__count { color: var(--ink-2); font-weight: 400; }
+.order__contact { display: flex; flex-direction: column; gap: var(--space-2); }
+.order__contact-btn { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-lg); padding: var(--space-2) var(--space-4); border: 1px solid var(--primary); border-radius: var(--radius-md); background: var(--surface); color: var(--primary); font: inherit; font-size: var(--text-lg); font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
+.order__contact-btn--chat { background: var(--primary); color: var(--ink-inverse); }
+.order__contact-label { flex: 1; min-width: 0; }
+.order__badge { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--attention); color: var(--ink-inverse); font-size: var(--text-md); font-weight: 800; }
+.order__chat { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; background: var(--surface); }
+.order__chat-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
 .order__count--over { color: var(--danger); }
 @media (max-width: 599px) {
   .order { gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); }

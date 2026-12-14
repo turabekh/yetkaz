@@ -7,6 +7,7 @@ import ImpersonationBanner from '../base/ImpersonationBanner.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
 import SignOutButton from '../base/SignOutButton.vue'
 import NewOrderAlertsHeader from './alerts/NewOrderAlertsHeader.vue'
+import StaffChatInbox from '../chat/StaffChatInbox.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
 import { courierRoles, hasAnyRole, operationsRoles, pickRoles, sellRoles } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
@@ -70,6 +71,7 @@ const navItems = computed(() =>
         </button>
         <q-toolbar-title class="layout-title" data-test="layout-title">{{ titleApp }}<span class="layout-title__section">{{ titleSection }}</span></q-toolbar-title>
         <NewOrderAlertsHeader />
+        <StaffChatInbox />
         <LocaleSwitch v-if="!menuMode" />
         <router-link to="/staff/profile" class="layout-profile-link" data-test="staff-profile-link" :aria-label="t('staffProfile.open')">
           <q-icon name="account_circle" size="24px" />

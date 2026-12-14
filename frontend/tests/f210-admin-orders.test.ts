@@ -7,6 +7,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { Quasar } from 'quasar'
 import OrdersPage from '../src/ui/admin/orders/OrdersPage.vue'
 import OrderPage from '../src/ui/admin/orders/OrderPage.vue'
+import { useSessionStore } from '../src/core/stores/session'
 import { messages } from '../src/core/i18n'
 import { adminOrderQueryString } from '../src/core/api/adminOrders'
 import { useAdminOrdersStore } from '../src/core/stores/adminOrders'
@@ -201,6 +202,10 @@ describe('order page', () => {
     stubApi()
     const { wrapper } = await mountPage(OrderPage, '/admin/orders/o1')
     expect(wrapper.get('[data-test="page-title"]').text()).toBe('Order #101')
+    expect(wrapper.find('[data-test="staff-chat-open"]').exists()).toBe(false)
+    useSessionStore().$patch({ status: 'signed_in', me: { id: 'u1', roles: ['admin'] } as never })
+    await flushPromises()
+    expect(wrapper.get('[data-test="order-actions"] [data-test="staff-chat-open"]').text()).toContain('Message the customer')
     expect(wrapper.get('[data-test="order-status"]').text()).toBe('New')
     expect(wrapper.get('[data-test="order-phone"]').attributes('href')).toBe('tel:+998901234567')
     expect(wrapper.get('[data-test="order-map"]').attributes('href')).toContain('mlat=40.7821&mlon=72.3442')

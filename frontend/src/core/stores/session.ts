@@ -9,6 +9,7 @@ import { usePosReturnStore } from './posReturn'
 import { usePosDocsStore } from './posDocs'
 import { useSalesStore } from './sales'
 import { useTelegramLinkStore } from './telegramLink'
+import { useStaffChatUnreadStore } from './staffChatUnread'
 import { useAddressesStore } from './addresses'
 import { useCheckoutStore } from './checkout'
 import { useClickPayStore } from './clickPay'
@@ -67,6 +68,7 @@ function resetSessionScopedStores() {
   useVoiceStore().resetForSession()
   useAliasesStore().resetForSession()
   useNewOrdersStore().resetForSession()
+  useStaffChatUnreadStore().resetForSession()
 }
 
 const sessionScopedMessages = {

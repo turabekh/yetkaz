@@ -60,6 +60,10 @@ export const useOrdersStore = defineStore('orders', {
         this.moreState = 'error'
       }
     },
+    markMessagesRead(id: string) {
+      if (this.current?.id === id && this.current.unread_messages) this.current = { ...this.current, unread_messages: 0 }
+      this.items = this.items.map((order) => (order.id === id && order.unread_messages ? { ...order, unread_messages: 0 } : order))
+    },
     remember(order: Order) {
       this.currentSeq += 1
       this.current = order

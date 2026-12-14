@@ -480,8 +480,92 @@ STAFF_ALERT_ENTRIES = (
     ),
 )
 
+CHAT_ALERT_TEXTS = (
+    ("staff", "staff", "a customer", "uz", "Buyurtma №{number}: mijozdan xabar: {text}"),
+    ("staff", "staff", "a customer", "ru", "Заказ №{number}: сообщение от клиента: {text}"),
+    (
+        "customer",
+        "the customer",
+        "the store",
+        "uz",
+        "Buyurtma №{number}: do\u2018kondan xabar: {text}",
+    ),
+    (
+        "customer",
+        "the customer",
+        "the store",
+        "ru",
+        "Заказ №{number}: сообщение от магазина: {text}",
+    ),
+)
+
+CHAT_ALERT_ENTRIES = (
+    SettingDef(
+        "chat.staff_alert_enabled",
+        T.BOOL,
+        "notifications",
+        "Alert staff about chat messages",
+        "When on, operators, pickers and the order's courier with a linked Telegram account get "
+        "a Telegram message when a customer writes in an order's chat, at most once per order "
+        "every 2 minutes.",
+        default=True,
+    ),
+    SettingDef(
+        "chat.customer_alert_enabled",
+        T.BOOL,
+        "notifications",
+        "Alert customers about chat messages",
+        "When on, a customer with a linked Telegram account gets a Telegram message when the "
+        "store writes in their order's chat.",
+        default=True,
+    ),
+    *(
+        SettingDef(
+            f"chat.{side}_alert_{locale}",
+            T.TEXT,
+            "notifications",
+            f"Chat alert to {reader} ({language(locale)})",
+            f"Telegram message sent to {reader} using {language(locale)} when {writer} writes"
+            " in an order's chat. At most 3000 characters. Fields: {number}, {text}."
+            " Write {{ or }} for a literal brace.",
+            default=text,
+            format=PROPOSAL_TEMPLATE,
+            fields=frozenset({"number", "text"}),
+        )
+        for side, reader, writer, locale, text in CHAT_ALERT_TEXTS
+    ),
+)
+
 
 ENTRIES = (
+    SettingDef(
+        "chat.enabled",
+        T.BOOL,
+        "orders",
+        "Order chat",
+        "When on, a customer and the store can write to each other about an order.",
+        default=True,
+    ),
+    SettingDef(
+        "chat.closed_hours",
+        T.INT,
+        "orders",
+        "Order chat stays open, hours",
+        "How many hours after an order is delivered or cancelled both sides may still write.",
+        default=24,
+        min=0,
+        max=720,
+    ),
+    SettingDef(
+        "chat.max_per_10_minutes",
+        T.INT,
+        "orders",
+        "Most chat messages in 10 minutes",
+        "How many messages one person may send in one order's chat within 10 minutes.",
+        default=20,
+        min=1,
+        max=1000,
+    ),
     SettingDef(
         "cart.max_line_qty",
         T.DECIMAL,
@@ -1700,6 +1784,7 @@ ENTRIES = (
     *COURIER_ENTRIES,
     *PROPOSAL_ENTRIES,
     *STAFF_ALERT_ENTRIES,
+    *CHAT_ALERT_ENTRIES,
 )
 
 REGISTRY: dict[str, SettingDef] = {entry.key: entry for entry in ENTRIES}

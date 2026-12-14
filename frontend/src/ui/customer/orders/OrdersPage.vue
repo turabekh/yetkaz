@@ -40,6 +40,7 @@ onMounted(() => void orders.loadList())
           <MoneyText :amount="order.total" size="md" />
           <span class="orders__date" data-test="orders-date">{{ formatOrderDate(order.placed_at, locale) }}</span>
           <StatusPill :tone="orderStatusLook(order.status).tone" :icon="orderStatusLook(order.status).icon" :label="t(orderStatusLook(order.status).key)" data-test="orders-status" />
+          <span v-if="(order.unread_messages ?? 0) > 0" class="orders__unread" data-test="orders-unread"><q-icon name="o_chat" size="16px" />{{ t('chat.unread', { n: order.unread_messages }) }}</span>
         </router-link>
         <ReorderAction :order-id="order.id" class="orders__reorder" />
       </li>
@@ -59,6 +60,7 @@ onMounted(() => void orders.loadList())
 .orders__list { display: flex; flex-direction: column; margin: 0; padding: 0 var(--space-3); list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .orders__row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-1) var(--space-3); min-height: 60px; padding: var(--space-2) 0; color: var(--ink); text-decoration: none; }
 .orders__number { font-weight: 700; }
+.orders__unread { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: var(--space-1); justify-self: start; padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); background: var(--attention-tint); color: var(--attention); font-size: var(--text-sm); font-weight: 700; }
 .orders__more { display: flex; flex-direction: column; gap: var(--space-2); }
 .orders__item + .orders__item { border-top: 1px solid var(--line); }
 .orders__reorder { padding: 0 0 var(--space-3); }

@@ -82,6 +82,7 @@ describe('courier page', () => {
     const wrapper = await mountPage(CourierPage, '/staff/courier')
     expect(wrapper.find('[data-test="card-number"]').text()).toContain('1042')
     expect(wrapper.find('[data-test="card-name"]').text()).toBe('Zara')
+    expect(wrapper.find('[data-test="courier-card"] [data-test="staff-chat-open"]').text()).toContain('Mijoz bilan yozishish')
     expect(wrapper.find('[data-test="card-phone"]').attributes('href')).toBe('tel:+998901234567')
     expect(wrapper.find('[data-test="card-map"]').attributes('href')).toContain('openstreetmap.org')
     expect(wrapper.find('[data-test="card-landmark"]').text()).toContain('Bozor yonida')

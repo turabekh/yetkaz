@@ -121,3 +121,39 @@ class OrderReasonInvalid(ValidationFailed):
 class OrderPrepaymentRequired(ValidationFailed):
     code = "order.prepayment_required"
     default_message = "This address is served by Yandex; pay by transfer."
+
+
+class ChatTextInvalid(ValidationFailed):
+    code = "chat.text_invalid"
+    default_message = "A message must have 1 to 1000 characters."
+
+
+class ChatDisabled(Conflict):
+    code = "chat.disabled"
+    default_message = "Order chat is switched off."
+
+
+class ChatClosed(Conflict):
+    code = "chat.closed"
+    default_message = "This order's chat is closed."
+
+
+class ChatTooMany(DomainError):
+    code = "chat.too_many"
+    status = 429
+    default_message = "Too many messages. Try again in a few minutes."
+
+
+class ChatForbidden(Forbidden):
+    code = "chat.forbidden"
+    default_message = "Your role cannot use order chat."
+
+
+class ChatAudioInvalid(ValidationFailed):
+    code = "chat.audio_invalid"
+    default_message = "A voice message must be supported audio of 0.5 to 60 seconds."
+
+
+class ChatAudioNotFound(NotFound):
+    code = "chat.audio_not_found"
+    default_message = "Voice message not found."

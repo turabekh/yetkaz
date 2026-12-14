@@ -18,6 +18,7 @@ import OrderDelivery from './OrderDelivery.vue'
 import OrderPayments from './OrderPayments.vue'
 import { cancelledByOverride, hasReturned } from '../../../core/domain/orderCancel'
 import OrderRefund from './OrderRefund.vue'
+import OrderChatButton from '../../chat/OrderChatButton.vue'
 
 type Panel = { kind: 'event'; event: OrderEventKind } | { kind: 'override' } | null
 
@@ -141,6 +142,7 @@ watch(
             @click="onEvent(event)"
           />
           <AppButton variant="quiet" icon="o_edit" :label="t('adminOrders.override')" :disabled="store.pending" data-test="order-override" @click="openOverride()" />
+          <OrderChatButton :order-id="order.id" :order-number="order.number" :customer-name="order.customer.name" />
         </div>
         <p v-if="order.allowed_events.length === 0" class="order-page__muted" data-test="order-no-actions">{{ t('adminOrders.noActions') }}</p>
 

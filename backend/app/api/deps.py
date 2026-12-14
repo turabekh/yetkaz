@@ -39,6 +39,7 @@ from app.core.inventory.stocktake import StocktakeService
 from app.core.orders.board import BoardService
 from app.core.orders.buy_again import BuyAgainService
 from app.core.orders.cart import CartService
+from app.core.orders.chat import OrderChatService
 from app.core.orders.new_orders import NewOrdersService
 from app.core.orders.placement import OrderPlacementService
 from app.core.orders.status import OrderStatusService
@@ -455,6 +456,13 @@ def get_new_orders_service(request: Request, session: DbSession) -> NewOrdersSer
 
 
 NewOrdersQuery = Annotated[NewOrdersService, Depends(get_new_orders_service)]
+
+
+def get_order_chat_service(request: Request, session: DbSession) -> OrderChatService:
+    return request.app.state.order_chat_service(session)
+
+
+OrderChat = Annotated[OrderChatService, Depends(get_order_chat_service)]
 
 
 def get_operator_console(

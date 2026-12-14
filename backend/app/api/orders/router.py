@@ -1,15 +1,17 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, File, Form, Query, Request, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.approvals import ApprovalOut, approval_out
 from app.api.cart.router import CartOut, cart_out
+from app.api.chat import AUDIO_CACHE, MessageIn, MessageOut, ThreadOut, message_out, thread_out
 from app.api.deps import (
     BuyAgain,
     CurrentClaims,
     NotImpersonating,
+    OrderChat,
     OrderPlacement,
     OrderStatuses,
     Picking,
@@ -17,6 +19,7 @@ from app.api.deps import (
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.orders.buy_again import ReorderResult
 from app.core.orders.cart import CartOwner
+from app.core.orders.chat import CLIENT_ID_MAX, CUSTOMER
 from app.core.orders.errors import OrderCustomersOnly, OrderImpersonationBlocked
 from app.core.orders.machine import Actor
 from app.core.orders.payment_due import amount_due
@@ -104,6 +107,7 @@ class OrderOut(BaseModel):
     note: str | None
     items: list[OrderItemOut]
     original_subtotal: int | None
+    unread_messages: int = 0
 
 
 class TimelineStepOut(BaseModel):
@@ -289,6 +293,7 @@ async def list_orders(
     response: Response,
     claims: CurrentClaims,
     orders: OrderPlacement,
+    chat: OrderChat,
     limit: Annotated[int, Query(ge=1, le=LIST_MAX)] = 20,
     cursor: UUID | None = None,
 ) -> OrderListOut:
@@ -297,7 +302,9 @@ async def list_orders(
     found = await orders.list(owner, limit + 1, str(cursor) if cursor else None)
     page = found[:limit]
     next_cursor = page[-1].id if len(found) > limit else None
-    return OrderListOut(items=[order_out(o) for o in page], next_cursor=next_cursor)
+    unread = await chat.customer_unread(claims.store_id, claims.user_id, [o.id for o in page])
+    items = [order_out(o).model_copy(update={"unread_messages": unread.get(o.id, 0)}) for o in page]
+    return OrderListOut(items=items, next_cursor=next_cursor)
 
 
 @router.get("/{order_id}", response_model=OrderTrackOut)
@@ -307,9 +314,89 @@ async def get_order(
     response: Response,
     claims: CurrentClaims,
     orders: OrderPlacement,
+    chat: OrderChat,
 ) -> OrderTrackOut:
     no_store(response)
-    return track_out(await orders.track(customer_owner(request, claims), str(order_id)))
+    shown = track_out(await orders.track(customer_owner(request, claims), str(order_id)))
+    unread = await chat.customer_unread(claims.store_id, claims.user_id, [shown.id])
+    return shown.model_copy(update={"unread_messages": unread.get(shown.id, 0)})
+
+
+@router.get("/{order_id}/messages", response_model=ThreadOut)
+async def get_messages(
+    order_id: UUID,
+    request: Request,
+    response: Response,
+    claims: CurrentClaims,
+    chat: OrderChat,
+) -> ThreadOut:
+    no_store(response)
+    owner = customer_owner(request, claims)
+    thread = await chat.thread(
+        claims.store_id, claims.user_id, str(order_id), mark_read=owner.impersonator_id is None
+    )
+    return thread_out(thread, CUSTOMER)
+
+
+@router.post(
+    "/{order_id}/messages",
+    response_model=MessageOut,
+    status_code=201,
+    dependencies=[NotImpersonating],
+)
+async def send_message(
+    order_id: UUID,
+    payload: MessageIn,
+    request: Request,
+    claims: CurrentClaims,
+    chat: OrderChat,
+) -> MessageOut:
+    customer_owner(request, claims)
+    sent = await chat.send_text(
+        claims.store_id, claims.user_id, str(order_id), payload.text, payload.client_id
+    )
+    return message_out(sent, CUSTOMER)
+
+
+@router.post(
+    "/{order_id}/messages/voice",
+    response_model=MessageOut,
+    status_code=201,
+    dependencies=[NotImpersonating],
+)
+async def send_voice_message(
+    order_id: UUID,
+    request: Request,
+    claims: CurrentClaims,
+    chat: OrderChat,
+    audio: Annotated[UploadFile, File()],
+    duration_ms: Annotated[int, Form(ge=0, le=3_600_000)],
+    client_id: Annotated[str, Form(min_length=1, max_length=CLIENT_ID_MAX)],
+) -> MessageOut:
+    customer_owner(request, claims)
+    sent = await chat.send_voice(
+        claims.store_id,
+        claims.user_id,
+        str(order_id),
+        await audio.read(),
+        audio.content_type or "",
+        duration_ms,
+        client_id,
+    )
+    return message_out(sent, CUSTOMER)
+
+
+@router.get("/{order_id}/messages/{message_id}/audio")
+async def get_message_audio(
+    order_id: UUID,
+    message_id: UUID,
+    request: Request,
+    claims: CurrentClaims,
+    chat: OrderChat,
+) -> Response:
+    customer_owner(request, claims)
+    data, mime = await chat.audio(claims.store_id, claims.user_id, str(order_id), str(message_id))
+    return Response(content=data, media_type=mime, headers={"Cache-Control": AUDIO_CACHE})
 
 
 @router.get("/{order_id}/status", response_model=OrderStatusOut)

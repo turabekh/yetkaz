@@ -81,4 +81,5 @@ export function customerLanding(next: unknown): string {
   if (value === null || isAuthPage(value, '/staff') || isAuthPage(value, '/admin')) return '/'
   return value
 }
+export const chatRoles: readonly Role[] = ['owner', 'admin', 'operator', 'picker', 'courier']
 export const operationsRoles: readonly Role[] = ['operator', 'owner', 'admin']

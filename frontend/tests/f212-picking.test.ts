@@ -157,6 +157,7 @@ describe('pick list page', () => {
     const { wrapper } = await mountPage(PickListPage, '/staff/picking/o1')
     expect(wrapper.get('[data-test="pick-title"]').text()).toBe('Buyurtma № 1042')
     expect(wrapper.get('[data-test="pick-customer"]').text()).toBe('Zara · 14:30')
+    expect(wrapper.get('[data-test="staff-chat-open"]').text()).toContain('Mijoz bilan yozishish')
     expect(wrapper.get('[data-test="pick-progress"]').text()).toBe('0 / 3')
     expect(wrapper.findAll('[data-test="pick-zone"]')).toHaveLength(2)
     expect(wrapper.findAll('[data-test="pick-qty"]')[1]?.text()).toBe('2 kg · tortiladi')

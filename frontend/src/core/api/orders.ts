@@ -54,6 +54,7 @@ export interface Order {
   items: OrderItem[]
   tracking_url?: string | null
   delivery_provider?: 'yandex' | null
+  unread_messages?: number
 }
 
 export type ApprovalDecision = 'approve' | 'reject'
