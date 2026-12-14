@@ -136,6 +136,9 @@ describe('customer order page', () => {
     expect(steps[1]!.text()).toContain('Hozir')
     expect(steps[1]!.find('[data-test="tracking-time"]').text()).toContain('10:41')
     expect(steps[2]!.find('[data-test="tracking-time"]').exists()).toBe(false)
+    expect((wrapper.get('[data-test="tracking-box"]').element as HTMLDetailsElement).open).toBe(false)
+    expect(wrapper.get('[data-test="tracking-now"]').text()).toContain('Yigʻilmoqda')
+    expect(wrapper.get('[data-test="tracking-now"]').text()).toContain('2/5')
     wrapper.unmount()
   })
 
