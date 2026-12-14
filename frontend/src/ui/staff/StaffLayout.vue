@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
@@ -18,6 +18,8 @@ useSurfaceLocale('staff')
 const { t } = useI18n()
 const $q = useQuasar()
 const compactHeader = computed(() => $q.screen.width > 0 && $q.screen.width < 480)
+const menuMode = computed(() => $q.screen.width > 0 && $q.screen.width < 600)
+const menuOpen = ref(false)
 const session = useSessionStore()
 const title = computed(() => t('layout.title', { app: t('app.name'), section: t('staff.title') }))
 const titleApp = computed(() => (title.value.startsWith(t('app.name')) ? t('app.name') : title.value))
@@ -28,6 +30,7 @@ const canDeliver = computed(() => hasAnyRole(session.roles ?? null, courierRoles
 const canOperate = computed(() => hasAnyRole(session.roles ?? null, operationsRoles))
 const voice = useVoiceStore()
 const route = useRoute()
+watch(() => route.fullPath, () => (menuOpen.value = false))
 const badgePolls = computed(() => canOperate.value && route.path !== '/staff/voice')
 let stopBadge: (() => void) | null = null
 
@@ -61,20 +64,32 @@ const navItems = computed(() =>
     <q-header class="bg-primary text-white">
       <ImpersonationBanner />
       <q-toolbar>
+        <button type="button" class="staff-menu-toggle" data-test="staff-menu-toggle" :aria-label="t(menuOpen ? 'adminNav.closeMenu' : 'adminNav.openMenu')" :aria-expanded="menuOpen ? 'true' : 'false'" aria-controls="staff-nav" @click="menuOpen = !menuOpen">
+          <q-icon :name="menuOpen ? 'close' : 'menu'" size="24px" />
+          <span v-if="voice.count && !menuOpen" class="staff-menu-toggle__dot" />
+        </button>
         <q-toolbar-title class="layout-title" data-test="layout-title">{{ titleApp }}<span class="layout-title__section">{{ titleSection }}</span></q-toolbar-title>
         <NewOrderAlertsHeader />
-        <LocaleSwitch />
+        <LocaleSwitch v-if="!menuMode" />
         <router-link to="/staff/profile" class="layout-profile-link" data-test="staff-profile-link" :aria-label="t('staffProfile.open')">
           <q-icon name="account_circle" size="24px" />
         </router-link>
         <SignOutButton class="q-ml-sm" :compact="compactHeader" />
       </q-toolbar>
-      <nav class="staff-nav" :aria-label="t('staffHome.label')">
-        <router-link v-for="item in navItems" :key="item.to" :to="item.to" class="staff-nav__link" :data-test="item.test">
+      <div v-if="menuOpen" class="staff-nav-backdrop" data-test="staff-menu-backdrop" @click="menuOpen = false" />
+      <nav id="staff-nav" class="staff-nav" :class="{ 'staff-nav--open': menuOpen }" :aria-label="t('staffHome.label')" data-test="staff-nav" @keydown.esc="menuOpen = false">
+        <router-link v-for="item in navItems" :key="item.to" :to="item.to" class="staff-nav__link" :data-test="item.test" @click="menuOpen = false">
           <q-icon :name="item.icon" size="22px" />
           <span class="staff-nav__label">{{ item.label }}</span>
           <span v-if="item.badge" class="staff-nav__badge" :aria-label="t('staffNav.voiceBadge', { n: item.badge })" data-test="nav-voice-badge">{{ item.badge }}</span>
         </router-link>
+        <div v-if="menuMode" class="staff-nav__foot">
+          <LocaleSwitch class="staff-nav__locale" />
+          <router-link to="/staff/profile" class="staff-nav__link" data-test="nav-profile" @click="menuOpen = false">
+            <q-icon name="account_circle" size="22px" />
+            <span class="staff-nav__label">{{ t('staffProfile.open') }}</span>
+          </router-link>
+        </div>
       </nav>
     </q-header>
     <q-page-container>
@@ -96,6 +111,27 @@ const navItems = computed(() =>
 }
 .staff-nav__badge { position: absolute; top: 2px; right: 6px; min-width: 20px; height: 20px; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--ink-inverse); color: var(--primary); font-size: var(--text-xs); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .staff-nav__link.router-link-exact-active { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
+.staff-menu-toggle { position: relative; display: none; flex: none; align-items: center; justify-content: center; width: var(--touch); height: var(--touch); padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-inverse); cursor: pointer; }
+.staff-menu-toggle:focus-visible { outline: 2px solid var(--ink-inverse); }
+.staff-menu-toggle__dot { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--attention); border: 2px solid var(--primary); }
+.staff-nav-backdrop { display: none; }
+.staff-nav__foot { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.staff-nav__locale { align-self: flex-start; margin-left: var(--space-2); background: var(--primary); }
+@media (max-width: 599px) {
+  .staff-layout :deep(.q-toolbar) { padding: 0 var(--space-2); }
+  .staff-menu-toggle { display: inline-flex; }
+  .layout-profile-link { display: none; }
+  .staff-nav {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 3000; width: min(300px, 84vw); max-width: none; flex-direction: column; gap: 2px;
+    padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2);
+    visibility: hidden; transform: translateX(-100%); transition: transform 0.18s ease, visibility 0.18s;
+  }
+  .staff-nav--open { visibility: visible; transform: none; }
+  .staff-nav__link { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-height: var(--touch); padding: 0 var(--space-3); font-size: var(--text-md); line-height: 1.25; border-radius: var(--radius-md); }
+  .staff-nav__badge { position: static; margin-left: auto; background: var(--primary); color: var(--ink-inverse); }
+  .staff-nav-backdrop { display: block; position: fixed; inset: 0; z-index: 2999; background: color-mix(in srgb, var(--ink) 40%, transparent); }
+}
 @media (max-width: 479px) {
   .layout-title__section { display: none; }
   .layout-title { flex: 1 0 auto; }

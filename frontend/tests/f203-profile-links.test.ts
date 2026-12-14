@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
-import { Quasar } from 'quasar'
+import { Quasar, Screen } from 'quasar'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AdminLayout from '../src/ui/admin/AdminLayout.vue'
 import StaffLayout from '../src/ui/staff/StaffLayout.vue'
@@ -64,5 +64,37 @@ describe('staff profile link in layout headers', () => {
     await link.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('staff-profile')
+  })
+})
+
+describe('staff menu on phones', () => {
+  afterEach(() => { Screen.width = 0 })
+
+  it('opens the navigation from the header button and closes it from the backdrop or a destination', async () => {
+    Screen.width = 360
+    const { wrapper } = await mountLayout(StaffLayout, '/staff', ['picker'])
+    const nav = wrapper.get('[data-test="staff-nav"]')
+    expect(nav.classes()).not.toContain('staff-nav--open')
+    expect(wrapper.find('[data-test="staff-menu-backdrop"]').exists()).toBe(false)
+    await wrapper.get('[data-test="staff-menu-toggle"]').trigger('click')
+    expect(nav.classes()).toContain('staff-nav--open')
+    expect(wrapper.get('[data-test="staff-menu-toggle"]').attributes('aria-expanded')).toBe('true')
+    await wrapper.get('[data-test="staff-menu-backdrop"]').trigger('click')
+    expect(nav.classes()).not.toContain('staff-nav--open')
+    await wrapper.get('[data-test="staff-menu-toggle"]').trigger('click')
+    await wrapper.get('[data-test="nav-picking"]').trigger('click')
+    expect(nav.classes()).not.toContain('staff-nav--open')
+  })
+
+  it('moves language and profile into the menu on phones and keeps them in the header on wide screens', async () => {
+    Screen.width = 360
+    const phone = await mountLayout(StaffLayout, '/staff', ['picker'])
+    expect(phone.wrapper.get('[data-test="staff-nav"]').find('.locale-switch').exists()).toBe(true)
+    expect(phone.wrapper.get('[data-test="staff-nav"]').find('[data-test="nav-profile"]').exists()).toBe(true)
+    expect(phone.wrapper.findAll('.locale-switch')).toHaveLength(1)
+    Screen.width = 1024
+    const wide = await mountLayout(StaffLayout, '/staff', ['picker'])
+    expect(wide.wrapper.find('[data-test="nav-profile"]').exists()).toBe(false)
+    expect(wide.wrapper.findAll('.locale-switch')).toHaveLength(1)
   })
 })
