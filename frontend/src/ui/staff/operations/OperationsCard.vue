@@ -40,6 +40,12 @@ const transferResult = computed(() => {
   return null
 })
 
+function openFromCard(event: MouseEvent) {
+  const target = event.target as Element | null
+  if (target?.closest('a, button, input, textarea, label, .ops-card__panel')) return
+  emit('open', props.card.id)
+}
+
 function openTransfer() {
   payments.clearActionError()
   amountText.value = String(props.card.amount_due)
@@ -68,10 +74,13 @@ async function confirmTransfer() {
 </script>
 
 <template>
-  <article class="ops-card" :class="{ 'ops-card--fresh': fresh }" :data-test="`card-${card.id}`">
+  <article class="ops-card" :class="{ 'ops-card--fresh': fresh }" :data-test="`card-${card.id}`" @click="openFromCard">
     <header class="ops-card__head">
-      <span class="ops-card__number" data-test="card-number">{{ t('operations.number', { number: card.number }) }}</span>
-      <span class="ops-card__name" data-test="card-customer">{{ name }}</span>
+      <button type="button" class="ops-card__open" :title="t('operations.details')" data-test="card-details" @click="emit('open', card.id)">
+        <span class="ops-card__number" data-test="card-number">{{ t('operations.number', { number: card.number }) }}</span>
+        <span class="ops-card__name" data-test="card-customer">{{ name }}</span>
+        <q-icon name="o_chevron_right" size="20px" class="ops-card__chevron" />
+      </button>
       <StatusPill v-if="fresh" tone="info" icon="o_fiber_new" :label="t('operations.fresh')" data-test="card-fresh" />
     </header>
     <p v-if="card.landmark" class="ops-card__muted" data-test="card-landmark">{{ t('operations.landmark', { landmark: card.landmark }) }}</p>
@@ -156,17 +165,20 @@ async function confirmTransfer() {
       <AppButton v-if="canAssignFromBoard(card.status)" variant="secondary" type="button" :label="t('operations.assign')" data-test="card-assign" @click="emit('open', card.id)" />
       <AppButton v-if="canAssignFromBoard(card.status) && !yandexOpen && !drawerOpen" variant="secondary" type="button" icon="o_local_shipping" :label="t('yandex.boardAction')" data-test="card-yandex-open" @click="openYandex()" />
       <AppButton v-if="canMarkTransfer(card) && !transferOpen" variant="secondary" type="button" :label="t('operations.transfer')" :disabled="payments.pendingId !== null" data-test="card-transfer" @click="openTransfer()" />
-      <AppButton variant="quiet" type="button" :label="t('operations.details')" data-test="card-details" @click="emit('open', card.id)" />
     </div>
   </article>
 </template>
 
 <style scoped>
-.ops-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.ops-card { cursor: pointer; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .ops-card--fresh { animation: ops-pulse 1.2s ease-out 3; border-color: var(--info); }
 @keyframes ops-pulse { 0% { box-shadow: 0 0 0 0 var(--info-tint); } 100% { box-shadow: 0 0 0 var(--space-3) transparent; } }
 @media (prefers-reduced-motion: reduce) { .ops-card--fresh { animation: none; } }
 .ops-card__head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.ops-card__open { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; min-height: var(--touch); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ops-card__open:focus-visible { outline: 2px solid var(--primary); border-radius: var(--radius-md); }
+.ops-card__chevron { margin-left: auto; color: var(--ink-2); }
+.ops-card__panel { cursor: auto; }
 .ops-card__number { font-weight: 700; font-size: var(--text-md); }
 .ops-card__name { font-weight: 600; }
 .ops-card__ages { display: flex; gap: var(--space-3); flex-wrap: wrap; margin: 0; }

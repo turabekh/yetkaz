@@ -235,4 +235,16 @@ describe('auto badge and hold reason', () => {
     const notPacked = await mountWith(OperationsCard, pinia, { card: card({ status: 'picking', dispatch_hold: 'no_courier' }), fresh: false })
     expect(notPacked.find('[data-test="card-hold"]').exists()).toBe(false)
   })
+
+  it('opens the order when the card itself is tapped, but not when a button on it is', async () => {
+    stubApi(() => undefined)
+    const pinia = setup(['operator'])
+    const wrapper = await mountWith(OperationsCard, pinia, { card: card({ id: 'o7', customer: { first_name: 'Ali', phone: '+998901112233' } }), fresh: false })
+    await wrapper.find('[data-test="card-total"]').trigger('click')
+    expect(wrapper.emitted('open')).toEqual([['o7']])
+    await wrapper.find('[data-test="card-call"]').trigger('click')
+    expect(wrapper.emitted('open')).toHaveLength(1)
+    await wrapper.find('[data-test="card-details"]').trigger('click')
+    expect(wrapper.emitted('open')).toEqual([['o7'], ['o7']])
+  })
 })
