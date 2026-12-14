@@ -278,13 +278,22 @@ describe('cart delivery block', () => {
     expect(wrapper.find('[data-test="delivery-outside"]').text()).toContain('Bu manzilga hozircha yetkazib bera olmaymiz.')
     expect(wrapper.find('[data-test="delivery-change-address"]').attributes('href')).toBe('/a')
     expect(wrapper.find('[data-test="cart-total"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="checkout"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-test="checkout"]').attributes('data-step')).toBe('zone')
+    expect(wrapper.find('[data-test="checkout"]').text()).toContain('Manzilni oʻzgartirish')
+    expect(wrapper.find('[data-test="cart-step-hint"]').text()).toContain('Boshqa manzil tanlang')
     expect(useCartDeliveryStore().deliverable).toBe(false)
   })
 
   it('with no saved address links to adding one and does not ask for a quote', async () => {
     const { wrapper, calls } = await mountCart(() => json(deliverable()), [])
     expect(wrapper.find('[data-test="delivery-add-address"]').attributes('href')).toBe('/a/new')
+    expect(wrapper.find('[data-test="cart-step-hint"]').text()).toContain('Manzilingizni qoʻshing')
+    const button = wrapper.find('[data-test="checkout"]')
+    expect(button.text()).toContain('Manzil qoʻshish')
+    expect(button.attributes('disabled')).toBeUndefined()
+    await button.trigger('click')
+    await flushPromises()
+    expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe('/a/new?next=cart')
     expect(calls.some((call) => call.url.startsWith('/api/cart/delivery'))).toBe(false)
   })
 

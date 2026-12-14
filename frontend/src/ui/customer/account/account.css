@@ -38,3 +38,4 @@
   background: var(--ground);
 }
 .account__link--quiet { align-self: flex-start; color: var(--ink-2); font-size: var(--text-sm); }
+.account__why { margin: 0 0 var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); font-weight: 600; line-height: 22px; }

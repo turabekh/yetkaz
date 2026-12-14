@@ -103,6 +103,14 @@ describe('customer register page', () => {
     await wrapper.get('[data-test="toggle-password"]').trigger('click')
     expect(wrapper.get('[data-test="password"]').attributes('type')).toBe('text')
     expect(wrapper.findAll('[data-test="language"] option').map((o) => o.attributes('value'))).toEqual(['uz', 'ru'])
+    expect(wrapper.find('[data-test="register-why"]').exists()).toBe(false)
+  })
+
+  it('explains why the phone is needed when the customer comes from the cart', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => refusal('auth.not_signed_in', 401)))
+    const { wrapper } = await mountPage(RegisterPage, '/account/register?next=/cart')
+    expect(wrapper.get('[data-test="register-why"]').text()).toContain('telefon raqamingiz kerak')
+    expect(wrapper.get('[data-test="sign-in-link"], a[href*="sign-in"]').attributes('href')).toContain('next=/cart')
   })
 
   it('registers with the canonical phone and lands on the shop', async () => {

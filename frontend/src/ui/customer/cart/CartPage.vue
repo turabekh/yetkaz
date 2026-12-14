@@ -12,28 +12,48 @@ import CartDelivery from './CartDelivery.vue'
 import type { CartLine } from '../../../core/api/cart'
 import { localName } from '../../../core/domain/catalog'
 import { formatMoney } from '../../../core/domain/money'
-import { canCheckout as checkoutAllowed } from '../../../core/domain/delivery'
+import { canCheckout as checkoutAllowed, checkoutStep } from '../../../core/domain/delivery'
+import { useSessionStore } from '../../../core/stores/session'
 import { cartSignature, orderingEnabledOf } from '../../../core/domain/orders'
 import { unitKey } from '../../../core/domain/cart'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { useCartStore } from '../../../core/stores/cart'
 import { useCartDeliveryStore } from '../../../core/stores/cartDelivery'
 import { useCheckoutStore } from '../../../core/stores/checkout'
-import { checkoutPath } from '../../../core/auth/access'
+import { checkoutPath, customerRegisterPath } from '../../../core/auth/access'
 import * as telegram from '../../../core/telegram'
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const cart = useCartStore()
 const delivery = useCartDeliveryStore()
 const checkout = useCheckoutStore()
 const cartReady = computed(() => cart.state === 'ready' && cart.view.count > 0 && cart.view.unavailable_count === 0)
 const canCheckout = computed(() => checkoutAllowed(cartReady.value, delivery, orderingEnabledOf(checkout.options)))
+const session = useSessionStore()
+const step = computed(() =>
+  checkoutStep({
+    guest: session.status === 'signed_out',
+    hasLines: cart.view.count > 0,
+    unavailable: cart.view.unavailable_count,
+    orderingEnabled: orderingEnabledOf(checkout.options),
+    cartReady: cartReady.value,
+    delivery
+  })
+)
+const stepHint = computed(() => (te(`cart.step.${step.value}.hint`) ? t(`cart.step.${step.value}.hint`) : ''))
+const stepAction = computed(() => (te(`cart.step.${step.value}.action`) ? t(`cart.step.${step.value}.action`) : ''))
+const barLabel = computed(() => stepAction.value || t('cart.checkout'))
+const mainLabel = computed(() => stepAction.value || t('cart.checkoutMain'))
+const canProceed = computed(() => canCheckout.value || stepAction.value !== '')
 const useMainButton = telegram.hasMainButton()
 const router = useRouter()
 let lease: telegram.MainButtonLease | null = null
 
 function goCheckout() {
-  if (canCheckout.value) void router.push(checkoutPath)
+  if (step.value === 'sign_in') void router.push({ path: customerRegisterPath, query: { next: '/cart' } })
+  else if (step.value === 'address') void router.push({ name: 'customer-address-new', query: { next: 'cart' } })
+  else if (step.value === 'zone') void router.push({ name: 'customer-addresses' })
+  else if (canCheckout.value) void router.push(checkoutPath)
 }
 
 const askClear = ref(false)
@@ -56,12 +76,12 @@ function perUnit(line: CartLine): string {
 }
 
 onMounted(() => {
-  if (useMainButton) lease = telegram.showMainButton({ text: t('cart.checkoutMain'), enabled: canCheckout.value }, goCheckout)
+  if (useMainButton) lease = telegram.showMainButton({ text: mainLabel.value, enabled: canProceed.value }, goCheckout)
 })
 
 watch(() => cartSignature(cart.server.lines), (signature) => checkout.cartChanged(signature))
 
-watch(canCheckout, (enabled) => lease?.update({ text: t('cart.checkoutMain'), enabled }))
+watch([canProceed, mainLabel], ([enabled, text]) => lease?.update({ text, enabled }))
 
 onBeforeUnmount(() => lease?.release())
 </script>
@@ -114,18 +134,22 @@ onBeforeUnmount(() => lease?.release())
         <MoneyText :amount="cart.view.subtotal" size="lg" />
       </div>
       <CartDelivery />
+      <p v-if="stepHint && useMainButton" class="cart__step" role="status" data-test="cart-step-hint"><q-icon name="o_info" size="20px" /><span>{{ stepHint }}</span></p>
       <div v-if="!useMainButton" class="cart__bar">
-        <AppButton size="lg" block :disabled="!canCheckout" :label="t('cart.checkout')" data-test="checkout" @click="goCheckout" />
+        <p v-if="stepHint" class="cart__step" role="status" data-test="cart-step-hint"><q-icon name="o_info" size="20px" /><span>{{ stepHint }}</span></p>
+        <AppButton size="lg" block :disabled="!canProceed" :label="barLabel" :data-step="step" data-test="checkout" @click="goCheckout" />
       </div>
     </template>
   </q-page>
 </template>
 
 <style scoped>
-.cart { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); padding-bottom: calc(var(--touch-lg) + var(--space-6) * 2); }
+.cart { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); padding-bottom: calc(var(--touch-lg) + var(--space-6) * 5); }
 .cart__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--touch); }
 .cart__ask { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--danger); border-radius: var(--radius-lg); background: var(--surface); font-weight: 600; }
 .cart__ask-buttons { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.cart__step { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font-size: var(--text-sm); font-weight: 600; line-height: 20px; color: var(--ink); }
+.cart__step .q-icon { flex: 0 0 auto; color: var(--primary); }
 .cart__title { margin: 0; font-size: var(--text-2xl); font-weight: 800; line-height: 32px; }
 .cart__status { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
 .cart__status--error { color: var(--danger); }

@@ -105,7 +105,8 @@ async function mountAt(path: string, locale = 'uz') {
           { path: 'search', name: 'customer-search', component: blank },
           { path: 'cart', name: 'customer-cart', component: CartPage },
           { path: 'account', name: 'customer-account', component: blank },
-          { path: 'account/sign-in', name: 'customer-sign-in', component: blank }
+          { path: 'account/sign-in', name: 'customer-sign-in', component: blank },
+          { path: 'account/register', name: 'customer-register', component: blank }
         ]
       }
     ]
@@ -245,8 +246,8 @@ describe('cart bar', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('customer-cart')
     expect(main.offClick).toHaveBeenCalledWith(handler)
-    expect(main.setText).toHaveBeenLastCalledWith('Rasmiylashtirish')
-    expect(main.disable).toHaveBeenCalled()
+    expect(main.setText).toHaveBeenLastCalledWith('Telefon raqamni kiritish')
+    expect(main.enable).toHaveBeenCalled()
     wrapper.unmount()
     expect(main.hide).toHaveBeenCalled()
   })
@@ -287,6 +288,26 @@ describe('cart page', () => {
     expect(state.cart.lines).toHaveLength(0)
     expect(wrapper.find('[data-test="cart-empty"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="cart-clear"]').exists()).toBe(false)
+  })
+
+  it('tells a guest to enter a phone number first and takes them there, then back to the cart', async () => {
+    backend(view([line()]))
+    const { wrapper, router } = await mountAt('/cart')
+    expect(wrapper.get('[data-test="cart-step-hint"]').text()).toContain('avval telefon raqamingizni kiriting')
+    const button = wrapper.get('[data-test="checkout"]')
+    expect(button.text()).toContain('Telefon raqamni kiritish')
+    expect(button.attributes('disabled')).toBeUndefined()
+    await button.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/account/register?next=/cart')
+  })
+
+  it('keeps the button off and says why when a sold-out item is in the cart', async () => {
+    backend(view([line(), line({ product_id: 'p2', availability: 'out', flag: 'unavailable' })]))
+    const { wrapper } = await mountAt('/cart')
+    expect(wrapper.get('[data-test="cart-step-hint"]').text()).toContain('tugagan mahsulotlarni')
+    expect(wrapper.get('[data-test="checkout"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-test="checkout"]').text()).toContain('Davom etish')
   })
 
   it('shows the empty state with a way back to shopping', async () => {

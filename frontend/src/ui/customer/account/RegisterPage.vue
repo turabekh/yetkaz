@@ -47,6 +47,7 @@ async function submit() {
 <template>
   <form class="account" novalidate @submit.prevent="submit">
     <h1 class="account__title">{{ t('account.registerTitle') }}</h1>
+    <p v-if="route.query.next === '/cart'" class="account__why" role="note" data-test="register-why">{{ t('cart.phoneWhy') }}</p>
     <label class="account-field">
       <span class="account-field__label">{{ t('account.fullName') }}</span>
       <input v-model="fullName" data-test="full-name" class="account__input" name="name" autocomplete="name" maxlength="100" required>

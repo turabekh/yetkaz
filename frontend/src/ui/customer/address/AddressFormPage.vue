@@ -60,7 +60,7 @@ async function save() {
   const input = toInput(draft)
   if (!input) return
   const saved = await addresses.save(id.value, input)
-  if (saved) await router.push({ name: 'customer-addresses' })
+  if (saved) await router.push({ name: route.query.next === 'cart' ? 'customer-cart' : 'customer-addresses' })
 }
 
 const mainButton = computed<telegram.MainButtonState & { visible: boolean }>(() => ({ text: t('address.save'), enabled: !saving.value, progress: saving.value, visible: !missing.value }))

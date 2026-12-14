@@ -71,6 +71,18 @@ export function amountToFree(quote: DeliveryQuote | null): number | null {
   return left > 0 ? left : null
 }
 
+export type CheckoutStep = 'ready' | 'sign_in' | 'address' | 'zone' | 'unavailable' | 'closed' | 'wait'
+
+export function checkoutStep(input: { guest: boolean; hasLines: boolean; unavailable: number; orderingEnabled: boolean; cartReady: boolean; delivery: { state: string; deliverable: boolean; outside: boolean } }): CheckoutStep {
+  if (!input.hasLines) return 'wait'
+  if (!input.orderingEnabled) return 'closed'
+  if (input.unavailable > 0) return 'unavailable'
+  if (input.guest) return 'sign_in'
+  if (input.delivery.state === 'no_address') return 'address'
+  if (input.delivery.outside) return 'zone'
+  return input.cartReady && input.delivery.deliverable ? 'ready' : 'wait'
+}
+
 export function canCheckout(cartReady: boolean, delivery: { deliverable: boolean }, orderingEnabled: boolean): boolean {
   return orderingEnabled && cartReady && delivery.deliverable
 }
