@@ -30,6 +30,7 @@ function initial() {
     inflight: {} as Record<string, number>,
     errorCode: null as string | null,
     errorProduct: null as string | null,
+    clearing: false,
     generation: 0
   }
 }
@@ -145,6 +146,33 @@ export const useCartStore = defineStore('cart', {
     },
     remove(line: CartLine, client: CartApi = cartApi()): Promise<void> {
       return this.setQty(line, 0, client)
+    },
+    clear(client: CartApi = cartApi()): Promise<boolean> {
+      if (!this.enabled) return Promise.resolve(false)
+      const generation = this.generation
+      this.clearing = true
+      this.errorCode = null
+      this.errorProduct = null
+      const done = queue.then(async () => {
+        if (generation !== this.generation) return false
+        try {
+          const view = await client.clear(isCustomerOwner(this.owner))
+          if (generation !== this.generation) return false
+          if (!isCartView(view)) throw new Error('invalid cart')
+          this.server = view
+          this.overlay = {}
+          this.drafts = {}
+          this.state = 'ready'
+          return true
+        } catch (error) {
+          if (generation === this.generation) this.errorCode = errorCodeOf(error)
+          return false
+        } finally {
+          if (generation === this.generation) this.clearing = false
+        }
+      })
+      queue = done.then(() => undefined)
+      return done
     },
     clearError() {
       this.errorCode = null

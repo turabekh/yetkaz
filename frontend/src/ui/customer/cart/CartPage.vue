@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import AppButton from '../../base/AppButton.vue'
@@ -36,6 +36,13 @@ function goCheckout() {
   if (canCheckout.value) void router.push(checkoutPath)
 }
 
+const askClear = ref(false)
+
+async function clearCart() {
+  await cart.clear()
+  askClear.value = false
+}
+
 function goHome() {
   void router.push({ name: 'customer-home' })
 }
@@ -61,7 +68,19 @@ onBeforeUnmount(() => lease?.release())
 
 <template>
   <q-page class="cart">
-    <h1 class="cart__title" data-test="cart-title">{{ t('cart.title') }}</h1>
+    <div class="cart__head">
+      <h1 class="cart__title" data-test="cart-title">{{ t('cart.title') }}</h1>
+      <button v-if="cart.view.count > 0 && !askClear" type="button" class="cart__remove" :aria-label="t('cart.clear')" :title="t('cart.clear')" data-test="cart-clear" @click="askClear = true">
+        <q-icon name="o_delete_sweep" size="22px" />
+      </button>
+    </div>
+    <div v-if="askClear && cart.view.count > 0" class="cart__ask" role="alertdialog" :aria-label="t('cart.clear')" data-test="cart-clear-ask">
+      <span>{{ t('cart.clearAsk') }}</span>
+      <div class="cart__ask-buttons">
+        <AppButton variant="quiet" :label="t('cart.clearNo')" :disabled="cart.clearing" data-test="cart-clear-no" @click="askClear = false" />
+        <AppButton variant="danger" :label="t('cart.clearYes')" :loading="cart.clearing" :disabled="cart.clearing" data-test="cart-clear-yes" @click="clearCart" />
+      </div>
+    </div>
     <p v-if="cart.state === 'loading' && cart.view.count === 0" class="cart__status" role="status" data-test="cart-loading">
       <q-spinner size="20px" />
       <span>{{ t('cart.loading') }}</span>
@@ -104,6 +123,9 @@ onBeforeUnmount(() => lease?.release())
 
 <style scoped>
 .cart { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); padding-bottom: calc(var(--touch-lg) + var(--space-6) * 2); }
+.cart__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--touch); }
+.cart__ask { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--danger); border-radius: var(--radius-lg); background: var(--surface); font-weight: 600; }
+.cart__ask-buttons { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .cart__title { margin: 0; font-size: var(--text-2xl); font-weight: 800; line-height: 32px; }
 .cart__status { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
 .cart__status--error { color: var(--danger); }

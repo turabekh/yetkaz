@@ -58,6 +58,10 @@ function backend(initial: CartView = view([])): Backend {
       return json(customer)
     }
     if (url === '/api/cart') {
+      if (init?.method === 'DELETE') {
+        state.cart = view([])
+        return json(state.cart)
+      }
       state.cartGets += 1
       return json(state.cart)
     }
@@ -266,6 +270,23 @@ describe('cart page', () => {
     await flushPromises()
     expect(wrapper.findAll('[data-test="cart-line"]')).toHaveLength(1)
     expect(wrapper.find('[data-test="cart-line-flag"]').exists()).toBe(false)
+  })
+
+  it('clears the whole cart only after the customer confirms', async () => {
+    const state = backend(view([line(), line({ product_id: 'p2', name_uz: 'Shakar' })]))
+    const { wrapper } = await mountAt('/cart')
+    expect(wrapper.get('[data-test="cart-clear"]').attributes('aria-label')).toBe('Savatni tozalash')
+    await wrapper.get('[data-test="cart-clear"]').trigger('click')
+    expect(wrapper.get('[data-test="cart-clear-ask"]').text()).toContain('olib tashlansinmi')
+    await wrapper.get('[data-test="cart-clear-no"]').trigger('click')
+    expect(wrapper.find('[data-test="cart-clear-ask"]').exists()).toBe(false)
+    expect(state.cart.lines).toHaveLength(2)
+    await wrapper.get('[data-test="cart-clear"]').trigger('click')
+    await wrapper.get('[data-test="cart-clear-yes"]').trigger('click')
+    await flushPromises()
+    expect(state.cart.lines).toHaveLength(0)
+    expect(wrapper.find('[data-test="cart-empty"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="cart-clear"]').exists()).toBe(false)
   })
 
   it('shows the empty state with a way back to shopping', async () => {
