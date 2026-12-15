@@ -2,6 +2,11 @@ import { defineStore } from 'pinia'
 import { ApiError } from '../api/errors'
 import { appVoiceApi, type AppPlacedOrder, type AppProposal, type AppVoiceApi, type AppVoiceRequest } from '../api/appVoice'
 import { browserRecorderEnv, createRecorder, RecorderError, type Recorder, type RecorderEnv, type Recording } from '../voice/recorder'
+import { useFlagsStore } from './flags'
+
+function voiceOrdersOn(): boolean {
+  return useFlagsStore().on('voice.orders')
+}
 
 export type VoicePhase = 'idle' | 'starting' | 'recording' | 'sending' | 'processing' | 'needs_operator' | 'proposal' | 'placed' | 'closed' | 'error'
 export type VoiceAction = 'confirm' | 'cancel' | 'operator' | 'remove'
@@ -101,7 +106,7 @@ export const useVoiceOrderStore = defineStore('voiceOrder', {
   state: initial,
   getters: {
     sheetOpen: (state) =>
-      !state.hidden && (state.phase === 'processing' || state.phase === 'needs_operator' || state.phase === 'proposal' || state.phase === 'placed' || state.phase === 'closed'),
+      voiceOrdersOn() && !state.hidden && (state.phase === 'processing' || state.phase === 'needs_operator' || state.phase === 'proposal' || state.phase === 'placed' || state.phase === 'closed'),
     busy: (state) => state.action !== null || state.adding || state.choosingLine !== null,
     banner: (state): 'ready' | 'waiting' | null => {
       if (!state.hidden) return null
@@ -135,6 +140,7 @@ export const useVoiceOrderStore = defineStore('voiceOrder', {
       this.stopPolling()
     },
     async attach() {
+      if (!voiceOrdersOn()) return
       if (this.requestId) {
         if (this.phase === 'processing' || this.phase === 'needs_operator') this.schedulePoll(0)
         return
@@ -160,6 +166,7 @@ export const useVoiceOrderStore = defineStore('voiceOrder', {
       this.locale = locale
     },
     async startRecording() {
+      if (!voiceOrdersOn()) return
       if (this.phase === 'starting' || this.phase === 'recording' || this.phase === 'sending') return
       this.stopPolling()
       this.problem = null
@@ -262,7 +269,9 @@ export const useVoiceOrderStore = defineStore('voiceOrder', {
     },
     schedulePoll(ms: number) {
       if (pollTimer !== null) deps.clearTimer(pollTimer)
+      pollTimer = null
       const seq = ++this.pollSeq
+      if (!voiceOrdersOn()) return
       pollTimer = deps.setTimer(() => {
         pollTimer = null
         if (seq === this.pollSeq) void this.poll(seq)
@@ -270,7 +279,7 @@ export const useVoiceOrderStore = defineStore('voiceOrder', {
     },
     async poll(seq: number) {
       const id = this.requestId
-      if (!id) return
+      if (!id || !voiceOrdersOn()) return
       try {
         const request = await deps.client.show(id, this.locale)
         if (seq !== this.pollSeq || id !== this.requestId) return

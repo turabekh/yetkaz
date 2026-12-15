@@ -2,11 +2,18 @@ from aiogram import F, Router
 from aiogram.enums import ChatType
 from aiogram.types import Message, Voice
 
+from app.bot.keyboards import main_menu
 from app.bot.services import BotServices
 from app.bot.texts import t
 from app.core.accounts.errors import TelegramAccountTaken
 from app.core.voice.entities import IntakeResult, TelegramSender, VoiceMessage
-from app.core.voice.errors import VoiceAccountInactive, VoiceTooLarge, VoiceTooLong, VoiceTooMany
+from app.core.voice.errors import (
+    VoiceAccountInactive,
+    VoiceOrdersOff,
+    VoiceTooLarge,
+    VoiceTooLong,
+    VoiceTooMany,
+)
 from app.core.voice.intake import language_locale
 
 MEGABYTE = 1024 * 1024
@@ -63,6 +70,15 @@ def megabytes(max_bytes: str) -> str:
     return str(max(1, int(max_bytes) // MEGABYTE))
 
 
+async def orders_off(services: BotServices, message: Message) -> None:
+    async with services.chats() as chats:
+        view = await chats.current(message.chat.id)
+    locale = await chat_locale(services, message)
+    await services.messenger.send(
+        message.chat.id, t(locale, "voice_orders_off"), main_menu(locale, view.webapp_url)
+    )
+
+
 async def received(message: Message, services: BotServices) -> None:
     chat_id = message.chat.id
     if services.voice is None or message.voice is None:
@@ -74,6 +90,9 @@ async def received(message: Message, services: BotServices) -> None:
         result = await receive(
             services, message, message.voice, await stored_locale(services, message)
         )
+    except VoiceOrdersOff:
+        await orders_off(services, message)
+        return
     except VoiceTooLong as refused:
         text = t(await chat_locale(services, message), "voice_too_long")
         await services.messenger.send(

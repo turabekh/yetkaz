@@ -11,6 +11,7 @@ from app.core.accounts.ports import UserRepo
 from app.core.accounts.service import new_telegram_customer
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
+from app.core.flags.service import FlagsService
 from app.core.ids import new_id
 from app.core.jobs.entities import JobContext
 from app.core.jobs.registry import VOICE_PROCESS, Handler
@@ -37,6 +38,7 @@ from app.core.voice.errors import (
     TextOrderTooLong,
     TextOrderTooShort,
     VoiceAccountInactive,
+    VoiceOrdersOff,
     VoiceTooLarge,
     VoiceTooLong,
     VoiceTooMany,
@@ -138,11 +140,14 @@ class VoiceIntakeService:
     audit: AuditService
     clock: Clock
     store_id: str
+    flags: FlagsService
     open_proposals: OpenProposals | None = None
 
     async def receive(
         self, sender: TelegramSender, message: VoiceMessage, chat_locale: str | None = None
     ) -> IntakeResult:
+        if not await self.flags.is_on("voice.orders", self.store_id):
+            raise VoiceOrdersOff()
         existing = await self.repo.by_message(self.store_id, message.chat_id, message.message_id)
         if existing is not None:
             return await self.known(existing, sender, chat_locale)

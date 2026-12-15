@@ -24,6 +24,8 @@ from tests.integration.test_f204_catalog_api import set_setting
 from tests.integration.test_f206_cart_api import shop
 from tests.integration.test_f210_admin_orders_api import as_staff
 
+pytestmark = pytest.mark.usefixtures("voice_orders_on")
+
 clock = f007.clock
 application = f007.application
 client = f007.client

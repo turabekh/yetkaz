@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import func, select, text
 
 from app.core.ids import new_id
@@ -15,6 +16,8 @@ from app.infra.db.models import (
 from app.infra.db.repos.voice import SqlVoiceRequestRepo
 from tests.integration import test_f309_app_voice_api as f309
 from tests.integration.test_f201_customer_accounts_api import register
+
+pytestmark = pytest.mark.usefixtures("voice_orders_on")
 
 clock = f309.clock
 application = f309.application

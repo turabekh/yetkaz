@@ -15,6 +15,7 @@ import { availabilityView, localName, pricedPerUnit, searchQuery } from '../src/
 import type { ProductCardData } from '../src/core/api/catalog'
 import { fakeWebApp } from './telegramFake'
 import { useCatalogStore } from '../src/core/stores/catalog'
+import { useFlagsStore } from '../src/core/stores/flags'
 
 const blank = { template: '<div />' }
 
@@ -67,6 +68,7 @@ const catalogRoutes: Handler = (url) => {
 async function mountAt(path: string, locale = 'uz', layout: object = { template: '<router-view />' }) {
   const pinia = createPinia()
   setActivePinia(pinia)
+  useFlagsStore().apply('voice.orders', true)
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [

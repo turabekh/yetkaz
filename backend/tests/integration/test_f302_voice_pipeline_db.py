@@ -36,6 +36,8 @@ from app.infra.stt.elevenlabs import ElevenLabsSpeechToText
 from app.infra.voice import stt_adapters_state, voice_intake_factory
 from app.infra.worker import worker_handlers
 
+pytestmark = pytest.mark.usefixtures("voice_orders_on")
+
 clock = FixedClock()
 ALI = TelegramSender(9302001, "Ali", "uz")
 TABLES = (

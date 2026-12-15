@@ -24,6 +24,8 @@ from app.infra.db.repos.telegram import SqlCallbackRepo, SqlTelegramChatRepo, Sq
 from app.infra.voice import voice_intake_factory
 from tests.bot.test_f301_bot_voice import ALI, voice_update
 
+pytestmark = pytest.mark.usefixtures("voice_orders_on")
+
 clock = FixedClock()
 TABLES = (
     "voice_proposals",

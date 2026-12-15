@@ -83,7 +83,7 @@ describe('flag keys', () => {
   it('lists each initial flag once', () => {
     expect(new Set(flagKeys).size).toBe(flagKeys.length)
     expect([...flagKeys].sort()).toEqual(
-      ['admin.dev_page', 'auth.sms_otp', 'delivery.yandex_api', 'orders.enabled', 'pay.click', 'pay.payme', 'pos.enabled', 'voice.app_mic', 'voice.auto_propose']
+      ['admin.dev_page', 'auth.sms_otp', 'delivery.yandex_api', 'orders.enabled', 'pay.click', 'pay.payme', 'pos.enabled', 'voice.app_mic', 'voice.auto_propose', 'voice.orders']
     )
   })
 

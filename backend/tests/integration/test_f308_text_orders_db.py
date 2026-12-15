@@ -39,6 +39,8 @@ from app.infra.worker import worker_handlers
 from tests.bot.builders import location_update, message, text_update, voice_update
 from tests.integration.test_f304_matching_db import clock, shop
 
+pytestmark = pytest.mark.usefixtures("voice_orders_on")
+
 __all__ = ["shop"]
 
 SAM = 9308001

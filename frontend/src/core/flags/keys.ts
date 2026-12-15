@@ -6,6 +6,7 @@ export const flagKeys = [
   'delivery.yandex_api',
   'voice.auto_propose',
   'voice.app_mic',
+  'voice.orders',
   'pos.enabled',
   'orders.enabled'
 ] as const

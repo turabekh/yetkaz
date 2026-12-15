@@ -15,7 +15,11 @@ from app.core.voice.operator import OperatorAlerts, OperatorConsole
 from app.core.voice.proposal_message import ProposalMessageService, ProposalTapService
 from app.core.voice.proposals import ProposalService
 from app.core.voice.readback import ReadbackService, SpokenAudio, TtsSelector
-from app.infra.accounts import audit_service_factory, settings_service_factory
+from app.infra.accounts import (
+    audit_service_factory,
+    flags_service_factory,
+    settings_service_factory,
+)
 from app.infra.catalog import alias_learning_factory
 from app.infra.db.repos.catalog import SqlProductPhotoRepo, SqlProductRepo
 from app.infra.db.repos.jobs import SqlJobRepo
@@ -200,6 +204,7 @@ def app_voice_factory(clock: Clock, storage: FileStorage) -> Callable[[Any], App
     proposals = proposal_service_factory(clock)
     settings = settings_service_factory(clock)
     audit = audit_service_factory(clock)
+    flags = flags_service_factory(clock)
 
     def build(session: Any) -> AppVoiceService:
         return AppVoiceService(
@@ -211,6 +216,7 @@ def app_voice_factory(clock: Clock, storage: FileStorage) -> Callable[[Any], App
             clock,
             proposals(session),
             SqlProposalRepo(session),
+            flags(session),
         )
 
     return build

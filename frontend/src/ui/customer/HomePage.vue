@@ -9,6 +9,7 @@ import { useCatalogStore } from '../../core/stores/catalog'
 import { searchQuery } from '../../core/domain/catalog'
 import { addressesPath, customerRegisterPath, customerSignInPath, isCustomer, newAddressPath, ordersListPath } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
+import { useFlagsStore } from '../../core/stores/flags'
 import BuyAgainRow from './buyAgain/BuyAgainRow.vue'
 import { useAddressOwner } from './address/useAddressOwner'
 import { loginPath } from '../../core/auth/access'
@@ -19,6 +20,8 @@ const { t } = useI18n()
 const router = useRouter()
 const catalog = useCatalogStore()
 const session = useSessionStore()
+const flags = useFlagsStore()
+const voiceOrders = computed(() => flags.on('voice.orders'))
 const query = ref('')
 const showStaffLink = !isInTelegram() && !isAndroidShell(currentUserAgent())
 const storeName = computed(() => (catalog.homeState === 'ready' ? catalog.home?.store.name || t('catalog.storeFallback') : ''))
@@ -62,7 +65,7 @@ onMounted(() => {
     <section v-if="session.status === 'signed_out'" class="home__join" data-test="home-join">
       <div class="home__join-text">
         <h2 class="home__join-title">{{ t('catalog.joinTitle') }}</h2>
-        <p class="home__join-hint">{{ t('catalog.joinHint') }}</p>
+        <p class="home__join-hint">{{ voiceOrders ? t('catalog.joinHint') : t('catalog.joinHintNoVoice') }}</p>
       </div>
       <div class="home__join-actions">
         <router-link :to="customerSignInPath" class="home__join-btn home__join-btn--primary" data-test="home-sign-in">
@@ -76,7 +79,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <section class="home__mic" data-test="mic-block">
+    <section v-if="voiceOrders" class="home__mic" data-test="mic-block">
       <HomeVoice />
       <div class="home__mic-text">
         <h2 class="home__mic-title">{{ t('catalog.micTitle') }}</h2>

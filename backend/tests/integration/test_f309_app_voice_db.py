@@ -21,6 +21,8 @@ from tests.integration.test_f302_voice_pipeline_db import (
 )
 from tests.integration.test_f304_matching_db import shop as f304_shop
 
+pytestmark = pytest.mark.usefixtures("voice_orders_on")
+
 __all__ = ["f304_shop", "store"]
 
 

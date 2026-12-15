@@ -182,6 +182,7 @@ export default {
     addAddress: 'Manzil qoʻshing',
     joinTitle: 'Kiring yoki roʻyxatdan oʻting',
     joinHint: 'Buyurtma berish, uni kuzatish va ovoz bilan buyurtma qilish uchun.',
+    joinHintNoVoice: 'Buyurtma berish va uni kuzatish uchun.',
     micTitle: 'Nima kerak? Ayting',
     micHint: 'Tugmani bosing va roʻyxatni ayting: «ikki kilo kartoshka, bir litr yogʻ»',
     search: 'Qidirish',

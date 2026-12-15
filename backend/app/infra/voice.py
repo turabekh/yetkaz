@@ -19,7 +19,11 @@ from app.core.voice.matching import CatalogMatcher, LlmProductPicker
 from app.core.voice.parsing import LlmOrderParser
 from app.core.voice.readback import TextToSpeech, TtsSelector
 from app.core.voice.stt import SpeechToText
-from app.infra.accounts import audit_service_factory, settings_service_factory
+from app.infra.accounts import (
+    audit_service_factory,
+    flags_service_factory,
+    settings_service_factory,
+)
 from app.infra.audio.ffmpeg import FfmpegAudioConverter
 from app.infra.db.repos.accounts import SqlUserRepo
 from app.infra.db.repos.jobs import SqlJobRepo
@@ -45,6 +49,7 @@ STT_ADAPTERS = {
 def voice_intake_factory(clock: Clock) -> Callable[..., VoiceIntakeService]:
     audit = audit_service_factory(clock)
     settings = settings_service_factory(clock)
+    flags = flags_service_factory(clock)
 
     def build(session: Any, store_id: str) -> VoiceIntakeService:
         return VoiceIntakeService(
@@ -55,6 +60,7 @@ def voice_intake_factory(clock: Clock) -> Callable[..., VoiceIntakeService]:
             audit(session),
             clock,
             store_id,
+            flags(session),
             SqlProposalRepo(session),
         )
 

@@ -13,6 +13,8 @@ from app.infra.db.models import JobRow, VoiceProposalRow, VoiceRequestRow
 from tests.integration import test_f302_voice_pipeline_db as f302
 from tests.integration import test_f305_proposals_db as f305
 
+pytestmark = pytest.mark.usefixtures("voice_orders_on")
+
 committed = f305.committed
 store = f302.store
 

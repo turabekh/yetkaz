@@ -14,6 +14,7 @@ import type { AppProposal, AppVoiceApi, AppVoiceRequest } from '../src/core/api/
 import { useSessionStore } from '../src/core/stores/session'
 import { useCartStore } from '../src/core/stores/cart'
 import type { Me } from '../src/core/api/types'
+import { useFlagsStore } from '../src/core/stores/flags'
 
 class FakeRecorder implements MediaRecorderLike {
   static supported = ['audio/webm;codecs=opus']
@@ -147,6 +148,7 @@ function install(overrides: Partial<RecorderEnv> = {}) {
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  useFlagsStore().apply('voice.orders', true)
   FakeRecorder.supported = ['audio/webm;codecs=opus']
   FakeRecorder.instances = []
   clock = makeClock()
@@ -339,6 +341,7 @@ const customer: Me = { id: 'u1', username: null, full_name: 'Ali', phone: '+9989
 async function mountHome(signedIn = true, locale = 'uz') {
   const pinia = createPinia()
   setActivePinia(pinia)
+  useFlagsStore().apply('voice.orders', true)
   const session = useSessionStore()
   if (signedIn) session.$patch({ status: 'signed_in', me: customer })
   else session.$patch({ status: 'signed_out', me: null })

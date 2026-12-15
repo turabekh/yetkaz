@@ -27,7 +27,13 @@ from app.core.voice.entities import (
     VoiceRequest,
     VoiceStatus,
 )
-from app.core.voice.errors import VoiceAccountInactive, VoiceTooLarge, VoiceTooLong, VoiceTooMany
+from app.core.voice.errors import (
+    VoiceAccountInactive,
+    VoiceOrdersOff,
+    VoiceTooLarge,
+    VoiceTooLong,
+    VoiceTooMany,
+)
 from app.infra.bot import bot_services
 from tests.bot.builders import NOW, message
 
@@ -40,6 +46,7 @@ VOICE_KEYS = (
     "voice_only",
     "voice_account_inactive",
     "voice_too_many",
+    "voice_orders_off",
 )
 
 
@@ -51,6 +58,7 @@ class FakeIntake:
     inactive: bool = False
     too_many: bool = False
     follow_up: bool = False
+    orders_off: bool = False
     requests: dict[tuple[int, int], VoiceRequest] = field(default_factory=dict)
     calls: list[tuple[TelegramSender, VoiceMessage, str | None]] = field(default_factory=list)
 
@@ -58,6 +66,8 @@ class FakeIntake:
         self, sender: TelegramSender, voice: VoiceMessage, chat_locale: str | None = None
     ) -> IntakeResult:
         self.calls.append((sender, voice, chat_locale))
+        if self.orders_off:
+            raise VoiceOrdersOff()
         key = (voice.chat_id, voice.message_id)
         if key in self.requests:
             return IntakeResult(self.requests[key], False, self.locale)
@@ -92,6 +102,7 @@ class Harness:
         self.chats = InMemoryTelegramChatRepo()
         self.intake = FakeIntake()
         self.messenger = FakeMessenger()
+        self.shop_url = ""
         scope = self.voice_scope if with_voice else None
         self.dispatcher = build_dispatcher(
             BotServices(self.chat_scope, self.messenger, voice=scope)
@@ -99,7 +110,7 @@ class Harness:
         self.bot = Bot("123456:TEST")
 
     async def webapp_url(self) -> str:
-        return ""
+        return self.shop_url
 
     @asynccontextmanager
     async def chat_scope(self) -> AsyncIterator[TelegramChatService]:
@@ -296,3 +307,52 @@ async def test_voice_while_a_proposal_is_open_gets_the_follow_up_ack(
     await harness.feed(voice_update(duration=4, size=1_000))
     assert harness.texts() == [CATALOGUES[locale]["voice_ack_follow_up"]]
     assert CATALOGUES["uz"]["voice_ack_follow_up"] == "Qo\u2018shib qo\u2018yaman…"
+
+
+def test_voice_orders_off_wording_matches_the_owner_text() -> None:
+    assert CATALOGUES["uz"]["voice_orders_off"] == (
+        "Hozircha ovozli buyurtma ishlamayapti. Iltimos, mahsulotlarni do\u2018kondan tanlang."
+    )
+    assert CATALOGUES["ru"]["voice_orders_off"] == (
+        "Голосовые заказы пока не работают. Пожалуйста, выберите товары в магазине."
+    )
+
+
+@pytest.mark.parametrize("locale", ["uz", "ru"])
+async def test_voice_while_voice_orders_are_off_gets_the_note_and_no_request(
+    harness: Harness, locale: str
+) -> None:
+    harness.set_locale(locale)
+    harness.intake.orders_off = True
+    await harness.feed(voice_update())
+    assert harness.texts() == [CATALOGUES[locale]["voice_orders_off"]]
+    assert harness.intake.requests == {}
+
+
+async def test_voice_orders_off_note_falls_back_to_the_telegram_language(
+    harness: Harness,
+) -> None:
+    harness.intake.orders_off = True
+    await harness.feed(voice_update(language_code="ru"))
+    assert harness.texts() == [CATALOGUES["ru"]["voice_orders_off"]]
+
+
+async def test_voice_orders_off_note_carries_the_open_shop_button(harness: Harness) -> None:
+    harness.shop_url = "https://shop.example/app"
+    harness.intake.orders_off = True
+    await harness.feed(voice_update())
+    keyboard = harness.messenger.sent()[0].keyboard
+    assert keyboard is not None
+    shop = keyboard.rows[0][0]
+    assert shop.text == CATALOGUES["uz"]["menu_shop"]
+    assert shop.webapp_url == "https://shop.example/app"
+
+
+async def test_voice_orders_off_note_has_no_shop_button_without_a_shop_url(
+    harness: Harness,
+) -> None:
+    harness.intake.orders_off = True
+    await harness.feed(voice_update())
+    keyboard = harness.messenger.sent()[0].keyboard
+    assert keyboard is not None
+    assert all(button.webapp_url is None for row in keyboard.rows for button in row)

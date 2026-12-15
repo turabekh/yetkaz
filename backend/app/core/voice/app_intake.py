@@ -4,6 +4,7 @@ from typing import Any
 
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
+from app.core.flags.service import FlagsService
 from app.core.ids import new_id
 from app.core.jobs.registry import VOICE_PROCESS
 from app.core.jobs.service import JobsService
@@ -101,10 +102,13 @@ class AppVoiceService:
     clock: Clock
     proposals: ProposalService
     lookup: Any
+    flags: FlagsService
 
     async def precheck(
         self, store_id: str, user_id: str, size: int | None, raw_key: str | None
     ) -> VoiceRequest | None:
+        if not await self.flags.is_on("voice.orders", store_id):
+            raise VoiceAppOff()
         if not bool(await self.settings.get(APP_ENABLED_KEY, store_id)):
             raise VoiceAppOff()
         key = clean_key(raw_key)

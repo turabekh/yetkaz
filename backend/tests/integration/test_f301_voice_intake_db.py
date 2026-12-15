@@ -21,6 +21,8 @@ from app.infra.db.repos.voice import SqlVoiceRequestRepo
 from app.infra.voice import voice_intake_factory
 from app.infra.worker import worker_handlers
 
+pytestmark = pytest.mark.usefixtures("voice_orders_on")
+
 clock = FixedClock()
 ALI = TelegramSender(9301001, "Ali Valiyev", "uz")
 TABLES = ("voice_proposals", "voice_requests", "jobs", "audit_log", "config_values", "users")

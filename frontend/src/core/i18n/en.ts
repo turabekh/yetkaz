@@ -184,6 +184,7 @@ const en: Messages = {
     addAddress: 'Add an address',
     joinTitle: 'Sign in or create an account',
     joinHint: 'To place and track orders and order by voice.',
+    joinHintNoVoice: 'To place and track orders.',
     micTitle: 'What do you need? Say it',
     micHint: 'Tap the button and say your list: “two kilos of potatoes, a litre of oil”',
     search: 'Search',

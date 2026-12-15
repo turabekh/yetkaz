@@ -37,6 +37,12 @@ ENTRIES = (
         "Shows a record button in the Mini App and PWA for voice orders.",
     ),
     FlagDef(
+        "voice.orders",
+        "Voice ordering",
+        "Lets customers order by voice in the app and the Telegram bot. "
+        "When off, the microphone is hidden and voice messages are answered with a short note.",
+    ),
+    FlagDef(
         "orders.enabled",
         "Online ordering",
         "Lets customers place orders at checkout. Turn off to pause new orders; carts stay.",

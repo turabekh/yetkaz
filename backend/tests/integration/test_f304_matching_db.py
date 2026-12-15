@@ -36,6 +36,8 @@ from app.infra.inventory import inventory_service_factory
 from app.infra.voice import catalog_matcher_factory, voice_intake_factory
 from app.infra.worker import worker_handlers
 
+pytestmark = pytest.mark.usefixtures("voice_orders_on")
+
 clock = FixedClock()
 D = Decimal
 TABLES = (

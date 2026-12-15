@@ -57,6 +57,11 @@ class VoiceAppOff(Conflict):
     default_message = "Voice orders in the app are switched off."
 
 
+class VoiceOrdersOff(Conflict):
+    code = "voice.orders_off"
+    default_message = "Voice orders are switched off."
+
+
 class VoiceBadFormat(ValidationFailed):
     code = "voice.bad_format"
     default_message = "This audio format is not supported."
