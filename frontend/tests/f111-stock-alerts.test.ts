@@ -104,7 +104,8 @@ describe('F-111 admin home stock alerts widget', () => {
     expect(expiring[0]?.get('[data-test="alerts-expiring-status"]').text()).toBe('expired 3 days ago')
     expect(expiring[1]?.get('[data-test="alerts-expiring-status"]').text()).toBe('2 days left')
     expect(expiring[1]?.get('[data-test="alerts-expiring-qty"]').text()).toBe('4, until 20/11/2026')
-    expect(wrapper.get('[data-test="alerts-generated"]').text()).toContain('18/11/2026, 08:00:00')
+    expect(wrapper.get('[data-test="alerts-generated"]').text()).toMatch(/18.*08:00$/)
+    expect(wrapper.get('[data-test="alerts-run"]').attributes('aria-label')).toBe(messages.en.stockAlerts.runNow)
   })
 
   it('shows Uzbek card titles and names in the UI locale', async () => {

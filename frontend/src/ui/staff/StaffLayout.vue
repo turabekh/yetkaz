@@ -18,7 +18,6 @@ import { voicePollMs } from '../../core/domain/voice'
 useSurfaceLocale('staff')
 const { t } = useI18n()
 const $q = useQuasar()
-const compactHeader = computed(() => $q.screen.width > 0 && $q.screen.width < 480)
 const menuMode = computed(() => $q.screen.width > 0 && $q.screen.width < 600)
 const menuOpen = ref(false)
 const session = useSessionStore()
@@ -76,7 +75,7 @@ const navItems = computed(() =>
         <router-link to="/staff/profile" class="layout-profile-link" data-test="staff-profile-link" :aria-label="t('staffProfile.open')">
           <q-icon name="account_circle" size="24px" />
         </router-link>
-        <SignOutButton class="q-ml-sm" :compact="compactHeader" />
+        <SignOutButton v-if="!menuMode" class="q-ml-sm" />
       </q-toolbar>
       <div v-if="menuOpen" class="staff-nav-backdrop" data-test="staff-menu-backdrop" @click="menuOpen = false" />
       <nav id="staff-nav" class="staff-nav" :class="{ 'staff-nav--open': menuOpen }" :aria-label="t('staffHome.label')" data-test="staff-nav" @keydown.esc="menuOpen = false">
@@ -91,6 +90,7 @@ const navItems = computed(() =>
             <q-icon name="account_circle" size="22px" />
             <span class="staff-nav__label">{{ t('staffProfile.open') }}</span>
           </router-link>
+          <SignOutButton class="staff-nav__signout" block />
         </div>
       </nav>
     </q-header>
@@ -117,7 +117,8 @@ const navItems = computed(() =>
 .staff-menu-toggle:focus-visible { outline: 2px solid var(--ink-inverse); }
 .staff-menu-toggle__dot { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--attention); border: 2px solid var(--primary); }
 .staff-nav-backdrop { display: none; }
-.staff-nav__foot { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.staff-nav__signout { margin-top: var(--space-4); }
+.staff-nav__foot { display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--line); }
 .staff-nav__locale { align-self: flex-start; margin-left: var(--space-2); background: var(--primary); }
 @media (max-width: 599px) {
   .staff-layout :deep(.q-toolbar) { padding: 0 var(--space-2); }

@@ -34,7 +34,7 @@ async function mountPage(page: Component, path: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', component: blank },
+      { path: '/', name: 'customer-home', component: blank },
       { path: '/account', component: blank },
       { path: '/account/sign-in', component: blank },
       { path: '/account/register', component: blank },
@@ -270,22 +270,33 @@ describe('customer account page', () => {
 })
 
 describe('customer header', () => {
-  async function mountLayout(me: unknown) {
+  async function mountLayout(me: unknown, path = '/') {
     vi.stubGlobal('fetch', vi.fn(async () => (me ? json(me) : refusal('auth.not_signed_in', 401))))
-    const { wrapper } = await mountPage(CustomerLayout, '/')
+    const { wrapper } = await mountPage(CustomerLayout, path)
     await flushPromises()
     return wrapper
   }
 
-  it('shows Kirish when signed out', async () => {
-    const wrapper = await mountLayout(null)
-    expect(wrapper.get('[data-test="sign-in-link"]').text()).toContain(messages.uz.account.signIn)
-    expect(wrapper.find('[data-test="profile-link"]').exists()).toBe(false)
+  it('keeps Kirish and the profile link in the header on pages without the bottom navigation', async () => {
+    const guest = await mountLayout(null, '/staff')
+    expect(guest.get('[data-test="sign-in-link"]').text()).toContain(messages.uz.account.signIn)
+    expect(guest.find('[data-test="profile-link"]').exists()).toBe(false)
+    const customer = await mountLayout(customerMe, '/staff')
+    expect(customer.get('[data-test="profile-link"]').attributes('href')).toBe('/account')
+    expect(customer.find('[data-test="sign-in-link"]').exists()).toBe(false)
   })
 
-  it('shows the profile link for a signed-in customer', async () => {
+  it('leaves sign-in to the bottom navigation when signed out', async () => {
+    const wrapper = await mountLayout(null)
+    expect(wrapper.find('[data-test="sign-in-link"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="profile-link"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-test="locale-toggle"]')).toHaveLength(1)
+    expect(wrapper.get('[data-test="locale-toggle"]').text()).toBe('RU')
+  })
+
+  it('leaves the profile to the bottom navigation for a signed-in customer', async () => {
     const wrapper = await mountLayout(customerMe)
-    expect(wrapper.get('[data-test="profile-link"]').attributes('href')).toBe('/account')
+    expect(wrapper.find('[data-test="profile-link"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="sign-in-link"]').exists()).toBe(false)
   })
 })

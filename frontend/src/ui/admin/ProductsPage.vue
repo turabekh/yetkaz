@@ -84,15 +84,17 @@ onBeforeUnmount(() => {
   <q-page class="products-page">
     <AdminPageHeader :title="t('productsAdmin.title')">
       <template #action>
-        <AppButton variant="secondary" icon="o_upload_file" :label="t('productsAdmin.import')" data-test="product-import" @click="router.push({ name: 'admin-product-import' })" />
+        <button type="button" class="products-page__icon" :aria-label="t('productsAdmin.import')" data-test="product-import" @click="router.push({ name: 'admin-product-import' })">
+          <q-icon name="o_upload_file" size="24px" />
+        </button>
         <AppButton icon="o_add" :label="t('productsAdmin.add')" data-test="product-add" @click="router.push({ name: 'admin-product-new' })" />
       </template>
     </AdminPageHeader>
 
     <div class="products-page__filters">
       <label class="product-filter product-filter--search">
-        <span>{{ t('productsAdmin.search') }}</span>
-        <input v-model="searchText" type="search" data-test="product-search" @input="onSearch">
+        <q-icon class="product-filter__icon" name="o_search" size="20px" />
+        <input v-model="searchText" type="search" :aria-label="t('productsAdmin.search')" :placeholder="t('productsAdmin.search')" data-test="product-search" @input="onSearch">
       </label>
       <label class="product-filter">
         <span>{{ t('productsAdmin.category') }}</span>
@@ -120,7 +122,25 @@ onBeforeUnmount(() => {
     </div>
     <EmptyState v-else-if="products.items.length === 0" :text="t('productsAdmin.empty')" icon="o_inventory_2" data-test="product-empty" />
     <template v-else>
-      <DataTable :columns="columns" :rows="products.items" @row-click="openProduct">
+      <ul class="products-page__rows" data-test="product-rows">
+        <li v-for="row in products.items" :key="row.id">
+          <router-link :to="{ name: 'admin-product-edit', params: { id: row.id } }" class="product-row" data-test="product-row">
+            <span class="product-row__photo"><ProductPhoto :photo="row.photo" :alt="row.name_uz" /></span>
+            <span class="product-row__text">
+              <span class="product-row__name" data-test="product-row-name">{{ row.name_uz }}</span>
+              <span class="product-row__meta">
+                <span data-test="product-row-category">{{ categoryName(row) }}</span>
+                <MoneyText :amount="row.price" size="sm" data-test="product-row-price" />
+                <span class="product-row__status" :class="{ 'product-row__status--off': !row.active }" data-test="product-row-status">
+                  <q-icon :name="row.active ? 'o_check_circle' : 'o_block'" size="16px" />
+                  <span>{{ t(row.active ? 'productsAdmin.statuses.active' : 'productsAdmin.statuses.inactive') }}</span>
+                </span>
+              </span>
+            </span>
+          </router-link>
+        </li>
+      </ul>
+      <DataTable class="products-page__table" :columns="columns" :rows="products.items" @row-click="openProduct">
         <template #cell-photo="{ row }">
           <div class="product-thumb" data-test="product-thumb"><ProductPhoto :photo="row.photo" :alt="row.name_uz" /></div>
         </template>
@@ -142,25 +162,15 @@ onBeforeUnmount(() => {
         </template>
       </DataTable>
       <nav class="products-page__pager" :aria-label="t('productsAdmin.title')">
-        <span data-test="product-total">{{ t('productsAdmin.total', { count: products.total }) }}</span>
-        <AppButton
-          variant="quiet"
-          icon="o_chevron_left"
-          :label="t('productsAdmin.prev')"
-          :disabled="page <= 1"
-          data-test="product-prev"
-          @click="products.goToPage(page - 2)"
-        />
-        <span data-test="product-page">{{ t('productsAdmin.pageOf', { page, pages }) }}</span>
-        <AppButton
-          variant="quiet"
-          icon="o_chevron_right"
-          :label="t('productsAdmin.next')"
-          :disabled="page >= pages"
-          data-test="product-next"
-          @click="products.goToPage(page)"
-        />
+        <button type="button" class="products-page__icon" :aria-label="t('productsAdmin.prev')" :disabled="page <= 1" data-test="product-prev" @click="products.goToPage(page - 2)">
+          <q-icon name="o_chevron_left" size="24px" />
+        </button>
+        <span class="products-page__page" data-test="product-page">{{ t('productsAdmin.pageShort', { page, pages }) }}</span>
+        <button type="button" class="products-page__icon" :aria-label="t('productsAdmin.next')" :disabled="page >= pages" data-test="product-next" @click="products.goToPage(page)">
+          <q-icon name="o_chevron_right" size="24px" />
+        </button>
       </nav>
+      <p class="products-page__total" data-test="product-total">{{ t('productsAdmin.total', { count: products.total }) }}</p>
     </template>
   </q-page>
 </template>
@@ -171,7 +181,23 @@ onBeforeUnmount(() => {
 .products-page__status, .products-page__error { display: flex; align-items: center; gap: var(--space-2); }
 .products-page__status { color: var(--ink-2); }
 .products-page__error { color: var(--danger); flex-wrap: wrap; margin: 0; }
-.products-page__pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); font-size: var(--text-sm); }
+.products-page__pager { display: flex; align-items: center; justify-content: center; gap: var(--space-3); font-size: var(--text-sm); }
+.products-page__page { font-variant-numeric: tabular-nums; font-weight: 700; }
+.products-page__total { margin: 0; text-align: center; color: var(--ink-2); font-size: var(--text-xs); }
+.products-page__icon { flex: none; width: var(--touch); height: var(--touch); display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); cursor: pointer; }
+.products-page__icon:disabled { cursor: default; color: var(--line-strong); }
+.products-page__rows { display: none; list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.products-page__rows li + li { border-top: 1px solid var(--line); }
+.product-row { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-lg); padding: var(--space-2) var(--space-3); color: var(--ink); text-decoration: none; }
+.product-row__photo { flex: none; width: 44px; }
+.product-row__text { min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.product-row__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.product-row__meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); color: var(--ink-2); font-size: var(--text-xs); }
+.product-row__status { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); }
+.product-row__status--off { color: var(--ink-2); }
+.product-filter--search { position: relative; }
+.product-filter__icon { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
+.product-filter--search input { padding-left: var(--space-10); }
 .product-filter { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); flex: 1 1 160px; }
 .product-filter--search { flex: 2 1 240px; }
 .product-filter input, .product-filter select {
@@ -191,6 +217,7 @@ onBeforeUnmount(() => {
   .product-filter { flex: 1 1 130px; min-width: 0; }
   .product-filter--search { flex: 1 1 100%; }
   .product-filter input, .product-filter select { min-height: 44px; min-width: 0; }
-  .products-page__pager { justify-content: space-between; }
+  .products-page__rows { display: block; }
+  .products-page__table { display: none; }
 }
 </style>

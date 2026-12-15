@@ -4,11 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppButton from '../../base/AppButton.vue'
 import MoneyText from '../../base/MoneyText.vue'
-import StatusPill from '../../base/StatusPill.vue'
 import type { OrderItem } from '../../../core/api/orders'
 import { localName } from '../../../core/domain/catalog'
 import { formatMoney } from '../../../core/domain/money'
-import { orderStatusLook } from '../../../core/domain/orders'
 import { formatQty } from '../../../core/domain/quantity'
 import { unitKey } from '../../../core/domain/cart'
 import { translateErrorCode } from '../../../core/i18n/errors'
@@ -33,7 +31,6 @@ const checkout = useCheckoutStore()
 const session = useSessionStore()
 const id = computed(() => String(route.params.id ?? ''))
 const order = computed(() => (orders.current?.id === id.value ? orders.current : null))
-const look = computed(() => (order.value ? orderStatusLook(order.value.status) : null))
 const approvals = computed(() => (order.value?.status === 'awaiting_customer' ? order.value.items : []).filter((item) => item.weight_approval === 'pending' && item.request && item.request.kind !== 'substitute'))
 const substituteAsks = computed(() => (order.value?.items ?? []).filter((item) => item.status === 'pending' && item.request?.kind === 'substitute' && item.request.substitute))
 const grouped = computed(() => groupSubstitutes(order.value?.items ?? []))
@@ -182,7 +179,6 @@ watch(() => orders.cancelError, (code) => {
         <span>{{ t('orders.placed') }}</span>
       </p>
       <h1 class="order__title" data-test="order-number">{{ t('orders.number', { number: order.number }) }}</h1>
-      <StatusPill v-if="look" :tone="look.tone" :icon="look.icon" :label="t(look.key)" data-test="order-status" />
       <OrderTracking :order="order" />
       <div class="order__contact" data-test="order-contact">
         <button ref="chatTrigger" type="button" class="order__contact-btn order__contact-btn--chat" data-test="order-chat-open" @click="openChat()">
@@ -343,8 +339,7 @@ watch(() => orders.cancelError, (code) => {
 .order__field textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
 .order__count { color: var(--ink-2); font-weight: 400; }
 .order__contact { display: flex; flex-direction: column; gap: var(--space-2); }
-.order__contact-btn { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-lg); padding: var(--space-2) var(--space-4); border: 1px solid var(--primary); border-radius: var(--radius-md); background: var(--surface); color: var(--primary); font: inherit; font-size: var(--text-lg); font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
-.order__contact-btn--chat { background: var(--primary); color: var(--ink-inverse); }
+.order__contact-btn { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch); padding: var(--space-2) var(--space-4); border: 1px solid var(--primary); border-radius: var(--radius-md); background: var(--surface); color: var(--primary); font: inherit; font-size: var(--text-lg); font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
 .order__contact-label { flex: 1; min-width: 0; }
 .order__badge { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--attention); color: var(--ink-inverse); font-size: var(--text-md); font-weight: 800; }
 .order__chat { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; background: var(--surface); }

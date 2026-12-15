@@ -5,6 +5,7 @@ import type { DismissReason, VoiceCandidate } from '../../../core/api/voice'
 import type { ProductCardData } from '../../../core/api/catalog'
 import { formatMoneyAmount } from '../../../core/domain/money'
 import { formatQty } from '../../../core/domain/quantity'
+import { formatElapsed } from '../../../core/domain/elapsed'
 import { formatDuration, lineState, replyMaxChars, replyValid, requestSource, startVoicePolling, voiceClockMs, voiceSearchDebounceMs, type DraftLine } from '../../../core/domain/voice'
 import { useVoiceStore, type LiveQueueItem } from '../../../core/stores/voice'
 import AppButton from '../../base/AppButton.vue'
@@ -42,7 +43,7 @@ function unitLabel(unit: string): string {
 }
 
 function ageLabel(item: LiveQueueItem): string {
-  return item.age_minutes === 0 ? t('voiceConsole.ageNow') : t('voiceConsole.age', { n: item.age_minutes })
+  return item.age_minutes === 0 ? t('voiceConsole.ageNow') : formatElapsed(t, item.age_minutes)
 }
 
 function subtitle(item: LiveQueueItem): string {

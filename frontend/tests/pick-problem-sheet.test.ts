@@ -167,7 +167,7 @@ describe('short pick rules', () => {
 describe('picker problem sheet', () => {
   it('opens from the Muammo button with the product, the quantity and the choices in order', async () => {
     const wrapper = await openSheet()
-    expect(wrapper.get('[data-test="pick-not-found"]').text()).toBe('Muammo')
+    expect(wrapper.get('[data-test="pick-not-found"]').attributes('aria-label')).toBe('Muammo')
     expect(wrapper.get('[data-test="problem-title"]').text()).toBe('Sut · 5 dona')
     const sheet = wrapper.get('[data-test="sub-sheet"]')
     expect(sheet.findAll('.app-button').slice(0, 3).map((button) => button.text())).toEqual(['Kamroq bor', 'Umuman yoʻq', 'Oʻrniga boshqa mahsulot'])
@@ -325,13 +325,13 @@ describe('pick list header', () => {
     stub((url) => (url === '/api/staff/picking/orders/o1' ? json(list()) : undefined))
     const wrapper = await mountPage()
     expect(wrapper.get('[data-test="pick-customer"]').text()).toContain('Zara')
-    expect(wrapper.get('[data-test="pick-landmark"]').text()).toBe('Moʻljal: Bozor yonida')
-    expect(wrapper.get('[data-test="pick-payment"]').text()).toBe('Toʻlov: Naqd')
+    expect(wrapper.get('[data-test="pick-landmark"]').text()).toBe('Bozor yonida')
+    expect(wrapper.get('[data-test="pick-payment"]').text()).toBe('Naqd')
     expect(wrapper.get('[data-test="pick-note"]').text()).toBe('Izoh: Darvoza kodi 12')
     const call = wrapper.get('[data-test="pick-call"]')
-    expect(call.text()).toBe('Qoʻngʻiroq')
+    expect(call.attributes('aria-label')).toBe('Qoʻngʻiroq')
     expect(call.attributes('href')).toBe('tel:+998901234567')
-    expect(wrapper.find('.pick__contact [data-test="staff-chat-open"]').exists()).toBe(true)
+    expect(wrapper.find('.pick__head-row [data-test="staff-chat-open"]').exists()).toBe(true)
   })
 
   it('leaves out the landmark, note and call button when the server sends none', async () => {
@@ -340,7 +340,7 @@ describe('pick list header', () => {
     expect(wrapper.find('[data-test="pick-landmark"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="pick-note"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="pick-call"]').exists()).toBe(false)
-    expect(wrapper.get('[data-test="pick-payment"]').text()).toBe('Toʻlov: Naqd')
+    expect(wrapper.get('[data-test="pick-payment"]').text()).toBe('Naqd')
   })
 })
 

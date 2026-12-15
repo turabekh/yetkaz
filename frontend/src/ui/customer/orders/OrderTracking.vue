@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Order } from '../../../core/api/orders'
-import { formatOrderDate } from '../../../core/domain/orders'
+import { useFriendlyDate } from '../../base/friendlyDate'
 import { trackingOf, type StepState } from '../../../core/domain/orderTracking'
 
 const props = defineProps<{ order: Order }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const friendly = useFriendlyDate()
 const tracking = computed(() => trackingOf(props.order))
 const shown = computed(() => {
   const steps = tracking.value.steps
@@ -31,7 +32,7 @@ const stepIcon: Record<StepState, string> = { done: 'o_check_circle', current: '
     <details class="tracking__box" data-test="tracking-box">
       <summary class="tracking__now" data-test="tracking-now">
         <q-icon :name="shown.step ? stepIcon[shown.step.state] : stepIcon.upcoming" size="22px" class="tracking__now-icon" />
-        <strong v-if="shown.step" class="tracking__now-label">{{ t(`orders.status.${shown.step.status}`) }}</strong>
+        <strong v-if="shown.step" class="tracking__now-label" data-test="tracking-now-label">{{ t(`orders.status.${shown.step.status}`) }}</strong>
         <span class="tracking__now-count">{{ t('orders.tracking.step', { n: shown.n, total: shown.total }) }}</span>
         <span class="tracking__now-all">{{ t('orders.tracking.steps') }}</span>
         <q-icon name="o_expand_more" size="20px" class="tracking__chevron" />
@@ -48,7 +49,7 @@ const stepIcon: Record<StepState, string> = { done: 'o_check_circle', current: '
           <q-icon :name="stepIcon[step.state]" size="24px" class="tracking__icon" />
           <span class="tracking__label" data-test="tracking-label">{{ t(`orders.status.${step.status}`) }}</span>
           <span class="tracking__state">{{ t(`orders.tracking.state.${step.state}`) }}</span>
-          <span v-if="step.at" class="tracking__time" data-test="tracking-time">{{ formatOrderDate(step.at, locale) }}</span>
+          <span v-if="step.at" class="tracking__time" data-test="tracking-time">{{ friendly(step.at) }}</span>
         </li>
       </ol>
     </details>

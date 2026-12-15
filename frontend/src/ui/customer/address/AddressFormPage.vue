@@ -110,14 +110,16 @@ onBeforeUnmount(() => {
       <PhoneField v-model="draft.phone" />
       <p v-if="errors.phone" class="address-form__error" role="alert" data-test="phone-required-error">{{ t(errorKey(errors.phone)) }}</p>
 
-      <label class="address-form__field">
-        <span class="address-form__label">{{ t('address.street') }}</span>
-        <input v-model="draft.street" class="address-form__input" name="street" maxlength="200" autocomplete="address-line1" data-test="street">
-      </label>
-      <label class="address-form__field">
-        <span class="address-form__label">{{ t('address.house') }}</span>
-        <input v-model="draft.house" class="address-form__input" name="house" maxlength="40" data-test="house">
-      </label>
+      <div class="address-form__row" data-test="street-house-row">
+        <label class="address-form__field">
+          <span class="address-form__label">{{ t('address.street') }}</span>
+          <input v-model="draft.street" class="address-form__input" name="street" maxlength="200" autocomplete="address-line1" data-test="street">
+        </label>
+        <label class="address-form__field">
+          <span class="address-form__label">{{ t('address.house') }}</span>
+          <input v-model="draft.house" class="address-form__input" name="house" maxlength="40" data-test="house">
+        </label>
+      </div>
 
       <div class="address-form__field" role="group" :aria-label="t('address.label')">
         <span class="address-form__label">{{ t('address.label') }}</span>
@@ -149,6 +151,8 @@ onBeforeUnmount(() => {
 .address-form__title { margin: 0; font-size: var(--text-xl); font-weight: 800; }
 .address-form__fields { display: flex; flex-direction: column; gap: var(--space-4); }
 .address-form__field { display: flex; flex-direction: column; gap: var(--space-1); }
+.address-form__row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-3); }
+.address-form__row .address-form__input { width: 100%; min-width: 0; }
 .address-form__label { font-size: var(--text-md); font-weight: 600; color: var(--ink-2); }
 .address-form__input { min-height: var(--touch); box-sizing: border-box; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--text-lg); }
 .address-form__input:focus-visible { outline: 2px solid var(--primary); }

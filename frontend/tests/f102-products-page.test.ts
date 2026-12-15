@@ -133,7 +133,25 @@ describe('products list page', () => {
     expect(rows[0]?.text()).toContain('Active')
     expect(rows[1]?.text()).toContain('Inactive')
     expect(wrapper.find('[data-test="product-link"]').attributes('href')).toBe('/admin/products/p1')
-    expect(wrapper.find('[data-test="product-page"]').text()).toBe('Page 1 of 3')
+    expect(wrapper.find('[data-test="product-page"]').text()).toBe('1 / 3')
+  })
+
+  it('renders each product as one tappable phone row with category, price and status word', async () => {
+    stubApi()
+    const { wrapper, router } = await mountPage(ProductsPage, '/admin/products')
+    const rows = wrapper.findAll('[data-test="product-row"]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]?.attributes('href')).toBe('/admin/products/p1')
+    expect(rows[0]?.get('[data-test="product-row-category"]').text()).toContain('Oziq')
+    expect(rows[0]?.get('[data-test="product-row-price"]').text()).toContain('1 250 000')
+    expect(rows[0]?.get('[data-test="product-row-status"]').text()).toBe('Active')
+    expect(rows[1]?.get('[data-test="product-row-status"]').text()).toBe('Inactive')
+    expect(wrapper.get('[data-test="product-import"]').attributes('aria-label')).toBe(messages.en.productsAdmin.import)
+    expect(wrapper.get('[data-test="product-prev"]').attributes('aria-label')).toBe(messages.en.productsAdmin.prev)
+    expect(wrapper.get('[data-test="product-search"]').attributes('placeholder')).toBe(messages.en.productsAdmin.search)
+    await rows[0]?.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/admin/products/p1')
   })
 
   it('debounces search and sends the query once', async () => {

@@ -7,7 +7,7 @@ import { chatRoles, hasAnyRole } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
 import { useStaffChatUnreadStore } from '../../core/stores/staffChatUnread'
 
-const props = withDefaults(defineProps<{ orderId: string; orderNumber: number; customerName?: string | null | undefined; block?: boolean; label?: string }>(), { customerName: null, block: false, label: '' })
+const props = withDefaults(defineProps<{ orderId: string; orderNumber: number; customerName?: string | null | undefined; block?: boolean; label?: string; iconOnly?: boolean }>(), { customerName: null, block: false, label: '', iconOnly: false })
 
 const { t } = useI18n()
 const session = useSessionStore()
@@ -28,7 +28,7 @@ onBeforeUnmount(() => {
 
 <template>
   <span v-if="allowed" class="chat-entry" :class="{ 'chat-entry--block': block }" data-test="staff-chat-entry">
-    <AppButton variant="secondary" size="lg" icon="o_chat" :block="block" :label="label || t('staffChat.open')" data-test="staff-chat-open" @click="open = true" />
+    <AppButton variant="secondary" :size="iconOnly ? 'md' : 'lg'" icon="o_chat" :block="block" :icon-only="iconOnly" :label="label || t('staffChat.open')" data-test="staff-chat-open" @click="open = true" />
     <span v-if="count > 0" class="chat-entry__badge" :aria-label="t('staffChat.unread', { n: count })" data-test="staff-chat-unread">{{ count }}</span>
     <OrderChatPanel v-if="open" :order-id="orderId" :order-number="orderNumber" :customer-name="customerName" @close="open = false" />
   </span>

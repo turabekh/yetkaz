@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import ImpersonationBanner from '../base/ImpersonationBanner.vue'
-import LocaleSwitch from '../base/LocaleSwitch.vue'
+import LocaleToggle from '../base/LocaleToggle.vue'
 import { useSurfaceLocale } from '../base/surfaceLocale'
 import { useSessionStore } from '../../core/stores/session'
 import { accountPath, customerSignInPath, isCustomer } from '../../core/auth/access'
@@ -117,12 +117,12 @@ onUnmounted(() => {
           <q-icon name="o_arrow_back" size="24px" />
         </button>
         <q-toolbar-title data-test="layout-title"><router-link to="/" data-test="layout-home-link" class="customer-header__home" :title="t('auth.home')">{{ title }}</router-link></q-toolbar-title>
-        <LocaleSwitch />
-        <router-link v-if="signedInCustomer" data-test="profile-link" class="customer-header__link" :to="accountPath" :aria-label="t('account.profile')">
+        <LocaleToggle />
+        <router-link v-if="!showTabBar && signedInCustomer" data-test="profile-link" class="customer-header__link" :to="accountPath" :aria-label="t('account.profile')">
           <q-icon name="account_circle" size="24px" />
           <span>{{ t('account.profile') }}</span>
         </router-link>
-        <router-link v-else-if="session.status === 'signed_out'" data-test="sign-in-link" class="customer-header__link" :to="customerSignInPath">
+        <router-link v-else-if="!showTabBar && session.status === 'signed_out'" data-test="sign-in-link" class="customer-header__link" :to="customerSignInPath">
           <q-icon name="login" size="24px" />
           <span>{{ t('account.signIn') }}</span>
         </router-link>

@@ -6,7 +6,7 @@ import { localName } from '../../../core/domain/catalog'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { useBuyAgainStore } from '../../../core/stores/buyAgain'
 
-const props = withDefaults(defineProps<{ orderId: string; block?: boolean }>(), { block: false })
+const props = withDefaults(defineProps<{ orderId: string; block?: boolean; compact?: boolean }>(), { block: false, compact: false })
 const { t, locale } = useI18n()
 const buyAgain = useBuyAgainStore()
 const outcome = computed(() => (buyAgain.outcome?.orderId === props.orderId ? buyAgain.outcome : null))
@@ -23,11 +23,13 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="reorder" data-test="reorder">
+  <div class="reorder" :class="{ 'reorder--compact': compact }" data-test="reorder">
     <AppButton
-      variant="secondary"
+      class="reorder__button"
       icon="o_replay"
       :block="block"
+      :icon-only="compact"
+      :variant="compact ? 'quiet' : 'secondary'"
       :loading="busy"
       :disabled="buyAgain.reorderingId !== null"
       :label="busy ? t('buyAgain.reordering') : t('buyAgain.reorder')"
@@ -61,6 +63,9 @@ onUnmounted(() => {
 
 <style scoped>
 .reorder { display: flex; flex-direction: column; gap: var(--space-2); }
+.reorder--compact { display: contents; }
+.reorder--compact .reorder__button { grid-column: 2; grid-row: 1; align-self: center; padding: 0; }
+.reorder--compact .reorder__live, .reorder--compact .reorder__line--error { grid-column: 1 / -1; padding-bottom: var(--space-3); }
 .reorder__notice { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .reorder__live:empty { display: none; }
 .reorder__line { display: flex; align-items: center; gap: var(--space-2); margin: 0; }

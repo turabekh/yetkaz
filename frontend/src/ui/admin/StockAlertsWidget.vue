@@ -3,16 +3,17 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ExpiringAlert, LowStockAlert } from '../../core/api/stockAlerts'
 import type { ProductUnit } from '../../core/api/products'
-import { formatAuditTime } from '../../core/domain/audit'
 import { alertRowLimit, expiryMessage, formatExpiryDate } from '../../core/domain/stockAlerts'
 import { qtyText, showsUnit, stockStatusView } from '../../core/domain/stockOverview'
 import { useStockAlertsStore } from '../../core/stores/stockAlerts'
 import AppButton from '../base/AppButton.vue'
+import { useFriendlyDate } from '../base/friendlyDate'
 import EmptyState from '../base/EmptyState.vue'
 import StatusPill from '../base/StatusPill.vue'
 
 const { t, locale } = useI18n()
 const store = useStockAlertsStore()
+const friendly = useFriendlyDate()
 
 const lowRows = computed(() => store.low.slice(0, alertRowLimit))
 const expiringRows = computed(() => store.expiring.slice(0, alertRowLimit))
@@ -44,8 +45,12 @@ onBeforeUnmount(() => {
   <section class="stock-alerts" data-test="stock-alerts">
     <header class="stock-alerts__head">
       <h2 class="stock-alerts__title">{{ t('stockAlerts.title') }}</h2>
-      <AppButton variant="secondary" icon="o_refresh" :label="t('stockAlerts.runNow')" :loading="store.running" :disabled="store.running" data-test="alerts-run" @click="store.runNow()" />
+      <button type="button" class="stock-alerts__run" :aria-label="t('stockAlerts.runNow')" :aria-busy="store.running" :disabled="store.running" data-test="alerts-run" @click="store.runNow()">
+        <q-spinner v-if="store.running" size="20px" />
+        <q-icon v-else name="o_refresh" size="24px" />
+      </button>
     </header>
+    <slot />
     <p v-if="store.runResult === 'queued'" class="stock-alerts__muted" role="status" data-test="alerts-run-result">{{ t('stockAlerts.queued') }}</p>
     <p v-else-if="store.runResult === 'alreadyQueued'" class="stock-alerts__muted" role="status" data-test="alerts-run-result">{{ t('stockAlerts.alreadyQueued') }}</p>
     <p v-else-if="store.runResult === 'failed'" class="stock-alerts__error" role="alert" data-test="alerts-run-result">{{ t('stockAlerts.runFailed') }}</p>
@@ -61,7 +66,7 @@ onBeforeUnmount(() => {
     </div>
     <EmptyState v-else-if="store.run === null" :text="t('stockAlerts.noRun')" data-test="alerts-empty" />
     <template v-else>
-      <p class="stock-alerts__muted" data-test="alerts-generated">{{ t('stockAlerts.generatedAt', { time: formatAuditTime(store.run.generated_at, locale) }) }}</p>
+      <p class="stock-alerts__muted stock-alerts__muted--small" data-test="alerts-generated">{{ t('stockAlerts.generatedAt', { time: friendly(store.run.generated_at) }) }}</p>
       <div class="stock-alerts__cards">
         <article class="stock-alerts__card" data-test="alerts-low">
           <header class="stock-alerts__card-head">
@@ -105,7 +110,10 @@ onBeforeUnmount(() => {
 <style scoped>
 .stock-alerts { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-4); }
 .stock-alerts__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
-.stock-alerts__title { font-size: var(--text-xl); margin: 0; }
+.stock-alerts__title { font-size: var(--text-lg); margin: 0; }
+.stock-alerts__run { flex: none; width: var(--touch); height: var(--touch); display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); cursor: pointer; }
+.stock-alerts__run:disabled { cursor: default; color: var(--ink-2); }
+.stock-alerts__muted--small { font-size: var(--text-xs); }
 .stock-alerts__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-3); }
 .stock-alerts__card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .stock-alerts__card-head { display: flex; align-items: center; justify-content: space-between; }

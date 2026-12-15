@@ -4,19 +4,21 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { adminOrderStatuses, orderSources, paymentMethods, type AdminOrderRow, type AdminOrderStatus, type PaymentStatus } from '../../../core/api/adminOrders'
 import type { PaymentMethod } from '../../../core/api/orders'
-import { formatOrderDate, orderStatusLook } from '../../../core/domain/orders'
+import { telLink } from '../../../core/domain/adminOrders'
+import { orderStatusLook } from '../../../core/domain/orders'
 import { rangePresets, type RangePreset } from '../../../core/domain/reportRange'
 import { searchDebounceMs } from '../../../core/domain/stockOverview'
 import { parseOrdersRouteQuery } from '../../../core/domain/dashboard'
 import { useAdminOrdersStore } from '../../../core/stores/adminOrders'
 import AdminPageHeader from '../AdminPageHeader.vue'
 import AppButton from '../../base/AppButton.vue'
-import DataTable, { type DataColumn } from '../../base/DataTable.vue'
 import EmptyState from '../../base/EmptyState.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
+import { useFriendlyDate } from '../../base/friendlyDate'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const friendly = useFriendlyDate()
 const router = useRouter()
 const route = useRoute()
 const routeFilters = parseOrdersRouteQuery(route.query)
@@ -29,27 +31,11 @@ const search = ref(store.q)
 let timer: ReturnType<typeof setTimeout> | null = null
 const paymentStatuses: PaymentStatus[] = ['unpaid', 'paid']
 
-const columns = computed<DataColumn[]>(() => [
-  { key: 'number', label: t('adminOrders.columns.number') },
-  { key: 'time', label: t('adminOrders.columns.time') },
-  { key: 'customer', label: t('adminOrders.columns.customer') },
-  { key: 'items', label: t('adminOrders.columns.items'), numeric: true },
-  { key: 'total', label: t('adminOrders.columns.total'), numeric: true },
-  { key: 'status', label: t('adminOrders.columns.status') },
-  { key: 'payment', label: t('adminOrders.columns.payment') }
-])
+const filtersOpen = ref(false)
+const activeFilters = computed(() => [store.preset || store.from || store.to, store.source, store.paymentMethod, store.paymentStatus].filter(Boolean).length)
 
 function chipLabel(status: AdminOrderStatus): string {
   return t('adminOrders.chip', { label: t(`adminOrders.status.${status}`), count: store.counts[status] ?? 0 })
-}
-
-function customerText(row: AdminOrderRow): string {
-  const name = row.customer.name ?? t('adminOrders.noName')
-  return row.customer.phone ? t('adminOrders.customer', { name, phone: row.customer.phone }) : name
-}
-
-function paymentText(row: AdminOrderRow): string {
-  return t('adminOrders.payment', { method: t(`adminOrders.paymentMethods.${row.payment_method}`), status: t(`adminOrders.paymentStatuses.${row.payment_status}`) })
 }
 
 function onSearch(value: string) {
@@ -83,7 +69,7 @@ onBeforeUnmount(() => {
 
 <template>
   <q-page class="orders-page">
-    <AdminPageHeader :title="t('adminOrders.title')" :intro="t('adminOrders.intro')" />
+    <AdminPageHeader :title="t('adminOrders.title')" />
 
     <div class="orders-page__chips" data-test="orders-chips">
       <button type="button" class="orders-page__chip" :class="{ 'orders-page__chip--active': store.statuses.length === 0 }" :aria-pressed="store.statuses.length === 0" data-test="orders-chip-all" @click="store.clearStatuses()">
@@ -103,11 +89,18 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <div class="orders-page__filters">
+    <div class="orders-page__search">
       <label class="orders-page__field orders-page__field--wide">
         <span class="orders-page__sr">{{ t('adminOrders.search') }}</span>
         <input type="search" :value="search" :placeholder="t('adminOrders.searchPlaceholder')" data-test="orders-search" @input="onSearch(($event.target as HTMLInputElement).value)">
       </label>
+      <button type="button" class="orders-page__filter-toggle" :class="{ 'orders-page__filter-toggle--on': filtersOpen }" :aria-label="t('adminOrders.filters')" :aria-expanded="filtersOpen" aria-controls="orders-filters" data-test="orders-filter-toggle" @click="filtersOpen = !filtersOpen">
+        <q-icon name="o_tune" size="24px" />
+        <span v-if="activeFilters > 0" class="orders-page__badge" data-test="orders-filter-count">{{ activeFilters }}</span>
+      </button>
+    </div>
+
+    <div v-show="filtersOpen" id="orders-filters" class="orders-page__filters" data-test="orders-filters">
       <label class="orders-page__field">
         <span class="orders-page__sr">{{ t('adminOrders.period') }}</span>
         <select :value="rangeValue" data-test="orders-range" @change="onPreset(($event.target as HTMLSelectElement).value)">
@@ -149,17 +142,29 @@ onBeforeUnmount(() => {
       <AppButton variant="secondary" :label="t('adminOrders.retry')" @click="store.load()" />
     </div>
     <EmptyState v-else-if="store.items.length === 0" :text="t('adminOrders.empty')" data-test="orders-empty" />
-    <DataTable v-else stacked :columns="columns" :rows="store.items" @row-click="open">
-      <template #cell-number="{ row }"><span class="orders-page__number" data-test="order-number">{{ t('adminOrders.number', { number: row.number }) }}</span></template>
-      <template #cell-time="{ row }"><span data-test="order-time">{{ formatOrderDate(row.placed_at, locale) }}</span></template>
-      <template #cell-customer="{ row }"><span data-test="order-customer">{{ customerText(row) }}</span></template>
-      <template #cell-items="{ row }"><span data-test="order-items">{{ row.item_count }}</span></template>
-      <template #cell-total="{ row }"><MoneyText :amount="row.total" size="sm" data-test="order-total" /></template>
-      <template #cell-status="{ row }">
-        <StatusPill :tone="orderStatusLook(row.status).tone" :icon="orderStatusLook(row.status).icon" :label="t(`adminOrders.status.${row.status}`)" data-test="order-status" />
-      </template>
-      <template #cell-payment="{ row }"><span data-test="order-payment">{{ paymentText(row) }}</span></template>
-    </DataTable>
+    <ul v-else class="orders-page__list" data-test="orders-list">
+      <li v-for="row in store.items" :key="row.id" class="orders-page__row" role="link" tabindex="0" data-test="order-row" @click="open(row)" @keydown.enter.self="open(row)">
+        <div class="orders-page__line orders-page__line--head">
+          <span class="orders-page__number" data-test="order-number">{{ t('adminOrders.number', { number: row.number }) }}</span>
+          <StatusPill :tone="orderStatusLook(row.status).tone" :icon="orderStatusLook(row.status).icon" :label="t(`adminOrders.status.${row.status}`)" data-test="order-status" />
+          <MoneyText class="orders-page__total" :amount="row.total" size="sm" data-test="order-total" />
+        </div>
+        <div class="orders-page__line" data-test="order-customer">
+          <span class="orders-page__name">{{ row.customer.name ?? t('adminOrders.noName') }}</span>
+          <a v-if="row.customer.phone" class="orders-page__phone" :href="telLink(row.customer.phone)" :aria-label="t('adminOrders.call', { phone: row.customer.phone })" data-test="order-phone" @click.stop @keydown.enter.stop>{{ row.customer.phone }}</a>
+        </div>
+        <div class="orders-page__line orders-page__line--meta">
+          <span data-test="order-time">{{ friendly(row.placed_at) }}</span>
+          <span data-test="order-items">{{ t('adminOrders.itemCount', { n: row.item_count }) }}</span>
+          <span data-test="order-payment">{{ t(`adminOrders.paymentMethods.${row.payment_method}`) }}</span>
+          <span v-if="row.payment_status === 'unpaid'" class="orders-page__unpaid" data-test="order-unpaid">
+            <q-icon name="o_error_outline" size="16px" />
+            <span>{{ t('adminOrders.paymentStatuses.unpaid') }}</span>
+          </span>
+          <q-icon v-else class="orders-page__paid" name="o_check_circle" size="16px" role="img" :aria-label="t('adminOrders.paymentStatuses.paid')" data-test="order-paid" />
+        </div>
+      </li>
+    </ul>
     <p v-if="store.moreFailed" class="orders-page__error" role="alert" data-test="orders-more-error">
       <q-icon name="o_error" size="20px" />
       <span>{{ t('adminOrders.loadMoreError') }}</span>
@@ -181,6 +186,22 @@ onBeforeUnmount(() => {
 .orders-page__muted { color: var(--ink-2); font-size: var(--text-sm); }
 .orders-page__error { color: var(--danger); }
 .orders-page__number { font-weight: 700; }
+.orders-page__search { display: flex; align-items: center; gap: var(--space-2); }
+.orders-page__filter-toggle { position: relative; flex: none; width: var(--touch); height: var(--touch); display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); cursor: pointer; }
+.orders-page__filter-toggle--on { border-color: var(--ink); background: var(--surface-2); }
+.orders-page__badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 var(--space-1); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-pill); background: var(--primary); color: var(--ink-inverse); font-size: var(--text-xs); font-weight: 700; }
+.orders-page__list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.orders-page__row { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); cursor: pointer; }
+.orders-page__row + .orders-page__row { border-top: 1px solid var(--line); }
+.orders-page__row:hover, .orders-page__row:focus-visible { background: var(--surface-2); outline: none; }
+.orders-page__line { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--text-sm); color: var(--ink); }
+.orders-page__line--head { font-size: var(--text-md); }
+.orders-page__total { margin-left: auto; font-weight: 700; }
+.orders-page__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orders-page__phone { flex: none; margin: calc(var(--space-3) * -1) 0; padding: var(--space-3) var(--space-2); color: var(--info); font-variant-numeric: tabular-nums; text-decoration: none; }
+.orders-page__line--meta { flex-wrap: wrap; column-gap: var(--space-3); color: var(--ink-2); font-size: var(--text-xs); }
+.orders-page__unpaid { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--attention); font-weight: 700; }
+.orders-page__paid { color: var(--primary); }
 @media (max-width: 599px) {
   .orders-page { padding: var(--space-3) var(--space-4) var(--space-4); gap: var(--space-3); }
   .orders-page__chips { flex-wrap: nowrap; margin: 0 calc(var(--space-4) * -1); padding: 0 var(--space-4); overflow-x: auto; scrollbar-width: none; }
@@ -188,7 +209,6 @@ onBeforeUnmount(() => {
   .orders-page__chip { flex: none; min-height: 40px; padding: 0 var(--space-3); white-space: nowrap; }
   .orders-page__filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .orders-page__field { min-width: 0; }
-  .orders-page__field--wide { grid-column: 1 / -1; }
-  .orders-page__field input, .orders-page__field select { min-height: 44px; font-size: var(--text-sm); }
+    .orders-page__field input, .orders-page__field select { min-height: 44px; font-size: var(--text-sm); }
 }
 </style>

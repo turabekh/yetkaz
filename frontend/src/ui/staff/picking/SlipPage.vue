@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { usePackingStore } from '../../../core/stores/packing'
@@ -23,6 +23,8 @@ const orderId = computed(() => String(route.params.id ?? ''))
 const slip = computed(() => (store.slip?.id === orderId.value ? store.slip : null))
 const paid = computed(() => (slip.value ? isPrepaid(slip.value) : false))
 const ru = computed(() => locale.value === 'ru')
+const itemsOpen = ref(false)
+let openedForPrint = false
 
 function unit(value: string) {
   return t(`cart.units.${value}`)
@@ -51,12 +53,34 @@ function back() {
   if (typeof previous === 'string' && !previous.startsWith('/staff/picking')) return router.back()
   void router.push(slipBackTarget(route.query.from, orderId.value))
 }
-function print() {
+function onItemsToggle(event: Event) {
+  itemsOpen.value = (event.target as HTMLDetailsElement).open
+}
+function openForPrint() {
+  if (itemsOpen.value) return
+  itemsOpen.value = true
+  openedForPrint = true
+}
+function closeAfterPrint() {
+  if (openedForPrint) itemsOpen.value = false
+  openedForPrint = false
+}
+async function print() {
+  openForPrint()
+  await nextTick()
   window.print()
 }
 watch(orderId, load, { immediate: true })
-onMounted(() => document.body.classList.add(printClass))
-onBeforeUnmount(() => document.body.classList.remove(printClass))
+onMounted(() => {
+  document.body.classList.add(printClass)
+  window.addEventListener('beforeprint', openForPrint)
+  window.addEventListener('afterprint', closeAfterPrint)
+})
+onBeforeUnmount(() => {
+  document.body.classList.remove(printClass)
+  window.removeEventListener('beforeprint', openForPrint)
+  window.removeEventListener('afterprint', closeAfterPrint)
+})
 </script>
 
 <template>
@@ -77,9 +101,8 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
       <p v-if="slip.bag_count" class="slip__bags" data-test="slip-bags"><q-icon name="shopping_bag" size="22px" />{{ t('picking.slip.bags', { n: slip.bag_count }) }}</p>
 
       <section class="slip__section" data-test="slip-customer">
-        <h2 class="slip__h">{{ t('picking.slip.customer') }}</h2>
         <p class="slip__strong">{{ slip.customer.first_name ?? t('picking.slip.customerUnknown') }}</p>
-        <a v-if="slip.customer.phone" class="slip__link" :href="telLink(slip.customer.phone)" data-test="slip-phone">{{ slip.customer.phone }}</a>
+        <a v-if="slip.customer.phone" class="slip__link" :href="telLink(slip.customer.phone)" data-test="slip-phone"><q-icon class="no-print" name="o_call" size="20px" /><span>{{ slip.customer.phone }}</span></a>
       </section>
 
       <section class="slip__section" data-test="slip-address">
@@ -89,8 +112,8 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
         <p v-if="slip.note" data-test="slip-note">{{ t('picking.slip.note', { note: slip.note }) }}</p>
       </section>
 
-      <section class="slip__section">
-        <h2 class="slip__h">{{ t('picking.slip.lines') }}</h2>
+      <details class="slip__items" :open="itemsOpen" data-test="slip-items" @toggle="onItemsToggle">
+        <summary class="slip__summary" data-test="slip-items-summary"><q-icon name="o_shopping_basket" size="20px" /><span>{{ t('picking.slip.itemsCount', { n: slip.lines.length }) }}</span><q-icon class="slip__summary-chevron" name="o_expand_more" size="24px" /></summary>
         <ul class="slip__lines">
           <li v-for="line in slip.lines" :key="line.id" class="slip__line" :data-status="line.status" data-test="slip-line">
             <div class="slip__line-text">
@@ -103,7 +126,7 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
             <MoneyText :amount="line.line_total" size="md" />
           </li>
         </ul>
-      </section>
+      </details>
 
       <section v-if="slip.changes.length > 0" class="slip__section" data-test="slip-changes">
         <h2 class="slip__h">{{ t('picking.slip.changes') }}</h2>
@@ -148,7 +171,13 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
 .slip__h { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
 .slip__strong { font-weight: 700; }
 .slip__muted { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
-.slip__link { min-height: var(--touch); display: inline-flex; align-items: center; color: var(--primary); font-weight: 700; }
+.slip__link { min-height: var(--touch); display: inline-flex; align-items: center; gap: var(--space-2); color: var(--primary); font-weight: 700; }
+.slip__section[data-test="slip-customer"] { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.slip__items { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.slip__summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch); font-weight: 700; cursor: pointer; list-style: none; }
+.slip__summary::-webkit-details-marker { display: none; }
+.slip__summary-chevron { margin-left: auto; color: var(--ink-2); }
+.slip__items[open] .slip__summary-chevron { transform: rotate(180deg); }
 .slip__lines, .slip__changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .slip__line { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); }
 .slip__line-text { display: flex; flex-direction: column; min-width: 0; }
@@ -162,6 +191,9 @@ onBeforeUnmount(() => document.body.classList.remove(printClass))
   .slip__sheet { margin: 0; border: 0; background: white; color: black; }
   .slip__collect { background: white; border-color: black; color: black; }
   .slip__muted, .slip__h, .slip__link { color: black; }
+  .slip__items { border: 0; }
+  .slip__summary-chevron { display: none; }
+  .slip__items::details-content { content-visibility: visible; display: block; }
 }
 </style>
 

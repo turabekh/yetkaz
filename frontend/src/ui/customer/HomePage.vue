@@ -7,14 +7,11 @@ import CatalogStatus from './catalog/CatalogStatus.vue'
 import CategoryTiles from './catalog/CategoryTiles.vue'
 import { useCatalogStore } from '../../core/stores/catalog'
 import { searchQuery } from '../../core/domain/catalog'
-import { addressesPath, customerRegisterPath, customerSignInPath, isCustomer, newAddressPath, ordersListPath } from '../../core/auth/access'
+import { addressesPath, customerRegisterPath, customerSignInPath, newAddressPath } from '../../core/auth/access'
 import { useSessionStore } from '../../core/stores/session'
 import { useFlagsStore } from '../../core/stores/flags'
 import BuyAgainRow from './buyAgain/BuyAgainRow.vue'
 import { useAddressOwner } from './address/useAddressOwner'
-import { loginPath } from '../../core/auth/access'
-import { currentUserAgent, isAndroidShell } from '../../core/androidShell'
-import { isInTelegram } from '../../core/telegram'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -23,9 +20,6 @@ const session = useSessionStore()
 const flags = useFlagsStore()
 const voiceOrders = computed(() => flags.on('voice.orders'))
 const query = ref('')
-const showStaffLink = !isInTelegram() && !isAndroidShell(currentUserAgent())
-const storeName = computed(() => (catalog.homeState === 'ready' ? catalog.home?.store.name || t('catalog.storeFallback') : ''))
-const ordersPath = computed(() => (isCustomer(session.roles) ? ordersListPath : customerSignInPath))
 const categories = computed(() => catalog.home?.categories ?? [])
 const { addresses } = useAddressOwner()
 const addressPath = computed(() => (addresses.defaultAddress || (addresses.state === 'ready' && addresses.items.length > 0) ? addressesPath : newAddressPath))
@@ -43,19 +37,11 @@ onMounted(() => {
 
 <template>
   <q-page class="home">
-    <header class="home__head">
-      <div class="home__head-text">
-        <h1 class="home__store" :class="{ 'home__store--pending': !storeName }" :aria-busy="!storeName" data-test="store-name">{{ storeName }}</h1>
-        <router-link :to="addressPath" class="home__address" data-test="address-link">
-          <q-icon name="o_place" size="16px" />
-          <span class="home__address-text" data-test="address-text">{{ addressText }}</span>
-          <q-icon name="o_expand_more" size="14px" data-test="address-chevron" />
-        </router-link>
-      </div>
-      <router-link :to="ordersPath" class="home__orders" :aria-label="t('catalog.myOrders')" data-test="orders-link">
-        <q-icon name="o_receipt_long" size="22px" />
-      </router-link>
-    </header>
+    <router-link :to="addressPath" class="home__address" data-test="address-link">
+      <q-icon name="o_place" size="16px" />
+      <span class="home__address-text" data-test="address-text">{{ addressText }}</span>
+      <q-icon name="o_expand_more" size="14px" data-test="address-chevron" />
+    </router-link>
 
     <form class="home__search" role="search" data-test="search-form" @submit.prevent="submitSearch">
       <q-icon name="o_search" size="20px" class="home__search-icon" />
@@ -95,25 +81,14 @@ onMounted(() => {
         <CategoryTiles :tiles="categories" />
       </CatalogStatus>
     </section>
-
-    <router-link v-if="showStaffLink" :to="loginPath" class="home__staff" data-test="staff-sign-in-link">
-      <q-icon name="o_badge" size="18px" />
-      <span>{{ t('customerNav.staffSignIn') }}</span>
-    </router-link>
   </q-page>
 </template>
 
 <style scoped>
 .home { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-5); }
-.home__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.home__head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.home__store--pending { min-height: 26px; min-width: 160px; border-radius: var(--radius-sm); background: var(--surface-2); }
-.home__orders { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: var(--touch); height: var(--touch); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); }
-.home__orders:focus-visible { outline: 2px solid var(--primary); }
-.home__store { margin: 0; font-size: var(--text-xl); font-weight: 800; line-height: 26px; }
-.home__address { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); text-decoration: none; align-self: flex-start; }
+.home__address { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); text-decoration: none; align-self: flex-start; max-width: 100%; }
 .home__address:focus-visible { outline: 2px solid var(--primary); }
-.home__address-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.home__address-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .home__mic { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--primary); color: var(--ink-inverse); }
 .home__mic :deep(.mic__caption) { color: var(--ink-inverse); }
 .home__mic-text { display: flex; flex-direction: column; gap: var(--space-1); }
@@ -134,8 +109,6 @@ onMounted(() => {
 .home__join-btn--primary { background: var(--primary); color: var(--ink-inverse); }
 .home__join-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .home__join-actions { flex-wrap: nowrap; }
-.home__staff { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); align-self: center; min-height: var(--touch); padding: 0 var(--space-3); color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
-.home__staff:focus-visible { outline: 2px solid var(--primary); }
 @media (max-width: 480px) {
   .home__join-hint { display: none; }
 }

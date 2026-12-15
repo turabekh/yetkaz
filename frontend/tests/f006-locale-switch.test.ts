@@ -50,15 +50,16 @@ describe('locale switch in layouts', () => {
   it('customer layout starts in Uzbek and switching changes visible text and survives a fresh mount', async () => {
     const wrapper = mountLayout(CustomerLayout)
     expect(wrapper.text()).toContain(messages.uz.customer.title)
-    expect(optionCodes(wrapper)).toEqual(['uz', 'ru'])
-    expect(wrapper.get('[data-locale="uz"]').attributes('aria-pressed')).toBe('true')
+    expect(optionCodes(wrapper)).toEqual(['ru'])
+    expect(wrapper.get('[data-locale="ru"]').text()).toBe('RU')
 
     await wrapper.get('[data-locale="ru"]').trigger('click')
 
     expect(wrapper.text()).toContain(messages.ru.customer.title)
     expect(wrapper.text()).not.toContain(messages.uz.customer.title)
     expect(document.documentElement.lang).toBe('ru')
-    expect(wrapper.get('[data-locale="ru"]').attributes('aria-pressed')).toBe('true')
+    expect(optionCodes(wrapper)).toEqual(['uz'])
+    expect(wrapper.get('[data-locale="uz"]').text()).toBe('UZ')
     wrapper.unmount()
 
     const fresh = mountLayout(CustomerLayout)

@@ -121,7 +121,7 @@ describe('home page without voice ordering', () => {
     const wrapper = await mountHome(true)
     const page = wrapper.get('.home').element
     const blocks = Array.from(page.children).map((el) => el.getAttribute('data-test') ?? el.tagName.toLowerCase())
-    expect(blocks).toEqual(['header', 'search-form', 'buy-again-row-stub', 'categories', 'staff-sign-in-link'])
+    expect(blocks).toEqual(['address-link', 'search-form', 'buy-again-row-stub', 'categories'])
     wrapper.unmount()
   })
 

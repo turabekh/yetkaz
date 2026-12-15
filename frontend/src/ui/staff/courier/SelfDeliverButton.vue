@@ -34,7 +34,6 @@ async function take() {
       data-test="self-deliver-action"
       @click="take()"
     />
-    <p class="self-deliver__hint">{{ t('selfDelivery.hint') }}</p>
     <p v-if="error" class="self-deliver__error" role="alert" data-test="self-deliver-error">
       <q-icon name="o_error" size="20px" />
       <span>{{ error }}</span>
@@ -44,6 +43,5 @@ async function take() {
 
 <style scoped>
 .self-deliver { display: flex; flex-direction: column; gap: var(--space-1); }
-.self-deliver__hint { margin: 0; color: var(--ink-2); font-size: var(--text-sm); }
 .self-deliver__error { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--danger); }
 </style>

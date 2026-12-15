@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { dashboardRanges, type DashboardRange } from '../../core/api/dashboard'
 import { dashboardRoles, hasAnyRole } from '../../core/auth/access'
 import { dashboardLinks, durationMinutes, type StockAlertFilter } from '../../core/domain/dashboard'
+import { friendlyDate } from '../../core/domain/friendlyDate'
 import { useDashboardStore } from '../../core/stores/dashboard'
+import { useFlagsStore } from '../../core/stores/flags'
 import { useSessionStore } from '../../core/stores/session'
 import AppButton from '../base/AppButton.vue'
 import MoneyText from '../base/MoneyText.vue'
@@ -14,6 +16,23 @@ import StockAlertsWidget from './StockAlertsWidget.vue'
 const { t } = useI18n()
 const store = useDashboardStore()
 const session = useSessionStore()
+const flags = useFlagsStore()
+const voiceOn = computed(() => flags.on('voice.orders'))
+
+function dayText(day: string): string {
+  const value = friendlyDate(`${day}T12:00:00+05:00`, new Date())
+  const parts = day.split('-').map(Number)
+  if (!value || parts.length !== 3) return day
+  if (value.kind === 'today') return t('dashboard.periodToday')
+  return t('dashboard.day', { day: parts[2], month: t(`dates.month.m${parts[1]}`) })
+}
+
+const periodText = computed(() => {
+  const summary = store.summary
+  if (!summary) return ''
+  if (summary.from === summary.to) return dayText(summary.from)
+  return t('dashboard.period', { from: dayText(summary.from), to: dayText(summary.to) })
+})
 const canSee = computed(() => hasAnyRole(session.roles, dashboardRoles))
 const links = computed(() => (store.summary ? dashboardLinks(store.summary) : null))
 const stockFilters: StockAlertFilter[] = ['low', 'out', 'negative']
@@ -58,7 +77,7 @@ onMounted(() => {
             {{ t(`dashboard.ranges.${range}`) }}
           </button>
         </div>
-        <span v-if="store.summary" class="dash__period" data-test="dash-period">{{ t('dashboard.period', { from: store.summary.from, to: store.summary.to }) }}</span>
+        <span v-if="store.summary" class="dash__period" data-test="dash-period">{{ periodText }}</span>
       </div>
 
       <p v-if="store.state === 'loading' && !store.summary" class="dash__muted" data-test="dash-loading">
@@ -79,16 +98,14 @@ onMounted(() => {
         <div class="dash__tile" data-test="dash-revenue">
           <span class="dash__label">{{ t('dashboard.revenue') }}</span>
           <MoneyText :amount="store.summary.revenue_total" size="3xl" data-test="dash-revenue-total" />
-          <div class="dash__parts">
-            <RouterLink :to="links.revenueOnline" class="dash__part" data-test="dash-revenue-online">
-              <span class="dash__label">{{ t('dashboard.online') }}</span>
-              <MoneyText :amount="store.summary.revenue_online" size="md" />
-            </RouterLink>
-            <RouterLink :to="links.revenueInstore" class="dash__part" data-test="dash-revenue-instore">
-              <span class="dash__label">{{ t('dashboard.instore') }}</span>
-              <MoneyText :amount="store.summary.revenue_instore" size="md" />
-            </RouterLink>
-          </div>
+          <RouterLink :to="links.revenueOnline" class="dash__subline" data-test="dash-revenue-online">
+            <span>{{ t('dashboard.online') }}</span>
+            <MoneyText :amount="store.summary.revenue_online" size="sm" />
+          </RouterLink>
+          <RouterLink :to="links.revenueInstore" class="dash__subline" data-test="dash-revenue-instore">
+            <span>{{ t('dashboard.instore') }}</span>
+            <MoneyText :amount="store.summary.revenue_instore" size="sm" />
+          </RouterLink>
         </div>
 
         <RouterLink :to="links.pick" class="dash__tile dash__tile--link" data-test="dash-pick">
@@ -103,25 +120,22 @@ onMounted(() => {
           <span class="dash__sub">{{ t('dashboard.deliveriesCount', { n: store.summary.delivery_count }) }}</span>
         </RouterLink>
 
-        <RouterLink :to="links.voice" class="dash__tile dash__tile--link" data-test="dash-voice">
+        <RouterLink v-if="voiceOn" :to="links.voice" class="dash__tile dash__tile--link" data-test="dash-voice">
           <span class="dash__label">{{ t('dashboard.voiceShare') }}</span>
           <span class="dash__big" data-test="dash-voice-value">{{ store.summary.voice_share === null ? t('dashboard.none') : t('dashboard.percent', { n: store.summary.voice_share }) }}</span>
           <span class="dash__sub">{{ t('dashboard.countOf', { count: store.summary.voice_orders, total: store.summary.orders }) }}</span>
         </RouterLink>
-
-        <div class="dash__tile" data-test="dash-stock">
-          <span class="dash__label">{{ t('dashboard.stock') }}</span>
-          <div class="dash__parts">
-            <RouterLink v-for="filter in stockFilters" :key="filter" :to="links.stock(filter)" class="dash__part" :data-test="`dash-stock-${filter}`">
-              <span class="dash__label">{{ t(`dashboard.${filter}`) }}</span>
-              <span class="dash__mid">{{ stockCount(filter) }}</span>
-            </RouterLink>
-          </div>
-        </div>
       </div>
     </section>
 
-    <StockAlertsWidget />
+    <StockAlertsWidget>
+      <div v-if="canSee && store.summary && links" class="dash__parts" data-test="dash-stock">
+        <RouterLink v-for="filter in stockFilters" :key="filter" :to="links.stock(filter)" class="dash__part" :data-test="`dash-stock-${filter}`">
+          <span class="dash__label">{{ t(`dashboard.${filter}`) }}</span>
+          <span class="dash__mid">{{ stockCount(filter) }}</span>
+        </RouterLink>
+      </div>
+    </StockAlertsWidget>
     <HealthBadge />
   </q-page>
 </template>
@@ -142,6 +156,7 @@ onMounted(() => {
 .dash__big { font-size: var(--text-3xl); font-weight: 800; line-height: 38px; font-variant-numeric: tabular-nums; }
 .dash__mid { font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
 .dash__sub { color: var(--ink-2); font-size: var(--text-xs); }
+.dash__subline { min-height: var(--touch); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: var(--space-2); border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--text-xs); text-decoration: none; }
 .dash__parts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .dash__part { flex: 1 1 0; min-height: var(--touch); display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
 .dash__muted, .dash__error { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
@@ -151,7 +166,6 @@ onMounted(() => {
   .dash { gap: var(--space-3); }
   .dash__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
   .dash__tile { padding: var(--space-3); gap: var(--space-1); }
-  .dash__tile:has(.dash__parts) { grid-column: 1 / -1; }
   .dash__big { font-size: var(--text-2xl); line-height: 30px; }
   .dash__range { min-height: 40px; }
 }

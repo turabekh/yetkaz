@@ -6,6 +6,7 @@ import { usePickQueueStore } from '../../../core/stores/picking'
 import { useOutgoingOrdersStore } from '../../../core/stores/outgoingOrders'
 import { useSessionStore } from '../../../core/stores/session'
 import { minutesSince } from '../../../core/domain/picking'
+import { formatElapsed } from '../../../core/domain/elapsed'
 import { telLink } from '../../../core/domain/adminOrders'
 import { startVisiblePolling } from '../../../core/polling'
 import { translateErrorCode } from '../../../core/i18n/errors'
@@ -44,6 +45,16 @@ function slipPath(id: string) {
 
 function onTheWay(item: OutgoingItem) {
   return item.delivery?.status === 'picked_up' || item.status === 'out_for_delivery'
+}
+
+function age(iso: string) {
+  return formatElapsed(t, minutesSince(iso, now.value))
+}
+
+function openWay(event: MouseEvent, id: string) {
+  const target = event.target as Element | null
+  if (target?.closest('a, button')) return
+  void router.push(slipPath(id))
 }
 
 function scrollTo(id: string) {
@@ -88,12 +99,13 @@ onBeforeUnmount(() => {
       <ul v-else class="pick-queue__list">
         <li v-for="item in store.items" :key="item.id" class="pick-queue__row" data-test="pick-queue-row">
           <div class="pick-queue__main">
-            <span class="pick-queue__number">{{ t('picking.orderNumber', { number: item.number }) }}</span>
-            <span class="pick-queue__meta">{{ t('picking.minutesAgo', { n: minutesSince(item.placed_at, now) }) }}</span>
-            <span class="pick-queue__meta">{{ t('picking.itemCount', { done: item.picked_count, total: item.item_count }) }}</span>
-            <span v-if="item.picker && item.picker.id === myId" class="pick-queue__mine" data-test="pick-queue-mine">{{ t('picking.mine') }}</span>
-            <span v-else-if="item.picker" class="pick-queue__meta">{{ item.picker.name ? t('picking.takenBy', { name: item.picker.name }) : t('picking.takenBySomeone') }}</span>
-            <span v-if="item.status === 'awaiting_customer'" class="pick-queue__await" data-test="pick-queue-awaiting"><q-icon name="hourglass_empty" size="16px" />{{ t('picking.awaitingBadge') }}</span>
+            <span class="pick-queue__number" data-test="pick-queue-line">{{ t('staffOrders.pickLine', { number: item.number, done: item.picked_count, total: item.item_count }) }}</span>
+            <span class="pick-queue__facts">
+              <span class="pick-queue__fact" :title="t('picking.minutesAgo', { time: age(item.placed_at) })" data-test="pick-queue-age"><q-icon name="o_schedule" size="16px" /><span>{{ age(item.placed_at) }}</span></span>
+              <span v-if="item.picker && item.picker.id === myId" class="pick-queue__mine" data-test="pick-queue-mine">{{ t('picking.mine') }}</span>
+              <span v-else-if="item.picker" class="pick-queue__meta">{{ item.picker.name ? t('picking.takenBy', { name: item.picker.name }) : t('picking.takenBySomeone') }}</span>
+              <span v-if="item.status === 'awaiting_customer'" class="pick-queue__await" data-test="pick-queue-awaiting"><q-icon name="hourglass_empty" size="16px" />{{ t('picking.awaitingBadge') }}</span>
+            </span>
           </div>
           <AppButton
             :label="item.picker && item.picker.id === myId ? t('picking.open') : t('picking.claim')"
@@ -120,13 +132,14 @@ onBeforeUnmount(() => {
       <ul v-else class="pick-queue__list">
         <li v-for="item in outgoing.toSend" :key="item.id" class="pick-queue__row pick-queue__row--send" data-test="orders-send-row">
           <div class="pick-queue__main">
-            <span class="pick-queue__number">{{ t('picking.orderNumber', { number: item.number }) }}</span>
+            <span class="pick-queue__number" data-test="orders-send-line">{{ item.customer_first_name ? t('staffOrders.sendLine', { number: item.number, name: item.customer_first_name }) : t('picking.orderNumber', { number: item.number }) }}</span>
             <StatusPill v-if="item.status === 'delivery_failed'" tone="danger" icon="o_error" :label="t('staffOrders.failed')" data-test="orders-send-failed" />
-            <span v-if="item.customer_first_name" class="pick-queue__who">{{ item.customer_first_name }}</span>
-            <span v-if="item.landmark" class="pick-queue__meta">{{ item.landmark }}</span>
-            <span v-if="item.bag_count" class="pick-queue__meta" data-test="orders-send-bags">{{ t('picking.slip.bags', { n: item.bag_count }) }}</span>
-            <span class="pick-queue__meta" data-test="orders-send-since">{{ t(item.status === 'delivery_failed' ? 'staffOrders.failedAgo' : 'staffOrders.packedAgo', { n: minutesSince(item.since, now) }) }}</span>
-            <MoneyText :amount="item.total" size="md" />
+            <span v-if="item.landmark" class="pick-queue__meta pick-queue__clip">{{ item.landmark }}</span>
+            <span class="pick-queue__facts">
+              <span v-if="item.bag_count" class="pick-queue__fact" :title="t('picking.slip.bags', { n: item.bag_count })" :aria-label="t('picking.slip.bags', { n: item.bag_count })" data-test="orders-send-bags"><q-icon name="o_shopping_bag" size="16px" /><span aria-hidden="true">{{ item.bag_count }}</span></span>
+              <MoneyText :amount="item.total" size="md" />
+              <span class="pick-queue__fact" :title="t(item.status === 'delivery_failed' ? 'staffOrders.failedAgo' : 'staffOrders.packedAgo', { time: age(item.since) })" data-test="orders-send-since"><q-icon name="o_schedule" size="16px" /><span>{{ age(item.since) }}</span></span>
+            </span>
           </div>
           <router-link :to="slipPath(item.id)" class="pick-queue__action pick-queue__action--primary" :data-test="`orders-send-${item.id}`">
             <q-icon name="o_local_shipping" size="20px" /><span>{{ t('staffOrders.send') }}</span>
@@ -144,27 +157,21 @@ onBeforeUnmount(() => {
       </div>
       <p v-else-if="outgoing.onTheWay.length === 0" class="pick-queue__muted" data-test="orders-way-empty">{{ t('staffOrders.onTheWayEmpty') }}</p>
       <ul v-else class="pick-queue__list">
-        <li v-for="item in outgoing.onTheWay" :key="item.id" class="pick-queue__row" data-test="orders-way-row">
+        <li v-for="item in outgoing.onTheWay" :key="item.id" class="pick-queue__row pick-queue__row--tap" data-test="orders-way-row" @click="openWay($event, item.id)">
           <div class="pick-queue__main">
-            <span class="pick-queue__number">{{ t('picking.orderNumber', { number: item.number }) }}</span>
-            <StatusPill
-              :tone="onTheWay(item) ? 'info' : 'attention'"
-              :icon="onTheWay(item) ? 'o_local_shipping' : 'o_schedule'"
-              :label="t(onTheWay(item) ? 'adminOrders.delivery.status.picked_up' : 'adminOrders.delivery.status.assigned')"
-              data-test="orders-way-status"
-            />
-            <span v-if="item.customer_first_name" class="pick-queue__who">{{ item.customer_first_name }}</span>
-            <span v-if="item.landmark" class="pick-queue__meta">{{ item.landmark }}</span>
+            <span class="pick-queue__number" data-test="orders-way-line">{{ item.customer_first_name ? t('staffOrders.sendLine', { number: item.number, name: item.customer_first_name }) : t('picking.orderNumber', { number: item.number }) }}</span>
+            <StatusPill v-if="!onTheWay(item)" tone="attention" icon="o_schedule" :label="t('adminOrders.delivery.status.assigned')" data-test="orders-way-status" />
+            <span v-if="item.landmark" class="pick-queue__meta pick-queue__clip">{{ item.landmark }}</span>
             <StatusPill v-if="item.delivery?.provider === 'yandex'" tone="neutral" icon="o_local_shipping" :label="t('yandex.badge')" data-test="orders-way-yandex" />
             <span v-else-if="item.delivery" class="pick-queue__courier" data-test="orders-way-courier">
               <q-icon :name="item.delivery.provider === 'outside' ? 'o_local_taxi' : 'o_directions_bike'" size="18px" />
               <span>{{ item.delivery.courier_name ?? t('adminOrders.delivery.noName') }}</span>
             </span>
-            <a v-if="item.delivery?.provider === 'outside' && item.delivery.courier_phone" class="pick-queue__phone" :href="telLink(item.delivery.courier_phone)" data-test="orders-way-phone">
-              <q-icon name="o_call" size="18px" /><span>{{ item.delivery.courier_phone }}</span>
-            </a>
           </div>
-          <router-link :to="slipPath(item.id)" class="pick-queue__action" :data-test="`orders-open-${item.id}`">{{ t('staffOrders.open') }}</router-link>
+          <a v-if="item.delivery?.provider === 'outside' && item.delivery.courier_phone" class="pick-queue__icon" :href="telLink(item.delivery.courier_phone)" :aria-label="t('staffOrders.callCourier')" :title="item.delivery.courier_phone" data-test="orders-way-phone">
+            <q-icon name="o_call" size="22px" />
+          </a>
+          <router-link :to="slipPath(item.id)" class="pick-queue__icon pick-queue__icon--quiet" :aria-label="t('staffOrders.open')" :title="t('staffOrders.open')" :data-test="`orders-open-${item.id}`"><q-icon name="o_chevron_right" size="24px" /></router-link>
         </li>
       </ul>
     </section>
@@ -181,7 +188,7 @@ onBeforeUnmount(() => {
 .pick-queue__section { display: flex; flex-direction: column; gap: var(--space-2); scroll-margin-top: 72px; }
 .pick-queue__section--urgent { padding: var(--space-3); border: 2px solid var(--attention); border-radius: var(--radius-md); background: var(--attention-tint); }
 .pick-queue__section--urgent .pick-queue__heading { color: var(--attention); }
-.pick-queue__heading { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); font-weight: 700; line-height: 1.25; }
+.pick-queue__heading { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-sm); font-weight: 700; line-height: 1.25; color: var(--ink-2); }
 .pick-queue__muted { margin: 0; color: var(--ink-2); }
 .pick-queue__error { margin: 0; color: var(--danger); }
 .pick-queue__inline-error { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); color: var(--danger); }
@@ -190,12 +197,17 @@ onBeforeUnmount(() => {
 .pick-queue__row { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .pick-queue__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pick-queue__number { font-size: var(--text-lg); font-weight: 700; }
-.pick-queue__who { font-weight: 600; }
+.pick-queue__row--tap { cursor: pointer; padding-right: var(--space-1); gap: var(--space-1); }
+.pick-queue__facts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.pick-queue__fact { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; }
+.pick-queue__clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-queue__icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: var(--touch); height: var(--touch); border-radius: var(--radius-pill); color: var(--primary); text-decoration: none; }
+.pick-queue__icon--quiet { color: var(--ink-2); }
+.pick-queue__icon:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .pick-queue__meta { color: var(--ink-2); font-size: var(--text-sm); }
 .pick-queue__mine { font-weight: 700; color: var(--primary); }
 .pick-queue__await { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 700; color: var(--attention); }
 .pick-queue__courier { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; }
-.pick-queue__phone { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); color: var(--primary); font-weight: 600; text-decoration: none; }
 .pick-queue__action { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--touch); padding: 0 var(--space-4); border-radius: var(--radius-md); color: var(--primary); font-weight: 700; text-decoration: none; }
 .pick-queue__action--primary { background: var(--primary); color: var(--ink-inverse); }
 @media (min-width: 1024px) {

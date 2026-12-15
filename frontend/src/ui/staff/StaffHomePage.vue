@@ -45,7 +45,6 @@ onBeforeUnmount(() => {
 
 <template>
   <q-page class="staff-home">
-    <h1 class="staff-home__title">{{ t('staff.title') }}</h1>
     <router-link v-if="toSendCount > 0" to="/staff/picking" class="staff-home__banner" data-test="staff-home-send-banner">
       <q-icon name="o_local_shipping" size="24px" />
       <span class="staff-home__banner-text">{{ t('staffOrders.homeBanner', { n: toSendCount }, toSendCount) }}</span>
@@ -64,7 +63,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .staff-home { padding: var(--space-4); }
-.staff-home__title { font-size: var(--text-2xl); line-height: 1.2; margin: 0 0 var(--space-4); }
 .staff-home__text { color: var(--ink-2); margin: 0; }
 .staff-home__banner {
   display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-lg); margin: 0 0 var(--space-4);

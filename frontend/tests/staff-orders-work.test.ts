@@ -118,8 +118,9 @@ describe('orders in work page', () => {
     expect(row.text()).toContain('№ 21')
     expect(row.text()).toContain('Ali')
     expect(row.text()).toContain('Bozor yonida')
-    expect(row.get('[data-test="orders-send-bags"]').text()).toBe('2 ta paket')
-    expect(row.get('[data-test="orders-send-since"]').text()).toBe('7 daqiqa oldin qadoqlangan')
+    expect(row.get('[data-test="orders-send-bags"]').attributes('aria-label')).toBe('2 ta paket')
+    expect(row.get('[data-test="orders-send-since"]').text()).toBe('7 daq')
+    expect(row.get('[data-test="orders-send-since"]').attributes('title')).toBe('7 daq oldin qadoqlangan')
     expect(row.text()).toContain('28 000')
     expect(row.find('[data-test="orders-send-failed"]').exists()).toBe(false)
   })
@@ -143,11 +144,34 @@ describe('orders in work page', () => {
     expect(taxi!.get('[data-test="orders-way-status"]').text()).toBe('Kuryerga berildi')
     expect(own!.get('[data-test="orders-way-courier"]').text()).toBe('Sam')
     expect(own!.find('[data-test="orders-way-phone"]').exists()).toBe(false)
-    expect(own!.get('[data-test="orders-way-status"]').text()).toBe('Yoʻlda')
+    expect(own!.find('[data-test="orders-way-status"]').exists()).toBe(false)
     expect(yandex!.get('[data-test="orders-way-yandex"]').text()).toBe('Yandex')
     const open = wrapper.get('[data-test="orders-open-w1"]')
-    expect(open.text()).toBe('Ochish')
+    expect(open.attributes('aria-label')).toBe('Ochish')
     expect(open.attributes('href')).toBe('/staff/picking/w1/slip')
+  })
+
+  it('opens the slip when an on-the-way card is tapped, but not when its call button is', async () => {
+    workApi()
+    const { wrapper, router } = await mountAt(PickQueuePage, '/staff/picking', ['picker'])
+    const taxi = wrapper.findAll('[data-test="orders-way-row"]')[0]!
+    const phone = taxi.get('[data-test="orders-way-phone"]')
+    expect(phone.attributes('aria-label')).toBe('Kuryerga qoʻngʻiroq qilish')
+    phone.element.addEventListener('click', (event) => event.preventDefault())
+    await phone.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/staff/picking')
+    await taxi.get('[data-test="orders-way-line"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/staff/picking/w1/slip')
+  })
+
+  it('shows a pick row as one line with the progress and a compact age', async () => {
+    workApi()
+    const { wrapper } = await mountAt(PickQueuePage, '/staff/picking', ['picker'])
+    const row = wrapper.findAll('[data-test="pick-queue-row"]')[0]!
+    expect(row.get('[data-test="pick-queue-line"]').text()).toBe('№ 11 · 0/3')
+    expect(row.get('[data-test="pick-queue-age"]').text()).not.toContain('daqiqa')
   })
 
   it('shows one muted line per empty section', async () => {

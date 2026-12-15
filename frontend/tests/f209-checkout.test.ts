@@ -137,7 +137,64 @@ describe('checkout page', () => {
     expect(calls.filter((call) => call.url.startsWith('/api/cart') && !call.url.includes('delivery') && call.method === 'GET').length).toBeGreaterThan(1)
     expect(wrapper.get('[data-test="order-placed"]').text()).toBe('Buyurtma qabul qilindi')
     expect(wrapper.get('[data-test="order-number"]').text()).toBe('Buyurtma №1001')
-    expect(wrapper.get('[data-test="order-status"]').text()).toBe('Qabul qilindi')
+    expect(wrapper.get('[data-test="tracking-now-label"]').text()).toBe('Qabul qilindi')
+  })
+
+  it('keeps the three substitution choices as rows of one card, each with its title and one-line description', async () => {
+    backend(() => json(order(), 201))
+    const { wrapper } = await mountAt('/checkout')
+    const cards = wrapper.findAll('[data-test="checkout-substitution-card"]')
+    expect(cards).toHaveLength(1)
+    const rows = cards[0]!.findAll('label')
+    expect(rows.map((row) => row.attributes('data-test'))).toEqual(['policy-call_me', 'policy-best_match', 'policy-no_substitute'])
+    expect(rows.map((row) => row.find('.checkout__radio-title').text())).toEqual(['Soʻrang', 'Oʻxshashi', 'Kerak emas'])
+    expect(rows.map((row) => row.find('.checkout__radio-hint').text())).toEqual(['Qoʻngʻiroq qilib soʻraymiz.', 'Oʻxshash mahsulot bilan almashtiramiz.', 'Bu mahsulotsiz yetkazamiz.'])
+    expect(cards[0]!.findAll('input[type="radio"][name="substitution"]')).toHaveLength(3)
+  })
+
+  it('shows a single payment method as one plain line without a radio and still orders with it', async () => {
+    const calls = backend(() => json(order(), 201))
+    const { wrapper } = await mountAt('/checkout')
+    expect(wrapper.get('[data-test="payment-only"]').text()).toBe('Naqd pul — Kuryerga naqd toʻlaysiz.')
+    expect(wrapper.find('[data-test="checkout-payment"] input').exists()).toBe(false)
+    expect(wrapper.find('[data-test="checkout-payment-card"]').exists()).toBe(false)
+    await wrapper.get('[data-test="checkout-place"]').trigger('click')
+    await flushPromises()
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ payment_method: 'cash' })
+  })
+
+  it('keeps the selectable list in one card when two payment methods are available', async () => {
+    const calls = backend(() => json(order(), 201), options({ transfer_card: '8600 **** 1234 Ali' }))
+    const { wrapper } = await mountAt('/checkout')
+    expect(wrapper.find('[data-test="payment-only"]').exists()).toBe(false)
+    const card = wrapper.get('[data-test="checkout-payment-card"]')
+    expect(card.findAll('label').map((row) => row.attributes('data-test'))).toEqual(['payment-cash', 'payment-transfer'])
+    expect((card.get('[data-test="payment-input-cash"]').element as HTMLInputElement).checked).toBe(true)
+    await card.get('[data-test="payment-input-transfer"]').setValue(true)
+    await wrapper.get('[data-test="checkout-place"]').trigger('click')
+    await flushPromises()
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ payment_method: 'transfer' })
+  })
+
+  it('shows the totals once in the page flow, before the order bar that closes the page', async () => {
+    backend(() => json(order(), 201))
+    const { wrapper } = await mountAt('/checkout')
+    expect(wrapper.findAll('[data-test="checkout-total"]')).toHaveLength(1)
+    expect(wrapper.findAll('[data-test="checkout-subtotal"]')).toHaveLength(1)
+    expect(wrapper.findAll('[data-test="checkout-fee"]')).toHaveLength(1)
+    const totals = wrapper.get('[data-test="checkout-totals"]').element
+    const bar = wrapper.get('[data-test="checkout-bar"]').element
+    expect(totals.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(bar.nextElementSibling).toBeNull()
+    expect(bar.textContent).not.toContain('Jami')
+  })
+
+  it('shows the order status once, in the tracking row, without a separate pill', async () => {
+    backend(() => json(order(), 201))
+    const { wrapper } = await mountAt('/orders/o1')
+    expect(wrapper.find('[data-test="order-status"]').exists()).toBe(false)
+    expect(wrapper.find('.status-pill').exists()).toBe(false)
+    expect(wrapper.get('[data-test="tracking-now-label"]').text()).toBe('Qabul qilindi')
   })
 
   it('shows the transfer option with the card text when a card is set', async () => {
@@ -366,6 +423,23 @@ describe('orders list paging and order refresh', () => {
     useOrdersStore().remember(order({ status: 'confirmed' }))
     await wrapper.get('[data-test="orders-row"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-test="order-status"]').text()).toContain('Yetkazildi')
+    expect(wrapper.get('[data-test="tracking-now-label"]').text()).toContain('Yetkazildi')
+  })
+})
+
+describe('compact orders rows', () => {
+  it('keeps the reorder control an icon-only button outside the row link, named by the existing words', async () => {
+    backend(() => json(order(), 201))
+    const { wrapper, router } = await mountAt('/orders')
+    const item = wrapper.get('[data-test="orders-list"] li')
+    const row = item.get('[data-test="orders-row"]')
+    expect(row.attributes('href')).toBe('/orders/o1')
+    expect(row.find('[data-test="reorder-button"]').exists()).toBe(false)
+    const button = item.get('[data-test="reorder-button"]')
+    expect(button.attributes('aria-label')).toBe('Qayta buyurtma berish')
+    expect(button.text()).toBe('')
+    await button.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/orders')
   })
 })

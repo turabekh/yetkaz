@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Map as LeafletMap, Marker } from 'leaflet'
-import AppButton from '../../base/AppButton.vue'
 import type { MapsConfig } from '../../../core/api/addresses'
 import { locate, plainTextHtml, type Pin } from '../../../core/domain/address'
 import { errorKey } from '../../../core/i18n/errors'
@@ -106,7 +105,18 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="map-picker" :class="{ 'map-picker--invalid': invalid }">
-    <div ref="host" class="map-picker__map" role="application" :aria-label="t('address.map')" data-test="map" />
+    <div class="map-picker__frame">
+      <div ref="host" class="map-picker__map" role="application" :aria-label="t('address.map')" data-test="map" />
+      <div class="map-picker__tools">
+        <button type="button" class="map-picker__tool" :aria-label="t('address.pinAtCentre')" :title="t('address.pinAtCentre')" :disabled="state !== 'ready'" data-test="pin-centre" @click="pinAtCentre">
+          <q-icon name="o_center_focus_strong" size="24px" />
+        </button>
+        <button type="button" class="map-picker__tool" :aria-label="locating ? t('address.locating') : t('address.locate')" :title="t('address.locate')" :aria-busy="locating" :disabled="locating" data-test="locate" @click="useMyLocation">
+          <q-spinner v-if="locating" size="24px" />
+          <q-icon v-else name="o_my_location" size="24px" />
+        </button>
+      </div>
+    </div>
     <p v-if="state === 'loading'" class="map-picker__status" role="status" data-test="map-loading">{{ t('address.mapLoading') }}</p>
     <p v-else-if="state === 'error'" class="map-picker__status map-picker__status--error" role="alert" data-test="map-error">
       <q-icon name="o_error_outline" size="20px" />
@@ -116,17 +126,7 @@ onBeforeUnmount(() => {
       <q-icon :name="pin ? 'o_where_to_vote' : 'o_location_off'" size="20px" />
       <span>{{ pinText }}</span>
     </p>
-    <AppButton variant="secondary" block icon="o_center_focus_strong" :label="t('address.pinAtCentre')" :disabled="state !== 'ready'" data-test="pin-centre" @click="pinAtCentre" />
-    <AppButton
-      variant="secondary"
-      block
-      icon="o_my_location"
-      :label="locating ? t('address.locating') : t('address.locate')"
-      :loading="locating"
-      :disabled="locating"
-      data-test="locate"
-      @click="useMyLocation"
-    />
+    <p v-if="locating" class="map-picker__status" role="status" data-test="locating">{{ t('address.locating') }}</p>
     <p v-if="geoError" class="map-picker__status map-picker__status--error" role="alert" data-test="geo-error">
       <q-icon name="o_error_outline" size="20px" />
       <span>{{ t(errorKey(geoError)) }}</span>
@@ -136,7 +136,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .map-picker { display: flex; flex-direction: column; gap: var(--space-2); }
-.map-picker__map { height: 260px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); overflow: hidden; background: var(--surface-2); }
+.map-picker__frame { position: relative; }
+.map-picker__tools { position: absolute; right: var(--space-2); bottom: var(--space-8); z-index: 1; display: flex; flex-direction: column; gap: var(--space-2); }
+.map-picker__tool { display: inline-flex; align-items: center; justify-content: center; width: var(--touch); height: var(--touch); padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--primary); box-shadow: var(--shadow-2); cursor: pointer; }
+.map-picker__tool:disabled { color: var(--ink-2); cursor: default; }
+.map-picker__tool:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.map-picker__map { isolation: isolate; height: 260px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); overflow: hidden; background: var(--surface-2); }
 .map-picker--invalid .map-picker__map { border-color: var(--danger); }
 .map-picker__status, .map-picker__pin-text { display: flex; align-items: center; gap: var(--space-1); margin: 0; font-size: var(--text-md); color: var(--ink-2); }
 .map-picker__status--error { color: var(--danger); }

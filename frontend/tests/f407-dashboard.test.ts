@@ -13,6 +13,7 @@ import type { DashboardApi, DashboardSummary } from '../src/core/api/dashboard'
 import type { Me } from '../src/core/api/types'
 import { dashboardLinks, durationMinutes, parseOrdersRouteQuery } from '../src/core/domain/dashboard'
 import { useDashboardStore } from '../src/core/stores/dashboard'
+import { useFlagsStore } from '../src/core/stores/flags'
 import { useSessionStore } from '../src/core/stores/session'
 
 function json(body: unknown, status = 200): Response {
@@ -81,7 +82,7 @@ async function mountPage(component: unknown, path: string, roles: string[] = ['o
     attachTo: document.body,
     global: {
       plugins: [createI18n({ legacy: false, locale: 'en', fallbackLocale: 'ru', messages }), router, [Quasar, {}]],
-      stubs: { 'q-icon': true, 'q-spinner': true, 'q-page': { template: '<div><slot /></div>' }, StockAlertsWidget: true, HealthBadge: true }
+      stubs: { 'q-icon': true, 'q-spinner': true, 'q-page': { template: '<div><slot /></div>' }, StockAlertsWidget: { template: '<section><slot /></section>' }, HealthBadge: true }
     }
   })
   await flushPromises()
@@ -161,6 +162,29 @@ describe('dashboard core', () => {
 })
 
 describe('owner dashboard page', () => {
+  it('hides the voice orders card while the voice.orders flag is off', async () => {
+    stubApi()
+    const { wrapper } = await mountPage(AdminHomePage, '/admin')
+    expect(wrapper.find('[data-test="dash-orders"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="dash-voice"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain(messages.en.dashboard.voiceShare)
+    useFlagsStore().apply('voice.orders', false)
+    await flushPromises()
+    expect(wrapper.find('[data-test="dash-voice"]').exists()).toBe(false)
+  })
+
+  it('shows the period as a friendly day or day range', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-05T07:00:00Z'))
+    stubApi((url) => (url === '/api/admin/dashboard?range=7d' ? json(summary({ range: '7d', from: '2026-11-29', orders: 80 })) : undefined))
+    const { wrapper } = await mountPage(AdminHomePage, '/admin')
+    expect(wrapper.get('[data-test="dash-period"]').text()).toBe('Today')
+    await wrapper.get('[data-test="dash-range-7d"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test="dash-period"]').text()).toBe(`29 ${messages.en.dates.month.m11} – Today`)
+    vi.useRealTimers()
+  })
+
   it('shows every figure with a link to the list it came from', async () => {
     const fetchFn = stubApi()
     const { wrapper } = await mountPage(AdminHomePage, '/admin')
@@ -171,7 +195,11 @@ describe('owner dashboard page', () => {
     expect(wrapper.find('[data-test="dash-revenue-instore"]').text()).toContain('1 250 000')
     expect(wrapper.find('[data-test="dash-pick-value"]').text()).toBe('6 min')
     expect(wrapper.find('[data-test="dash-delivery-value"]').text()).toBe('—')
+    expect(wrapper.find('[data-test="dash-voice"]').exists()).toBe(false)
+    useFlagsStore().apply('voice.orders', true)
+    await flushPromises()
     expect(wrapper.find('[data-test="dash-voice-value"]').text()).toBe('25%')
+    expect(wrapper.findAll('[data-test="dash-stock"]').length).toBe(1)
     expect(wrapper.find('[data-test="dash-stock-low"]').text()).toContain('4')
     expect(wrapper.find('[data-test="dash-stock-out"]').text()).toContain('2')
     expect(wrapper.find('[data-test="dash-stock-negative"]').text()).toContain('1')

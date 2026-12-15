@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
       <p class="search__hint" data-test="search-empty-hint">{{ t('catalog.searchEmptyHint') }}</p>
     </div>
     <section v-else class="search__results">
-      <h2 class="search__title">{{ t('catalog.searchResults') }}</h2>
+      <p class="search__count" data-test="search-count">{{ t('catalog.searchCount', { n: search.items.length }, search.items.length) }}</p>
       <ul class="search__grid" data-test="search-results" @click="search.rememberShown()">
         <li v-for="product in search.items" :key="product.id">
           <ProductCard :product="product" :to="`/p/${product.id}`"><template #action><CartControl :product="product" compact /></template></ProductCard>
@@ -156,6 +156,7 @@ onBeforeUnmount(() => {
 .search__note { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--ink-2); }
 .search__error, .search__empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
 .search__hint { margin: 0; color: var(--ink-2); text-align: center; }
-.search__results { display: flex; flex-direction: column; gap: var(--space-3); }
+.search__results { display: flex; flex-direction: column; gap: var(--space-2); }
+.search__count { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
 .search__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 </style>

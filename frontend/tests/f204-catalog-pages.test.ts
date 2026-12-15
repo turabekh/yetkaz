@@ -116,10 +116,11 @@ describe('catalog domain helpers', () => {
 })
 
 describe('customer home', () => {
-  it('shows store name, address link, disabled mic, search and category tiles in the locale', async () => {
+  it('shows the address link first, disabled mic, search and category tiles in the locale', async () => {
     stubFetch(catalogRoutes)
     const { wrapper } = await mountAt('/')
-    expect(wrapper.get('[data-test="store-name"]').text()).toBe('Ali market')
+    expect(wrapper.find('[data-test="store-name"]').exists()).toBe(false)
+    expect(wrapper.get('.home').element.firstElementChild?.getAttribute('data-test')).toBe('address-link')
     expect(wrapper.get('[data-test="address-link"]').attributes('href')).toBe('/account/addresses/new')
     expect(wrapper.get('[data-test="address-link"]').text()).toContain('Manzil qoʻshing')
     const mic = wrapper.get('[data-test="mic-block"]')
@@ -134,18 +135,16 @@ describe('customer home', () => {
     expect(tiles[0]?.attributes('href')).toBe('/c/c1')
   })
 
-  it('links staff to their sign-in from the home page', async () => {
+  it('keeps the staff sign-in link and the orders shortcut off the home page', async () => {
     stubFetch(catalogRoutes)
     const { wrapper } = await mountAt('/')
-    const link = wrapper.get('[data-test="staff-sign-in-link"]')
-    expect(link.attributes('href')).toBe('/login')
-    expect(link.text()).toBe('Xodimlar uchun kirish')
+    expect(wrapper.find('[data-test="staff-sign-in-link"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="orders-link"]').exists()).toBe(false)
   })
 
-  it('renders Russian names and a fallback store name', async () => {
+  it('renders Russian names', async () => {
     stubFetch((url) => (url === '/api/catalog/home' ? json({ ...home, store: { name: '' } }) : catalogRoutes(url)))
     const { wrapper } = await mountAt('/', 'ru')
-    expect(wrapper.get('[data-test="store-name"]').text()).toBe('[Название магазина]')
     expect(wrapper.findAll('[data-test="category-tile"]').map((tile) => tile.text())).toEqual(['Овощи', 'Хлеб'])
   })
 
@@ -389,30 +388,14 @@ describe('catalog pages inside Telegram', () => {
 })
 
 describe('home header per artboard', () => {
-  it('links my orders to sign-in for guests and shows the address chevron and tile chevrons', async () => {
+  it('shows the address chevron and tile chevrons', async () => {
     stubFetch(catalogRoutes)
     const { wrapper } = await mountAt('/')
-    const orders = wrapper.get('[data-test="orders-link"]')
-    expect(orders.attributes('aria-label')).toBe('Buyurtmalarim')
-    expect(orders.attributes('href')).toBe('/account/sign-in')
     expect(wrapper.find('[data-test="address-link"] [data-test="address-chevron"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-test="category-tile-chevron"]')).toHaveLength(2)
     expect(wrapper.find('[data-test="category-tile"] [data-test="product-photo"]').exists()).toBe(false)
   })
 
-  it('shows no store placeholder while loading or after an error', async () => {
-    let release: (response: Response) => void = () => undefined
-    stubFetch((url) => (url === '/api/catalog/home' ? json({ code: 'x', message: 'x', fields: null }, 500) : catalogRoutes(url)))
-    const failed = await mountAt('/')
-    expect(failed.wrapper.get('[data-test="store-name"]').text()).toBe('')
-    vi.stubGlobal('fetch', vi.fn((url: string) => (url === '/api/catalog/home' ? new Promise<Response>((resolve) => { release = resolve }) : Promise.resolve(catalogRoutes(url)))))
-    const loading = await mountAt('/')
-    expect(loading.wrapper.get('[data-test="store-name"]').text()).toBe('')
-    expect(loading.wrapper.get('[data-test="store-name"]').attributes('aria-busy')).toBe('true')
-    release(json(home))
-    await flushPromises()
-    expect(loading.wrapper.get('[data-test="store-name"]').text()).toBe('Ali market')
-  })
 })
 
 describe('not found and retry', () => {

@@ -361,14 +361,26 @@ describe('layout lifecycle', () => {
 })
 
 describe('narrow phone header', () => {
-  it('keeps the badge and makes sign-out icon-only with a label below 480 px', async () => {
+  it('keeps the badge and moves sign-out from the header into the drawer menu on a phone', async () => {
     const width = Screen.width
+    Screen.width = 360
     response = { count: 128, orders: [order('a', 1)] }
     const { wrapper, t } = await mountLayout(StaffLayout, ['picker'], '/staff')
     expect(wrapper.find('[data-test="order-alerts-count"]').text()).toBe('128')
-    const signOut = wrapper.find('[data-test="sign-out"]')
-    expect(signOut.attributes('aria-label')).toBe(t('auth.signOut'))
-    expect(signOut.text()).not.toContain(t('auth.signOut'))
+    const all = wrapper.findAll('[data-test="sign-out"]')
+    expect(all).toHaveLength(1)
+    const signOut = wrapper.find('[data-test="staff-nav"] [data-test="sign-out"]')
+    expect(signOut.exists()).toBe(true)
+    expect(signOut.text()).toContain(t('auth.signOut'))
+    Screen.width = width
+  })
+
+  it('keeps sign-out in the staff header on a wide screen where there is no drawer', async () => {
+    const width = Screen.width
+    Screen.width = 1024
+    const { wrapper } = await mountLayout(StaffLayout, ['picker'], '/staff')
+    expect(wrapper.findAll('[data-test="sign-out"]')).toHaveLength(1)
+    expect(wrapper.find('[data-test="staff-nav"] [data-test="sign-out"]').exists()).toBe(false)
     Screen.width = width
   })
 

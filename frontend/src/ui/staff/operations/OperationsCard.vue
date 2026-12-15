@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import type { BoardCard } from '../../../core/api/operations'
 import { telLink } from '../../../core/domain/adminOrders'
 import { canAssignFromBoard, canMarkTransfer, flagLook, transferRowFor } from '../../../core/domain/operations'
-import { formatMoneyAmount } from '../../../core/domain/money'
+import { formatMoney, formatMoneyAmount } from '../../../core/domain/money'
+import { formatElapsed } from '../../../core/domain/elapsed'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { usePaymentsStore } from '../../../core/stores/payments'
 import AppButton from '../../base/AppButton.vue'
@@ -34,6 +35,8 @@ watch(dueChanged, (amount) => {
   if (amount !== null) amountText.value = String(amount)
 })
 const name = computed(() => props.card.customer.first_name ?? t('operations.customerUnknown'))
+const ageText = computed(() => formatElapsed(t, props.card.age_minutes))
+const shownFlags = computed(() => (props.card.flags.includes('late') ? props.card.flags.filter((flag) => flag !== 'stuck') : props.card.flags))
 const transferResult = computed(() => {
   if (payments.doneId === props.card.id) return 'done'
   if (payments.dueChanged?.id === props.card.id) return 'changed'
@@ -83,22 +86,28 @@ async function confirmTransfer() {
         <q-icon name="o_chevron_right" size="20px" class="ops-card__chevron" />
       </button>
       <StatusPill v-if="fresh" tone="info" icon="o_fiber_new" :label="t('operations.fresh')" data-test="card-fresh" />
+      <a v-if="card.customer.phone" :href="telLink(card.customer.phone)" class="ops-card__call" :aria-label="t('operations.callLabel', { name })" :title="t('operations.callLabel', { name })" data-test="card-call">
+        <q-icon name="o_call" size="22px" />
+      </a>
     </header>
     <p v-if="card.landmark" class="ops-card__muted" data-test="card-landmark">{{ t('operations.landmark', { landmark: card.landmark }) }}</p>
     <p class="ops-card__ages">
-      <span :class="{ 'ops-card__strong': card.flags.includes('late') }" :aria-label="t('operations.ageLabel', { n: card.age_minutes })" data-test="card-age">{{ t('operations.age', { n: card.age_minutes }) }}</span>
-      <span class="ops-card__muted" data-test="card-status-age">{{ t('operations.statusAge', { n: card.status_minutes }) }}</span>
+      <span class="ops-card__age" :class="{ 'ops-card__strong': card.flags.includes('late') }" :aria-label="t('operations.ageLabel', { time: ageText })" data-test="card-age"><q-icon name="o_schedule" size="16px" /><span>{{ ageText }}</span></span>
+      <span v-if="card.status_minutes !== card.age_minutes" class="ops-card__muted" data-test="card-status-age">{{ t('operations.statusAge', { time: formatElapsed(t, card.status_minutes) }) }}</span>
     </p>
-    <ul v-if="card.flags.length" class="ops-card__flags">
-      <li v-for="flag in card.flags" :key="flag">
+    <ul v-if="shownFlags.length" class="ops-card__flags">
+      <li v-for="flag in shownFlags" :key="flag">
         <StatusPill :tone="flagLook(flag).tone" :icon="flagLook(flag).icon" :label="t(`operations.flags.${flag}`)" :data-test="`flag-${flag}`" />
       </li>
     </ul>
-    <dl class="ops-card__money">
-      <dt>{{ t('operations.total') }}</dt><dd><MoneyText :amount="card.total" data-test="card-total" /></dd>
-      <dt>{{ t('operations.due') }}</dt><dd><MoneyText :amount="card.amount_due" data-test="card-due" /></dd>
-    </dl>
-    <p class="ops-card__muted" data-test="card-method">{{ t(`operations.method.${card.payment_method}`) }}</p>
+    <p v-if="card.total === card.amount_due" class="ops-card__sum" data-test="card-total">{{ t('operations.totalMethod', { amount: formatMoney(card.total, t('money.unit')), method: t(`operations.method.${card.payment_method}`) }) }}</p>
+    <template v-else>
+      <dl class="ops-card__money">
+        <dt>{{ t('operations.total') }}</dt><dd><MoneyText :amount="card.total" data-test="card-total" /></dd>
+        <dt>{{ t('operations.due') }}</dt><dd><MoneyText :amount="card.amount_due" data-test="card-due" /></dd>
+      </dl>
+      <p class="ops-card__muted" data-test="card-method">{{ t(`operations.method.${card.payment_method}`) }}</p>
+    </template>
     <p v-if="card.pending_requests > 0" class="ops-card__muted" data-test="card-requests">
       <q-icon name="o_pending_actions" size="20px" />
       <span>{{ t('operations.pendingRequests', { n: card.pending_requests }) }}</span>
@@ -159,10 +168,6 @@ async function confirmTransfer() {
     </p>
 
     <div class="ops-card__buttons">
-      <a v-if="card.customer.phone" :href="telLink(card.customer.phone)" class="ops-card__call" :aria-label="t('operations.callLabel', { name })" data-test="card-call">
-        <q-icon name="o_call" size="20px" />
-        <span>{{ t('operations.call') }}</span>
-      </a>
       <PickEntryLink :order-id="card.id" :status="card.status" from="operations" compact />
       <AppButton v-if="canAssignFromBoard(card.status)" variant="secondary" type="button" :label="t('operations.assign')" data-test="card-assign" @click="emit('open', card.id)" />
       <AppButton v-if="canAssignFromBoard(card.status) && !yandexOpen && !drawerOpen" variant="secondary" type="button" icon="o_local_shipping" :label="t('yandex.boardAction')" data-test="card-yandex-open" @click="openYandex()" />
@@ -196,7 +201,9 @@ async function confirmTransfer() {
 .ops-card__field { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); }
 .ops-card__hint { font-weight: 400; color: var(--ink-2); }
 .ops-card__field input, .ops-card__field textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
-.ops-card__call { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--line); color: var(--primary); text-decoration: none; font-weight: 600; }
+.ops-card__call { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: var(--touch); height: var(--touch); border-radius: var(--radius-pill); border: 1px solid var(--line); color: var(--primary); text-decoration: none; }
+.ops-card__age { display: inline-flex; align-items: center; gap: var(--space-1); }
+.ops-card__sum { margin: 0; font-weight: 700; }
 .ops-card__yandex { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
 .ops-card__link { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); color: var(--primary); font-weight: 600; text-decoration: none; }
 .ops-card__link:focus-visible { outline: 2px solid var(--primary); }

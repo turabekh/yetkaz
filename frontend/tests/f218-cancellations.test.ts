@@ -137,7 +137,7 @@ describe('F-218 customer cancel', () => {
     expect(wrapper.get('[data-test="cancel-error"]').text()).toBe('Buyurtma allaqachon yigʻilmoqda. Bekor qilish uchun doʻkonga qoʻngʻiroq qiling.')
     expect(wrapper.find('[data-test="cancel-open"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="cancel-done"]').exists()).toBe(false)
-    expect(wrapper.get('[data-test="order-status"]').text()).toContain('Yigʻilmoqda')
+    expect(wrapper.get('[data-test="tracking-now-label"]').text()).toContain('Yigʻilmoqda')
   })
 
   it('shows the Russian refusal text', async () => {

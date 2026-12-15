@@ -6,6 +6,7 @@ import AppButton from '../../base/AppButton.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import { formatMoney } from '../../../core/domain/money'
 import { actionFor, belowMinimum, cartSignature, orderingEnabledOf, paymentMethodsOf, substitutionPolicies } from '../../../core/domain/orders'
+import type { PaymentMethod } from '../../../core/api/orders'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { useCartStore } from '../../../core/stores/cart'
 import { useCartDeliveryStore } from '../../../core/stores/cartDelivery'
@@ -31,6 +32,13 @@ let lease: telegram.MainButtonLease | null = null
 
 const address = computed(() => addresses.defaultAddress ?? addresses.items[0] ?? null)
 const methods = computed(() => paymentMethodsOf(checkout.options))
+const methodIcon: Record<PaymentMethod, string> = { cash: 'o_payments', transfer: 'o_credit_card', click: 'o_account_balance_wallet', payme: 'o_account_balance_wallet' }
+const onlyMethod = computed(() => {
+  const only = methods.value.length === 1 ? methods.value[0] : undefined
+  if (only === undefined || checkout.form.payment !== only) return null
+  return checkout.prepaymentRequired && only === 'cash' ? null : only
+})
+const onlyMethodText = computed(() => (onlyMethod.value === null ? '' : t('checkout.methodLine', { title: t(`checkout.method.${onlyMethod.value}`), hint: t(`checkout.methodHint.${onlyMethod.value}`, { card: checkout.options?.transfer_card ?? '' }) })))
 const subtotal = computed(() => checkout.newTotals?.subtotal ?? (delivery.quote?.deliverable ? delivery.quote.subtotal : cart.view.subtotal))
 const fee = computed(() => checkout.newTotals?.delivery_fee ?? delivery.fee)
 const total = computed(() => checkout.newTotals?.total ?? (delivery.quote?.deliverable ? delivery.quote.total : null))
@@ -98,7 +106,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <q-page class="checkout">
+  <q-page class="checkout" :class="{ 'checkout--main-button': useMainButton }">
     <h1 class="checkout__title" data-test="checkout-title">{{ t('checkout.title') }}</h1>
     <p v-if="checkout.state === 'loading' || checkout.state === 'idle'" class="checkout__status" role="status" data-test="checkout-loading">
       <q-spinner size="20px" />
@@ -122,13 +130,15 @@ onBeforeUnmount(() => {
 
       <fieldset class="checkout__group" data-test="checkout-substitution">
         <legend class="checkout__legend">{{ t('checkout.substitution') }}</legend>
-        <label v-for="policy in substitutionPolicies" :key="policy" class="checkout__radio" :data-test="`policy-${policy}`">
-          <input v-model="checkout.form.substitution" type="radio" name="substitution" :value="policy">
-          <span class="checkout__radio-text">
-            <span class="checkout__radio-title">{{ t(`checkout.policy.${policy}`) }}</span>
-            <span class="checkout__radio-hint">{{ t(`checkout.policyHint.${policy}`) }}</span>
-          </span>
-        </label>
+        <div class="checkout__options" data-test="checkout-substitution-card">
+          <label v-for="policy in substitutionPolicies" :key="policy" class="checkout__radio" :data-test="`policy-${policy}`">
+            <input v-model="checkout.form.substitution" type="radio" name="substitution" :value="policy">
+            <span class="checkout__radio-text">
+              <span class="checkout__radio-title">{{ t(`checkout.policy.${policy}`) }}</span>
+              <span class="checkout__radio-hint">{{ t(`checkout.policyHint.${policy}`) }}</span>
+            </span>
+          </label>
+        </div>
       </fieldset>
 
       <fieldset class="checkout__group" data-test="checkout-payment">
@@ -137,14 +147,20 @@ onBeforeUnmount(() => {
           <q-icon name="o_info" size="20px" />
           <span>{{ t('yandex.prepaymentCheckout') }}</span>
         </p>
-        <label v-for="method in methods" :key="method" class="checkout__radio" :data-test="`payment-${method}`">
-          <input v-model="checkout.form.payment" type="radio" name="payment" :value="method" :disabled="checkout.prepaymentRequired && method === 'cash'" :data-test="`payment-input-${method}`">
-          <span class="checkout__radio-text">
-            <span class="checkout__radio-title">{{ t(`checkout.method.${method}`) }}</span>
-            <span v-if="checkout.prepaymentRequired && method === 'cash'" class="checkout__radio-hint" data-test="payment-cash-disabled">{{ t('yandex.cashDisabled') }}</span>
-            <span v-else class="checkout__radio-hint">{{ t(`checkout.methodHint.${method}`, { card: checkout.options?.transfer_card ?? '' }) }}</span>
-          </span>
-        </label>
+        <p v-if="onlyMethod" class="checkout__method" :data-test="`payment-${onlyMethod}`">
+          <q-icon :name="methodIcon[onlyMethod]" size="22px" class="checkout__method-icon" />
+          <span data-test="payment-only">{{ onlyMethodText }}</span>
+        </p>
+        <div v-else class="checkout__options" data-test="checkout-payment-card">
+          <label v-for="method in methods" :key="method" class="checkout__radio" :data-test="`payment-${method}`">
+            <input v-model="checkout.form.payment" type="radio" name="payment" :value="method" :disabled="checkout.prepaymentRequired && method === 'cash'" :data-test="`payment-input-${method}`">
+            <span class="checkout__radio-text">
+              <span class="checkout__radio-title">{{ t(`checkout.method.${method}`) }}</span>
+              <span v-if="checkout.prepaymentRequired && method === 'cash'" class="checkout__radio-hint" data-test="payment-cash-disabled">{{ t('yandex.cashDisabled') }}</span>
+              <span v-else class="checkout__radio-hint">{{ t(`checkout.methodHint.${method}`, { card: checkout.options?.transfer_card ?? '' }) }}</span>
+            </span>
+          </label>
+        </div>
       </fieldset>
 
       <label class="checkout__note">
@@ -187,7 +203,7 @@ onBeforeUnmount(() => {
         />
       </div>
 
-      <div v-if="!useMainButton" class="checkout__bar">
+      <div v-if="!useMainButton" class="checkout__bar" data-test="checkout-bar">
         <AppButton size="lg" block :loading="checkout.pending" :disabled="!canPlace" :label="placeLabel" data-test="checkout-place" @click="submit()" />
       </div>
     </template>
@@ -195,7 +211,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.checkout { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); padding-bottom: calc(var(--touch-lg) + var(--space-6) * 2); }
+.checkout { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-4) 0; }
+.checkout--main-button { padding-bottom: var(--space-4); }
 .checkout__title { margin: 0; font-size: var(--text-2xl); font-weight: 800; line-height: 32px; }
 .checkout__status { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
 .checkout__status--error { color: var(--danger); }
@@ -205,11 +222,16 @@ onBeforeUnmount(() => {
 .checkout__label { font-size: var(--text-sm); color: var(--ink-2); }
 .checkout__link { display: inline-flex; align-items: center; min-height: var(--touch); color: var(--primary); font-weight: 600; }
 .checkout__group { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
-.checkout__legend { margin-bottom: var(--space-2); font-size: var(--text-md); font-weight: 700; }
-.checkout__radio { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch); padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); cursor: pointer; }
-.checkout__radio:has(input:checked) { border-color: var(--primary); }
-.checkout__radio input { width: 20px; height: 20px; accent-color: var(--primary); }
-.checkout__radio-text { display: flex; flex-direction: column; gap: var(--space-1); }
+.checkout__legend { margin-bottom: var(--space-1); font-size: var(--text-md); font-weight: 700; }
+.checkout__options { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.checkout__radio { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-lg); padding: var(--space-2) var(--space-3); cursor: pointer; }
+.checkout__radio + .checkout__radio { border-top: 1px solid var(--line); }
+.checkout__radio:has(input:checked) { background: var(--surface-2); }
+.checkout__radio:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: -2px; }
+.checkout__radio input { flex: 0 0 auto; width: 20px; height: 20px; accent-color: var(--primary); }
+.checkout__radio-text { display: flex; flex-direction: column; min-width: 0; }
+.checkout__method { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch); margin: 0; font-size: var(--text-md); }
+.checkout__method-icon { flex: 0 0 auto; color: var(--primary); }
 .checkout__radio-title { font-weight: 600; }
 .checkout__radio-hint { font-size: var(--text-sm); color: var(--ink-2); }
 .checkout__prepay { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); color: var(--ink); font-size: var(--text-sm); }
@@ -218,5 +240,5 @@ onBeforeUnmount(() => {
 .checkout__totals { display: flex; flex-direction: column; gap: var(--space-2); }
 .checkout__line { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
 .checkout__line--total { font-weight: 700; }
-.checkout__bar { position: fixed; left: 0; right: 0; bottom: 0; padding: var(--space-3) var(--space-4) calc(var(--space-3) + max(var(--tg-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))); background: var(--surface); border-top: 1px solid var(--line); box-shadow: var(--shadow-2); }
+.checkout__bar { position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * var(--space-4)) 0; padding: var(--space-3) var(--space-4) calc(var(--space-3) + max(var(--tg-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))); background: var(--surface); border-top: 1px solid var(--line); box-shadow: var(--shadow-2); }
 </style>

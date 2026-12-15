@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import AppButton from '../../base/AppButton.vue'
+import AccountLinks from './AccountLinks.vue'
 import { useSessionStore } from '../../../core/stores/session'
 import { useLocaleStore } from '../../../core/stores/locale'
 import { customerErrorKey } from '../../../core/i18n/errors'
@@ -71,6 +72,7 @@ async function signOut() {
       <q-icon name="check_circle" size="20px" />
       <span>{{ t('account.saved') }}</span>
     </p>
+    <AccountLinks />
     <div class="account__actions">
       <AppButton
         data-test="save"

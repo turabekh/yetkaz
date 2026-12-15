@@ -134,6 +134,21 @@ describe('search page', () => {
     expect(wrapper.get('[data-test="search-results"]').text()).toContain('Mahsulot sut')
   })
 
+  it('shows a small count line instead of a heading, only when there are results', async () => {
+    stubSearch((q) => json({ items: q === 'sut' ? [card({ id: 'p1', name_uz: 'Sut' }), card({ id: 'p2', name_uz: 'Qatiq' }), card({ id: 'p3', name_uz: 'Qaymoq' })] : [], query: q }))
+    const { wrapper } = await mountAt('/search')
+    expect(wrapper.find('[data-test="search-count"]').exists()).toBe(false)
+    await type(wrapper, 'sut')
+    await settle()
+    expect(wrapper.get('[data-test="search-count"]').text()).toBe('3 ta mahsulot')
+    expect(wrapper.text()).not.toContain('Topilgan mahsulotlar')
+    expect(wrapper.find('.search__results h2').exists()).toBe(false)
+    await type(wrapper, 'xyz')
+    await settle()
+    expect(wrapper.find('[data-test="search-empty"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="search-count"]').exists()).toBe(false)
+  })
+
   it('drops a slower earlier response', async () => {
     const pending: Record<string, (r: Response) => void> = {}
     stubSearch((q) => new Promise((resolve) => { pending[q] = resolve }))
