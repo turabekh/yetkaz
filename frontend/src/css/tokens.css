@@ -8,9 +8,9 @@
   --line: #DCE3DE;
   --line-strong: #B9C5BE;
 
-  --primary: #0B6E4F;
-  --primary-press: #095C42;
-  --primary-tint: #E3F2EC;
+  --primary: var(--brand-primary, #0B6E4F);
+  --primary-press: var(--brand-primary-press, #095C42);
+  --primary-tint: var(--brand-primary-tint, #E3F2EC);
 
   --attention: #B4530A;
   --attention-tint: #FDEFDD;
@@ -62,9 +62,9 @@
   --line: #2A3A33;
   --line-strong: #3D5148;
 
-  --primary: #43C295;
-  --primary-press: #38AC83;
-  --primary-tint: #173A2E;
+  --primary: var(--brand-primary-dark, #43C295);
+  --primary-press: var(--brand-primary-dark-press, #38AC83);
+  --primary-tint: var(--brand-primary-dark-tint, #173A2E);
 
   --attention: #F0A254;
   --attention-tint: #3A2A16;

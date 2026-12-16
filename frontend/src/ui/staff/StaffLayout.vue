@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useBrandName } from '../base/useBrandName'
 import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
 import ImpersonationBanner from '../base/ImpersonationBanner.vue'
@@ -21,8 +22,9 @@ const $q = useQuasar()
 const menuMode = computed(() => $q.screen.width > 0 && $q.screen.width < 600)
 const menuOpen = ref(false)
 const session = useSessionStore()
-const title = computed(() => t('layout.title', { app: t('app.name'), section: t('staff.title') }))
-const titleApp = computed(() => (title.value.startsWith(t('app.name')) ? t('app.name') : title.value))
+const brandName = useBrandName()
+const title = computed(() => t('layout.title', { app: brandName.value, section: t('staff.title') }))
+const titleApp = computed(() => (title.value.startsWith(brandName.value) ? brandName.value : title.value))
 const titleSection = computed(() => title.value.slice(titleApp.value.length))
 const canSell = computed(() => hasAnyRole(session.roles ?? null, sellRoles))
 const canPick = computed(() => hasAnyRole(session.roles ?? null, pickRoles))

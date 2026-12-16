@@ -39,6 +39,20 @@ class StoreRow(IdMixin, TimestampMixin, Base):
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
 
+class StoreBrandRow(Base):
+    __tablename__ = "store_brand"
+    __table_args__ = (CheckConstraint("logo_version >= 0", name="logo_version"),)
+
+    store_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("stores.id", ondelete="RESTRICT"), primary_key=True
+    )
+    logo_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    logo_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class StoreDomainRow(IdMixin, Base):
     __tablename__ = "store_domains"
     __table_args__ = (CheckConstraint("host = lower(host) AND host <> ''", name="host"),)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { useBrandName } from '../base/useBrandName'
 import { useQuasar } from 'quasar'
 import { useSessionStore } from '../../core/stores/session'
 import { computed, ref, watch } from 'vue'
@@ -18,7 +19,8 @@ const $q = useQuasar()
 const compactHeader = computed(() => $q.screen.width > 0 && $q.screen.width < 480)
 const localeInMenu = computed(() => $q.screen.width > 0 && $q.screen.width < 600)
 const session = useSessionStore()
-const title = computed(() => t('layout.title', { app: t('app.name'), section: t('admin.title') }))
+const brandName = useBrandName()
+const title = computed(() => t('layout.title', { app: brandName.value, section: t('admin.title') }))
 const dev = useDevStore()
 const navItems = computed(() => visibleNav(session.roles, undefined, dev.available))
 const sections = computed(() => navSections(navItems.value))

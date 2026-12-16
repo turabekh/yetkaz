@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from app.core.settings.entities import (
+    BRAND_COLOR,
     COURIER_TEMPLATE,
     EMAIL,
     HOST_LIST,
@@ -641,6 +642,49 @@ ENTRIES = (
         "Store name",
         "Name shown to customers in the bot, the Mini App and receipts.",
         default="Yetkaz",
+    ),
+    SettingDef(
+        "brand.short_name",
+        T.STR,
+        "brand",
+        "Short name",
+        "Name under the home-screen icon, at most 12 characters. Empty uses the store name. "
+        "Edited on the Branding page.",
+        default="",
+        max=12,
+        format=PLAIN_TEXT,
+    ),
+    SettingDef(
+        "brand.tagline_uz",
+        T.STR,
+        "brand",
+        "Tagline (Uzbek)",
+        "One line under the shop name, in Uzbek, at most 80 characters. "
+        "Edited on the Branding page.",
+        default="",
+        max=80,
+        format=PLAIN_TEXT,
+    ),
+    SettingDef(
+        "brand.tagline_ru",
+        T.STR,
+        "brand",
+        "Tagline (Russian)",
+        "One line under the shop name, in Russian, at most 80 characters. "
+        "Edited on the Branding page.",
+        default="",
+        max=80,
+        format=PLAIN_TEXT,
+    ),
+    SettingDef(
+        "brand.primary_color",
+        T.STR,
+        "brand",
+        "Primary colour",
+        "Brand colour as #RRGGBB. It must be dark enough for white button text "
+        "(contrast 4.5 or more). Edited on the Branding page.",
+        default="#0B6E4F",
+        format=BRAND_COLOR,
     ),
     SettingDef(
         "store.phone",

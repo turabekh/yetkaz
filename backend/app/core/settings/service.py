@@ -5,8 +5,10 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.core.audit.service import AuditService
+from app.core.branding.colors import primary_color_problem
 from app.core.clock import Clock
 from app.core.settings.entities import (
+    BRAND_COLOR,
     COURIER_FIELDS,
     COURIER_TEMPLATE,
     EMAIL,
@@ -96,6 +98,13 @@ def coerce_text(definition: SettingDef, raw: Any) -> str:
     value = raw.strip() if definition.type is SettingType.STR else raw
     if definition.type is SettingType.ENUM and value not in definition.options:
         raise NotAnOption(definition.key)
+    too_long = definition.max is not None and len(value) > definition.max
+    if definition.type is SettingType.STR and too_long:
+        raise OutOfRange(definition.key)
+    if definition.format == BRAND_COLOR:
+        if primary_color_problem(value) is not None:
+            raise InvalidType(definition.key)
+        value = value.upper()
     if definition.format == HTTPS_URL and value and not is_https_url(value):
         raise InvalidType(definition.key)
     if definition.format == HOST_LIST and not is_host_list(value):

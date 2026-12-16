@@ -18,6 +18,7 @@ class SettingType(StrEnum):
 
 GROUPS = (
     "store",
+    "brand",
     "orders",
     "delivery",
     "picking",
@@ -73,6 +74,7 @@ class SettingView:
     updated_at: datetime | None = None
 
 
+BRAND_COLOR = "brand_color"
 HTTPS_URL = "https_url"
 HTTPS_URL_SHAPE = re.compile(r"https://[^\s/?#]+\.[^\s/?#]+(?:[/?#]\S*)?")
 

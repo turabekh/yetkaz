@@ -11,9 +11,10 @@ import { addressesPath, customerRegisterPath, customerSignInPath, newAddressPath
 import { useSessionStore } from '../../core/stores/session'
 import { useFlagsStore } from '../../core/stores/flags'
 import BuyAgainRow from './buyAgain/BuyAgainRow.vue'
+import { useBrandStore } from '../../core/stores/brand'
 import { useAddressOwner } from './address/useAddressOwner'
 
-const { t } = useI18n()
+const { t, locale: i18nLocale } = useI18n()
 const router = useRouter()
 const catalog = useCatalogStore()
 const session = useSessionStore()
@@ -23,6 +24,8 @@ const query = ref('')
 const categories = computed(() => catalog.home?.categories ?? [])
 const { addresses } = useAddressOwner()
 const addressPath = computed(() => (addresses.defaultAddress || (addresses.state === 'ready' && addresses.items.length > 0) ? addressesPath : newAddressPath))
+const brand = useBrandStore()
+const tagline = computed(() => brand.tagline(String(i18nLocale.value)))
 const addressText = computed(() => addresses.defaultAddress?.landmark ?? t('catalog.addAddress'))
 
 function submitSearch() {
@@ -42,6 +45,7 @@ onMounted(() => {
       <span class="home__address-text" data-test="address-text">{{ addressText }}</span>
       <q-icon name="o_expand_more" size="14px" data-test="address-chevron" />
     </router-link>
+    <p v-if="tagline" class="home__tagline" data-test="brand-tagline">{{ tagline }}</p>
 
     <form class="home__search" role="search" data-test="search-form" @submit.prevent="submitSearch">
       <q-icon name="o_search" size="20px" class="home__search-icon" />
@@ -87,6 +91,7 @@ onMounted(() => {
 <style scoped>
 .home { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-5); }
 .home__address { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); text-decoration: none; align-self: flex-start; max-width: 100%; }
+.home__tagline { margin: 0; font-size: var(--text-sm); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home__address:focus-visible { outline: 2px solid var(--primary); }
 .home__address-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .home__mic { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--primary); color: var(--ink-inverse); }

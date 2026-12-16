@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { useBrandStore } from '../../../core/stores/brand'
 import { useI18n } from 'vue-i18n'
 import { Notify } from 'quasar'
 import { hasAnyRole } from '../../../core/auth/access'
@@ -62,7 +63,7 @@ export function useNewOrderAlerts(): NewOrderAlerts {
     toast(message)
     if (!soundOn.value) return
     playBeep()
-    showBrowserNotification(t('staffAlerts.notificationTitle'), message, notificationTag(first.id))
+    showBrowserNotification(t('staffAlerts.notificationTitle', { app: useBrandStore().name || t('app.name') }), message, notificationTag(first.id))
   }
 
   async function tick(current: number) {

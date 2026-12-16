@@ -5,6 +5,8 @@ from typing import Any
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.errors import error_body
+from app.core.branding.errors import BrandLogoTooLarge
+from app.core.branding.service import MAX_LOGO_BYTES
 from app.core.catalog.csv_import import MAX_IMPORT_BYTES
 from app.core.catalog.errors import ImportFileTooLarge, ProductPhotoTooLarge
 from app.core.catalog.photos import MAX_PHOTO_BYTES
@@ -25,8 +27,11 @@ CLICK_CALLBACK_LIMIT = 8 * 1024
 CLICK_CALLBACK_PATH = re.compile(r"^/api/click/(prepare|complete)/?$")
 PAYME_CALLBACK_LIMIT = 16 * 1024
 PAYME_CALLBACK_PATH = re.compile(r"^/api/payme/?$")
+LOGO_UPLOAD_LIMIT = MAX_LOGO_BYTES + MULTIPART_OVERHEAD
+LOGO_UPLOAD_PATH = re.compile(r"^/api/admin/brand/logo/?$")
 UPLOAD_RULES: tuple[tuple[re.Pattern[str], int, type[DomainError]], ...] = (
     (PHOTO_UPLOAD_PATH, PHOTO_UPLOAD_LIMIT, ProductPhotoTooLarge),
+    (LOGO_UPLOAD_PATH, LOGO_UPLOAD_LIMIT, BrandLogoTooLarge),
     (IMPORT_UPLOAD_PATH, IMPORT_UPLOAD_LIMIT, ImportFileTooLarge),
     (VOICE_UPLOAD_PATH, VOICE_UPLOAD_LIMIT, VoiceTooLarge),
     (CHAT_VOICE_UPLOAD_PATH, VOICE_UPLOAD_LIMIT, VoiceTooLarge),

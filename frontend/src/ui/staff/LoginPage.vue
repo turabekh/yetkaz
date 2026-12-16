@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useBrandName } from '../base/useBrandName'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../base/AppButton.vue'
 import LocaleSwitch from '../base/LocaleSwitch.vue'
@@ -13,6 +14,7 @@ import { translateErrorCode } from '../../core/i18n/errors'
 
 useSurfaceLocale('staff')
 const { t } = useI18n()
+const brandName = useBrandName()
 const session = useSessionStore()
 const route = useRoute()
 const router = useRouter()
@@ -36,7 +38,7 @@ async function submit() {
   <div class="login">
     <ImpersonationBanner />
     <header class="login__header">
-      <router-link to="/" data-test="home-link" class="login__brand" :title="t('auth.home')">{{ t('app.name') }}</router-link>
+      <router-link to="/" data-test="home-link" class="login__brand" :title="t('auth.home')">{{ brandName }}</router-link>
       <LocaleSwitch />
     </header>
     <form class="login__form" novalidate @submit.prevent="submit">

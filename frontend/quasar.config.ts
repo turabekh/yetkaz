@@ -16,6 +16,10 @@ export default defineConfig(() => ({
     open: false,
     allowedHosts: ['localhost', 'web', '.trycloudflare.com'],
     proxy: {
+      '/manifest.json': {
+        target: process.env.API_PROXY_TARGET ?? 'http://localhost:8042',
+        rewrite: () => '/api/public/manifest.webmanifest'
+      },
       '/api': {
         target: process.env.API_PROXY_TARGET ?? 'http://localhost:8042',
         changeOrigin: true

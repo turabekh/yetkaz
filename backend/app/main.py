@@ -29,6 +29,8 @@ from app.api.admin.stock_alerts import stock_alerts_router
 from app.api.admin.stocktakes import stocktakes_router
 from app.api.auth.router import public_router as public_telegram_router
 from app.api.auth.router import router as auth_router
+from app.api.brand import admin_router as brand_admin_router
+from app.api.brand import public_router as brand_public_router
 from app.api.cart.router import router as cart_router
 from app.api.catalog.router import router as catalog_router
 from app.api.click import ClickThrottle, click_router
@@ -79,6 +81,7 @@ from app.infra.addresses import address_service_factory, maps_service_factory
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.auth.tokens import JwtAccessTokens, JwtImpersonationTokens, JwtPlatformTokens
+from app.infra.branding import brand_service_factory
 from app.infra.catalog import (
     alias_admin_factory,
     build_file_storage,
@@ -99,6 +102,7 @@ from app.infra.db.repos.accounts import SqlStoreRepo as TenantStoreRepo
 from app.infra.db.repos.health import SqlHealthProbe
 from app.infra.delivery import cart_delivery_service_factory, delivery_zone_service_factory
 from app.infra.environment import ProcessEnvironment
+from app.infra.images.logo import PillowLogoProcessor
 from app.infra.images.pillow import PillowImageProcessor
 from app.infra.inventory import (
     inventory_service_factory,
@@ -272,6 +276,9 @@ def create_app(
     application.state.proposal_service = proposal_service_factory(clock)
     application.state.readback = readback_service_factory(clock, tts_selector())
     application.state.photo_service = photo_service_factory(clock, file_storage, images)
+    application.state.brand_service = brand_service_factory(
+        clock, file_storage, PillowLogoProcessor()
+    )
     application.state.audit_service = audit_service_factory(clock)
     application.state.settings_service = settings_service_factory(clock)
     application.state.dispatch_kick = dispatch_kick_factory(clock)
@@ -342,6 +349,8 @@ def create_app(
     application.include_router(staff_sales_router)
     application.include_router(staff_pos_router)
     application.include_router(files_router)
+    application.include_router(brand_public_router)
+    application.include_router(brand_admin_router)
     application.include_router(impersonation_router)
     application.include_router(flags_router)
     application.include_router(dev_router)

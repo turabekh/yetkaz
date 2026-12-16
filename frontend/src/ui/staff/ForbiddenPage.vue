@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useBrandName } from '../base/useBrandName'
 import { useRoute } from 'vue-router'
 import SignOutButton from '../base/SignOutButton.vue'
 import ImpersonationBanner from '../base/ImpersonationBanner.vue'
@@ -11,6 +12,7 @@ import { safeNext } from '../../core/auth/access'
 
 useSurfaceLocale('staff')
 const { t } = useI18n()
+const brandName = useBrandName()
 const route = useRoute()
 const session = useSessionStore()
 const from = computed(() => safeNext(route.query.from))
@@ -21,7 +23,7 @@ const signedInAs = computed(() => (session.me ? t('auth.signedInAs', { username:
   <div class="forbidden">
     <ImpersonationBanner />
     <header class="forbidden__header">
-      <span class="forbidden__brand">{{ t('app.name') }}</span>
+      <span class="forbidden__brand">{{ brandName }}</span>
       <LocaleSwitch />
     </header>
     <main class="forbidden__body">

@@ -239,8 +239,8 @@ describe('installable app files', () => {
     const options: { navigateFallbackDenylist?: RegExp[] } = { navigateFallbackDenylist: [/sw\.js$/] }
     bypassServerRoutes(options)
     const bypassed = (path: string) => (options.navigateFallbackDenylist ?? []).some((pattern) => pattern.test(path))
-    expect(options.navigateFallbackDenylist).toHaveLength(3)
-    for (const path of ['/api', '/api/reports/sales.csv', '/api/click/prepare', '/telegram/webhook', '/sw.js']) expect(bypassed(path)).toBe(true)
+    expect(options.navigateFallbackDenylist).toHaveLength(4)
+    for (const path of ['/api', '/api/reports/sales.csv', '/api/click/prepare', '/telegram/webhook', '/manifest.json', '/sw.js']) expect(bypassed(path)).toBe(true)
     expect(readFileSync(resolve(root, 'quasar.config.ts'), 'utf8')).toContain('extendPWAGenerateSWOptions: bypassServerRoutes')
     for (const path of ['/', '/cart', '/admin/products', '/apiary', '/orders/telegram']) expect(bypassed(path)).toBe(false)
   })

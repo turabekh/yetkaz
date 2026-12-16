@@ -9,6 +9,8 @@ import { useSessionStore } from '../../core/stores/session'
 import { accountPath, customerSignInPath, isCustomer } from '../../core/auth/access'
 import { translateErrorCode } from '../../core/i18n/errors'
 import * as telegram from '../../core/telegram'
+import { useBrandName } from '../base/useBrandName'
+import { useBrandStore } from '../../core/stores/brand'
 import CartBar from './cart/CartBar.vue'
 import InstallBanner from './InstallBanner.vue'
 import ActiveOrderBanner from './orders/ActiveOrderBanner.vue'
@@ -22,7 +24,9 @@ const { t } = useI18n()
 const session = useSessionStore()
 const route = useRoute()
 const router = useRouter()
-const title = computed(() => t('layout.title', { app: t('app.name'), section: t('customer.title') }))
+const brandName = useBrandName()
+const brand = useBrandStore()
+const title = computed(() => t('layout.title', { app: brandName.value, section: t('customer.title') }))
 const signedInCustomer = computed(() => isCustomer(session.roles))
 const inTelegram = telegram.isInTelegram()
 const colorScheme = ref<telegram.ColorScheme | null>(null)
@@ -116,7 +120,7 @@ onUnmounted(() => {
         <button v-if="showBack" type="button" class="customer-header__back" data-test="browser-back" :aria-label="t('catalog.back')" @click="goBack">
           <q-icon name="o_arrow_back" size="24px" />
         </button>
-        <q-toolbar-title data-test="layout-title"><router-link to="/" data-test="layout-home-link" class="customer-header__home" :title="t('auth.home')">{{ title }}</router-link></q-toolbar-title>
+        <q-toolbar-title data-test="layout-title"><router-link to="/" data-test="layout-home-link" class="customer-header__home" :title="t('auth.home')"><img v-if="brand.logo" :src="brand.logo.s64" alt="" class="customer-header__logo" data-test="brand-logo"><span>{{ title }}</span></router-link></q-toolbar-title>
         <LocaleToggle />
         <router-link v-if="!showTabBar && signedInCustomer" data-test="profile-link" class="customer-header__link" :to="accountPath" :aria-label="t('account.profile')">
           <q-icon name="account_circle" size="24px" />
@@ -169,7 +173,8 @@ onUnmounted(() => {
   font-weight: 600;
   text-decoration: none;
 }
-.customer-header__home { color: inherit; text-decoration: none; border-radius: var(--radius-sm); }
+.customer-header__logo { width: 32px; height: 32px; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface); flex: none; }
+.customer-header__home { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; vertical-align: middle; color: inherit; text-decoration: none; border-radius: var(--radius-sm); }
 .customer-header__home:hover { text-decoration: underline; }
 .customer-header__home:focus-visible { outline: 2px solid var(--ink-inverse); outline-offset: 2px; }
 .customer-header__back {
