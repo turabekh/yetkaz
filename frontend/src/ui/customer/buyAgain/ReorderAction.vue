@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AppButton from '../../base/AppButton.vue'
+import AppButton, { type ButtonVariant } from '../../base/AppButton.vue'
 import { localName } from '../../../core/domain/catalog'
 import { translateErrorCode } from '../../../core/i18n/errors'
 import { useBuyAgainStore } from '../../../core/stores/buyAgain'
 
-const props = withDefaults(defineProps<{ orderId: string; block?: boolean; compact?: boolean }>(), { block: false, compact: false })
+const props = withDefaults(defineProps<{ orderId: string; block?: boolean; compact?: boolean; variant?: ButtonVariant | undefined }>(), { block: false, compact: false, variant: undefined })
 const { t, locale } = useI18n()
 const buyAgain = useBuyAgainStore()
 const outcome = computed(() => (buyAgain.outcome?.orderId === props.orderId ? buyAgain.outcome : null))
@@ -29,8 +29,7 @@ onUnmounted(() => {
       icon="o_replay"
       :block="block"
       :icon-only="compact"
-      :variant="compact ? 'quiet' : 'secondary'"
-      :loading="busy"
+      :variant="variant ?? (compact ? 'quiet' : 'secondary')"      :loading="busy"
       :disabled="buyAgain.reorderingId !== null"
       :label="busy ? t('buyAgain.reordering') : t('buyAgain.reorder')"
       type="button"

@@ -3,88 +3,85 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Order } from '../../../core/api/orders'
 import { useFriendlyDate } from '../../base/friendlyDate'
-import { trackingOf, type StepState } from '../../../core/domain/orderTracking'
+import { statusIconOf, statusSentenceKey, trackingOf } from '../../../core/domain/orderTracking'
 
 const props = defineProps<{ order: Order }>()
 const { t } = useI18n()
 const friendly = useFriendlyDate()
 const tracking = computed(() => trackingOf(props.order))
-const shown = computed(() => {
-  const steps = tracking.value.steps
-  const current = steps.findIndex((step) => step.state === 'current')
-  const index = current >= 0 ? current : steps.reduce((last, step, at) => (step.state === 'done' ? at : last), 0)
-  return { step: steps[index], n: index + 1, total: steps.length }
-})
-
-const stepIcon: Record<StepState, string> = { done: 'o_check_circle', current: 'o_radio_button_checked', upcoming: 'o_radio_button_unchecked' }
+const special = computed(() => tracking.value.special)
+const sentenceKey = computed(() => statusSentenceKey(props.order.status))
 </script>
 
 <template>
-  <section class="tracking" data-test="order-tracking">
-    <div v-if="tracking.special" :class="['tracking__special', `tracking__special--${tracking.special.tone}`]" role="status" :data-state="tracking.special.status" data-test="tracking-special">
-      <q-icon :name="tracking.special.icon" size="24px" />
-      <div class="tracking__special-text">
-        <strong>{{ t(`orders.status.${tracking.special.status}`) }}</strong>
-        <span v-if="tracking.special.reason" data-test="tracking-reason">{{ t('orders.tracking.reason', { reason: tracking.special.reason }) }}</span>
-        <span v-else>{{ t(`orders.tracking.hint.${tracking.special.status}`) }}</span>
+  <section class="tracking" :aria-label="t('orders.tracking.title')" data-test="order-tracking">
+    <p class="tracking__caption" data-test="tracking-caption">{{ t('orders.tracking.title') }}</p>
+    <div
+      :class="['tracking__head', `tracking__head--${special?.tone ?? 'primary'}`]"
+      role="status"
+      :data-state="order.status"
+      :data-test="special ? 'tracking-special' : 'tracking-head'"
+    >
+      <q-icon :name="special?.icon ?? statusIconOf(order.status)" size="28px" class="tracking__head-icon" />
+      <div class="tracking__head-text">
+        <strong class="tracking__now-label" data-test="tracking-now-label">{{ t(`orders.status.${order.status}`) }}</strong>
+        <span v-if="special?.reason" class="tracking__sentence" data-test="tracking-reason">{{ t('orders.tracking.reason', { reason: special.reason }) }}</span>
+        <span v-else-if="sentenceKey" class="tracking__sentence" data-test="tracking-sentence">{{ t(sentenceKey) }}</span>
       </div>
     </div>
-    <details class="tracking__box" data-test="tracking-box">
-      <summary class="tracking__now" data-test="tracking-now">
-        <q-icon :name="shown.step ? stepIcon[shown.step.state] : stepIcon.upcoming" size="22px" class="tracking__now-icon" />
-        <strong v-if="shown.step" class="tracking__now-label" data-test="tracking-now-label">{{ t(`orders.status.${shown.step.status}`) }}</strong>
-        <span class="tracking__now-count">{{ t('orders.tracking.step', { n: shown.n, total: shown.total }) }}</span>
-        <span class="tracking__now-all">{{ t('orders.tracking.steps') }}</span>
-        <q-icon name="o_expand_more" size="20px" class="tracking__chevron" />
-      </summary>
-      <ol class="tracking__steps" :aria-label="t('orders.tracking.title')">
-        <li
-          v-for="step in tracking.steps"
-          :key="step.status"
-          :class="['tracking__step', `tracking__step--${step.state}`]"
-          :data-state="step.state"
-          :aria-current="step.state === 'current' ? 'step' : undefined"
-          data-test="tracking-step"
-        >
-          <q-icon :name="stepIcon[step.state]" size="24px" class="tracking__icon" />
-          <span class="tracking__label" data-test="tracking-label">{{ t(`orders.status.${step.status}`) }}</span>
-          <span class="tracking__state">{{ t(`orders.tracking.state.${step.state}`) }}</span>
-          <span v-if="step.at" class="tracking__time" data-test="tracking-time">{{ friendly(step.at) }}</span>
-        </li>
-      </ol>
-    </details>
+    <ol class="tracking__steps" :aria-label="t('orders.tracking.stepsLabel')">
+      <li
+        v-for="step in tracking.steps"
+        :key="step.status"
+        :class="['tracking__step', `tracking__step--${step.state}`]"
+        :data-state="step.state"
+        :aria-current="step.state === 'current' ? 'step' : undefined"
+        data-test="tracking-step"
+      >
+        <span class="tracking__marker" aria-hidden="true">
+          <q-icon v-if="step.state === 'done'" name="o_check" size="16px" />
+        </span>
+        <span class="tracking__label" data-test="tracking-label">{{ t(`orders.status.${step.status}`) }}</span>
+        <span class="tracking__sr" data-test="tracking-state">{{ t(`orders.tracking.state.${step.state}`) }}</span>
+        <span v-if="step.at" class="tracking__time" data-test="tracking-time">{{ friendly(step.at) }}</span>
+        <span v-else-if="step.state === 'current'" class="tracking__chip" aria-hidden="true" data-test="tracking-now-chip">{{ t('orders.tracking.nowChip') }}</span>
+      </li>
+    </ol>
   </section>
 </template>
 
 <style scoped>
-.tracking { display: flex; flex-direction: column; gap: var(--space-3); }
-.tracking__special { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--surface); }
-.tracking__special--danger { color: var(--danger); border-color: var(--danger); }
-.tracking__special--attention { color: var(--attention); border-color: var(--attention); }
-.tracking__special-text { display: flex; flex-direction: column; gap: var(--space-1); color: var(--ink); }
-.tracking__box { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
-.tracking__now { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch); padding: 0 var(--space-3); cursor: pointer; list-style: none; }
-.tracking__now::-webkit-details-marker { display: none; }
-.tracking__now:focus-visible { outline: 2px solid var(--primary); border-radius: var(--radius-lg); }
-.tracking__now-icon { color: var(--primary); }
-.tracking__now-count { color: var(--ink-2); font-size: var(--text-sm); }
-.tracking__now-all { margin-left: auto; color: var(--primary); font-size: var(--text-sm); font-weight: 600; }
-.tracking__chevron { color: var(--ink-2); }
-.tracking__box[open] .tracking__chevron { transform: rotate(180deg); }
-.tracking__box .tracking__steps { padding: 0 var(--space-3) var(--space-2); border: 0; background: none; }
-.tracking__steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.tracking__step { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 var(--space-2); min-height: var(--touch); padding: var(--space-1) 0; color: var(--ink-2); }
+.tracking { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.tracking__caption { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
+.tracking__head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.tracking__head-icon { flex: none; margin-top: 2px; }
+.tracking__head--primary .tracking__head-icon { color: var(--primary); }
+.tracking__head--danger .tracking__head-icon { color: var(--danger); }
+.tracking__head--attention .tracking__head-icon { color: var(--attention); }
+.tracking__head--neutral .tracking__head-icon { color: var(--ink-2); }
+.tracking__head-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.tracking__now-label { font-size: var(--text-xl); font-weight: 800; line-height: 28px; color: var(--ink); }
+.tracking__sentence { font-size: var(--text-md); color: var(--ink); overflow-wrap: anywhere; }
+.tracking__steps { display: flex; flex-direction: column; margin: var(--space-2) 0 0; padding: var(--space-2) 0 0; list-style: none; border-top: 1px solid var(--line); }
+.tracking__step { position: relative; display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: var(--space-3); min-height: 40px; color: var(--ink-2); }
+.tracking__step:not(:last-child)::after { content: ''; position: absolute; left: 11px; top: calc(50% + 12px); width: 2px; height: calc(100% - 24px); background: var(--line-strong); }
+.tracking__step--done:not(:last-child)::after { background: var(--primary); }
+.tracking__marker { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); }
 .tracking__step--done { color: var(--ink); }
-.tracking__step--done .tracking__icon { color: var(--primary); }
+.tracking__step--done .tracking__marker { border-color: var(--primary); background: var(--primary); color: var(--ink-inverse); }
 .tracking__step--current { color: var(--ink); font-weight: 700; }
-.tracking__step--current .tracking__icon { color: var(--primary); }
-.tracking__state { grid-column: 2; font-size: var(--text-xs); color: var(--ink-2); font-weight: 400; }
-.tracking__time { grid-column: 3; grid-row: 1 / span 2; font-size: var(--text-sm); color: var(--ink-2); font-weight: 400; }
-@media (max-width: 599px) {
-  .tracking__steps { padding: var(--space-1) var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
-  .tracking__step { min-height: 36px; padding: 2px 0; font-size: var(--text-sm); }
-  .tracking__step--upcoming .tracking__state, .tracking__step--done .tracking__state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .tracking__step .tracking__icon { font-size: 20px !important; }
-  .tracking__time { font-size: var(--text-xs); }
+.tracking__step--current .tracking__marker { border-color: var(--primary); }
+.tracking__step--current .tracking__marker::before { content: ''; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--primary); }
+.tracking__step--current .tracking__marker::after { content: ''; position: absolute; inset: -2px; border: 2px solid var(--primary); border-radius: var(--radius-pill); animation: tracking-pulse 1.8s ease-out infinite; }
+.tracking__label { min-width: 0; }
+.tracking__time { font-size: var(--text-sm); font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+.tracking__chip { padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary); font-size: var(--text-xs); font-weight: 700; }
+.tracking__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes tracking-pulse {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tracking__step--current .tracking__marker::after { animation: none; opacity: 0; }
 }
 </style>

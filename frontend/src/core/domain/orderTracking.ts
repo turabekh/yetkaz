@@ -75,6 +75,33 @@ export function trackingOf(order: Order): Tracking {
   return { steps, special: specialOf(order) }
 }
 
+const statusIcons: Partial<Record<OrderStatus, string>> = {
+  confirmed: 'o_task_alt',
+  picking: 'o_shopping_basket',
+  packed: 'o_inventory_2',
+  out_for_delivery: 'o_local_shipping',
+  delivered: 'o_check_circle'
+}
+
+const sentenceKeys: Partial<Record<OrderStatus, string>> = {
+  confirmed: 'orders.tracking.now.confirmed',
+  picking: 'orders.tracking.now.picking',
+  awaiting_customer: 'orders.tracking.now.awaiting_customer',
+  packed: 'orders.tracking.now.packed',
+  out_for_delivery: 'orders.tracking.now.out_for_delivery',
+  delivered: 'orders.tracking.now.delivered',
+  cancelled: 'orders.tracking.hint.cancelled',
+  delivery_failed: 'orders.tracking.hint.delivery_failed'
+}
+
+export function statusIconOf(status: OrderStatus): string {
+  return statusIcons[status] ?? 'o_receipt_long'
+}
+
+export function statusSentenceKey(status: OrderStatus): string | null {
+  return sentenceKeys[status] ?? null
+}
+
 export interface VisibilitySource {
   readonly visibilityState: DocumentVisibilityState
   addEventListener(type: 'visibilitychange', listener: () => void): void

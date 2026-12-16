@@ -14,7 +14,7 @@ import { useCheckoutStore } from '../../../core/stores/checkout'
 import { useClickPayStore } from '../../../core/stores/clickPay'
 import { usePaymePayStore } from '../../../core/stores/paymePay'
 import { useOrdersStore } from '../../../core/stores/orders'
-import { createVisiblePoller, pollIntervalMs, type VisiblePoller } from '../../../core/domain/orderTracking'
+import { createVisiblePoller, isTerminal, pollIntervalMs, type VisiblePoller } from '../../../core/domain/orderTracking'
 import OrderTracking from './OrderTracking.vue'
 import ReorderAction from '../buyAgain/ReorderAction.vue'
 import CountdownText from '../../base/CountdownText.vue'
@@ -23,6 +23,7 @@ import { cancelReasonMax, cancelReasonValid, customerCanCancel } from '../../../
 import { telLink } from '../../../core/domain/adminOrders'
 import { useSessionStore } from '../../../core/stores/session'
 import ChatThread from '../../chat/ChatThread.vue'
+import { useFriendlyDate } from '../../base/friendlyDate'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -34,6 +35,9 @@ const order = computed(() => (orders.current?.id === id.value ? orders.current :
 const approvals = computed(() => (order.value?.status === 'awaiting_customer' ? order.value.items : []).filter((item) => item.weight_approval === 'pending' && item.request && item.request.kind !== 'substitute'))
 const substituteAsks = computed(() => (order.value?.items ?? []).filter((item) => item.status === 'pending' && item.request?.kind === 'substitute' && item.request.substitute))
 const grouped = computed(() => groupSubstitutes(order.value?.items ?? []))
+const friendly = useFriendlyDate()
+const finished = computed(() => order.value !== null && isTerminal(order.value.status))
+const summary = computed(() => (order.value ? t('orders.summaryLine', { date: friendly(order.value.placed_at), items: t('orders.itemCount', { n: grouped.value.length }), total: formatMoney(order.value.total, t('money.unit')) }) : ''))
 function subName(item: OrderItem): string {
   const sub = item.request?.substitute
   if (!sub) return ''
@@ -174,31 +178,19 @@ watch(() => orders.cancelError, (code) => {
       <AppButton variant="secondary" :label="t('orders.retry')" data-test="order-retry" @click="orders.loadOne(id)" />
     </div>
     <template v-else>
-      <p v-if="order.status === 'confirmed'" class="order__placed" data-test="order-placed">
-        <q-icon name="o_check_circle" size="28px" />
-        <span>{{ t('orders.placed') }}</span>
-      </p>
-      <h1 class="order__title" data-test="order-number">{{ t('orders.number', { number: order.number }) }}</h1>
-      <OrderTracking :order="order" />
-      <div class="order__contact" data-test="order-contact">
-        <button ref="chatTrigger" type="button" class="order__contact-btn order__contact-btn--chat" data-test="order-chat-open" @click="openChat()">
-          <q-icon name="o_chat" size="24px" />
-          <span class="order__contact-label">{{ t('chat.open') }}</span>
-          <span v-if="unread > 0" class="order__badge" :aria-label="t('chat.unread', { n: unread })" data-test="order-chat-unread">{{ unread }}</span>
-        </button>
-        <a v-if="storePhone" class="order__contact-btn" :href="telLink(storePhone)" data-test="order-call">
+      <header class="order__head">
+        <div class="order__head-text">
+          <h1 class="order__title" data-test="order-number">{{ t('orders.number', { number: order.number }) }}</h1>
+          <p class="order__summary" data-test="order-summary">{{ summary }}</p>
+        </div>
+        <a v-if="storePhone" class="order__icon-btn" :href="telLink(storePhone)" :aria-label="t('chat.call')" data-test="order-call">
           <q-icon name="o_call" size="24px" />
-          <span class="order__contact-label">{{ t('chat.call') }}</span>
         </a>
+      </header>
+      <OrderTracking :order="order" />
+      <div v-if="finished" class="order__again" data-test="order-reorder-primary">
+        <ReorderAction :order-id="order.id" block variant="primary" />
       </div>
-      <a v-if="order.delivery_provider === 'yandex' && order.tracking_url" :href="order.tracking_url" target="_blank" rel="noopener noreferrer" class="order__track" data-test="order-yandex-track">
-        <q-icon name="o_location_on" size="22px" />
-        <span class="order__track-text">
-          <span class="order__track-title">{{ t('yandex.track') }}</span>
-          <span class="order__track-hint">{{ t('yandex.trackHint') }}</span>
-        </span>
-        <q-icon name="o_open_in_new" size="20px" />
-      </a>
       <section v-for="item in approvals" :key="item.request?.id" class="order__approval" role="region" :aria-label="t('orders.approval.title')" data-test="order-approval">
         <h2 class="order__approval-title"><q-icon name="o_scale" size="22px" />{{ t('orders.approval.title') }}</h2>
         <span class="order__name">{{ localName(item, locale) }}</span>
@@ -223,6 +215,14 @@ watch(() => orders.cancelError, (code) => {
         </div>
       </section>
       <p v-if="orders.answerError" class="order__status order__status--error" role="alert" data-test="approval-error">{{ translateErrorCode(t, orders.answerError) }}</p>
+      <a v-if="order.delivery_provider === 'yandex' && order.tracking_url" :href="order.tracking_url" target="_blank" rel="noopener noreferrer" class="order__track" data-test="order-yandex-track">
+        <q-icon name="o_location_on" size="22px" />
+        <span class="order__track-text">
+          <span class="order__track-title">{{ t('yandex.track') }}</span>
+          <span class="order__track-hint">{{ t('yandex.trackHint') }}</span>
+        </span>
+        <q-icon name="o_open_in_new" size="20px" />
+      </a>
       <ul class="order__items" data-test="order-items">
         <li v-for="entry in grouped" :key="entry.item.product_id" class="order__item" data-test="order-item" :data-status="entry.item.status">
           <span class="order__name">{{ localName(entry.item, locale) }}</span>
@@ -244,13 +244,17 @@ watch(() => orders.cancelError, (code) => {
         <div class="order__line" data-test="order-fee"><span>{{ t('orders.fee') }}</span><MoneyText :amount="order.delivery_fee" size="md" /></div>
         <div class="order__line order__line--total" data-test="order-total"><span>{{ t('orders.total') }}</span><MoneyText :amount="order.total" size="lg" /></div>
       </section>
-      <section class="order__block" data-test="order-address">
-        <span class="order__label">{{ t('orders.address') }}</span>
-        <span>{{ t('checkout.addressLine', { landmark: order.address.landmark, phone: order.address.phone }) }}</span>
+      <section class="order__row" data-test="order-address">
+        <q-icon name="o_place" size="22px" class="order__row-icon" />
+        <span class="order__sr">{{ t('orders.address') }}</span>
+        <span class="order__row-text">{{ t('checkout.addressLine', { landmark: order.address.landmark, phone: order.address.phone }) }}</span>
       </section>
       <section class="order__block" data-test="order-payment">
-        <span class="order__label">{{ t('orders.payment') }}</span>
-        <span>{{ t(`checkout.method.${order.payment_method}`) }}</span>
+        <div class="order__row">
+          <q-icon name="o_payments" size="22px" class="order__row-icon" />
+          <span class="order__sr">{{ t('orders.payment') }}</span>
+          <span class="order__row-text" data-test="order-payment-method">{{ t(`checkout.method.${order.payment_method}`) }}</span>
+        </div>
         <template v-if="clickDue > 0">
           <span data-test="order-click-due">{{ t('click.due', { amount: formatMoney(clickDue, t('money.unit')) }) }}</span>
           <AppButton size="lg" block icon="o_payments" :loading="clickPay.pendingId === order.id" :disabled="clickPay.pendingId !== null" :label="clickPay.pendingId === order.id ? t('click.opening') : t('click.pay')" data-test="order-click-pay" @click="clickPay.pay(order.id)" />
@@ -269,10 +273,14 @@ watch(() => orders.cancelError, (code) => {
         <span data-test="cancel-error-text">{{ translateErrorCode(t, orders.cancelError) }}</span>
         <a v-if="storePhone && orders.cancelError === 'order.cannot_cancel'" class="order__call" :href="telLink(storePhone)" data-test="cancel-call">{{ t('orders.cancel.call', { phone: storePhone }) }}</a>
       </div>
-      <ReorderAction :order-id="order.id" block />
-      <div v-if="canCancel" class="order__bar">
-        <AppButton ref="cancelTrigger" variant="danger" size="lg" block :label="t('orders.cancel.open')" :disabled="orders.cancelling" data-test="cancel-open" @click="openSheet()" />
-      </div>
+      <footer v-if="!finished" class="order__footer" data-test="order-footer">
+        <ReorderAction :order-id="order.id" variant="quiet" />
+        <AppButton v-if="canCancel" ref="cancelTrigger" class="order__cancel" variant="quiet" icon="o_cancel" :label="t('orders.cancel.open')" :disabled="orders.cancelling" data-test="cancel-open" @click="openSheet()" />
+      </footer>
+      <button ref="chatTrigger" type="button" class="order__fab" :aria-label="t('chat.open')" data-test="order-chat-open" @click="openChat()">
+        <q-icon name="o_chat" size="24px" />
+        <span v-if="unread > 0" class="order__badge" :aria-label="t('chat.unread', { n: unread })" data-test="order-chat-unread">{{ unread }}</span>
+      </button>
       <div v-if="sheetOpen" class="order__scrim" data-test="cancel-scrim" @click.self="closeSheet()">
         <div ref="sheet" class="order__sheet" role="dialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-hint" data-test="cancel-sheet" @keydown.esc="closeSheet()" @keydown="trapFocus">
           <h2 id="cancel-title" class="order__sheet-title">{{ t('orders.cancel.title') }}</h2>
@@ -305,10 +313,23 @@ watch(() => orders.cancelError, (code) => {
 .order__track-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .order__track-title { font-weight: 700; }
 .order__track-hint { font-size: var(--text-sm); color: var(--ink-2); }
-.order { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.order { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-4) calc(var(--touch-lg) + var(--space-8)); }
+.order__head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.order__head-text { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-width: 0; }
+.order__summary { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
+.order__icon-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--touch); height: var(--touch); border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary); text-decoration: none; }
+.order__icon-btn:focus-visible, .order__fab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.order__row { display: flex; align-items: flex-start; gap: var(--space-3); }
+.order__row-icon { flex: none; color: var(--ink-2); }
+.order__row-text { min-width: 0; overflow-wrap: anywhere; }
+.order__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.order__footer { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--line); }
+.order__footer :deep(.app-button) { justify-content: flex-start; padding: 0; font-size: var(--text-md); font-weight: 600; }
+.order__footer .order__cancel:not(:disabled) { color: var(--danger); }
+.order__fab { position: fixed; right: calc(var(--space-4) + env(safe-area-inset-right, 0px)); bottom: calc(var(--bottom-nav-offset, 0px) + var(--space-4)); z-index: 10; display: inline-flex; align-items: center; justify-content: center; width: var(--touch-lg); height: var(--touch-lg); padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--primary); color: var(--ink-inverse); box-shadow: var(--shadow-2); cursor: pointer; }
+.order__fab:active { background: var(--primary-press); }
 .order__status { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
 .order__status--error { color: var(--danger); }
-.order__placed { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--primary); font-size: var(--text-lg); font-weight: 700; }
 .order__title { margin: 0; font-size: var(--text-2xl); font-weight: 800; line-height: 32px; }
 .order__items { display: flex; flex-direction: column; margin: 0; padding: 0 var(--space-3); list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .order__item { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
@@ -319,7 +340,6 @@ watch(() => orders.cancelError, (code) => {
 .order__line { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
 .order__line--total { font-weight: 700; }
 .order__block { display: flex; flex-direction: column; gap: var(--space-1); }
-.order__label { font-size: var(--text-sm); color: var(--ink-2); }
 .order__approval { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); background: var(--attention-tint); border: 1px solid var(--attention); border-radius: var(--radius-lg); }
 .order__approval-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); font-weight: 700; }
 .order__approval-proposed { font-weight: 700; }
@@ -330,24 +350,18 @@ watch(() => orders.cancelError, (code) => {
 .order__transfer { font-weight: 600; }
 .order__status--ok { color: var(--primary); }
 .order__call { display: inline-flex; align-items: center; min-height: var(--touch); font-weight: 700; color: var(--primary); }
-.order__bar { display: flex; }
-.order__bar :deep(.app-button) { background: transparent; color: var(--danger); border-color: var(--danger); }
 .order__scrim { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: flex-end; background: color-mix(in srgb, var(--ink) 40%, transparent); }
 .order__sheet { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; padding: var(--space-4); background: var(--surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 .order__sheet-title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
 .order__field { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); }
 .order__field textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
 .order__count { color: var(--ink-2); font-weight: 400; }
-.order__contact { display: flex; flex-direction: column; gap: var(--space-2); }
-.order__contact-btn { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch); padding: var(--space-2) var(--space-4); border: 1px solid var(--primary); border-radius: var(--radius-md); background: var(--surface); color: var(--primary); font: inherit; font-size: var(--text-lg); font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
-.order__contact-label { flex: 1; min-width: 0; }
-.order__badge { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--attention); color: var(--ink-inverse); font-size: var(--text-md); font-weight: 800; }
+.order__badge { position: absolute; top: -6px; right: -6px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 24px; height: 24px; padding: 0 var(--space-1); border: 2px solid var(--surface); border-radius: var(--radius-pill); background: var(--attention); color: var(--ink-inverse); font-size: var(--text-sm); font-weight: 800; }
 .order__chat { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; background: var(--surface); }
 .order__chat-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
 .order__count--over { color: var(--danger); }
 @media (max-width: 599px) {
-  .order { gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); }
+  .order { gap: var(--space-2); padding: var(--space-3) var(--space-4) calc(var(--touch-lg) + var(--space-8)); }
   .order__title { font-size: var(--text-xl); line-height: 28px; }
-  .order__placed { font-size: var(--text-md); }
 }
 </style>
