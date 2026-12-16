@@ -128,6 +128,7 @@ export function pickingApi(client: ApiClient = api) {
       post<PickLine>(`${order(id)}/items/${encodeURIComponent(itemId)}/unpick`, { client_action_id: clientActionId }, signal),
     scan: (id: string, code: string, clientActionId: string, signal?: AbortSignal) =>
       post<PickLine>(`${order(id)}/scan`, { code, client_action_id: clientActionId }, signal),
+    closeEmpty: (id: string) => post<{ order_status: string }>(`${order(id)}/close-empty`),
     out: (id: string, itemId: string, clientActionId: string, signal?: AbortSignal) =>
       post<PickLine>(`${order(id)}/items/${encodeURIComponent(itemId)}/out`, { client_action_id: clientActionId }, signal),
     substitute: (id: string, itemId: string, productId: string, qty: string, clientActionId: string, signal?: AbortSignal) =>

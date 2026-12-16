@@ -310,10 +310,11 @@ describe('packing fixes', () => {
     expect(messages.en.errors.picking.nothing_to_pack).toBe('Nothing was picked. Cancel the order instead.')
   })
 
-  it('keeps the pack button disabled when every line is out', async () => {
+  it('offers closing the order instead of packing when every line is out', async () => {
     stub((url) => (url.endsWith('/orders/o1') ? json(list([line({ status: 'out' }), line({ id: 'o', status: 'out' })])) : undefined))
     const { wrapper } = await mountAt(PickListPage, '/staff/picking/o1', '/staff/picking/:id')
-    expect(wrapper.get('[data-test="pick-done"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-test="pick-done"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="pick-close-empty"]').exists()).toBe(true)
   })
 
   it('marks the body for print while the slip is mounted so the staff header and top padding are dropped', async () => {

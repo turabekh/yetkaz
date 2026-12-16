@@ -119,3 +119,8 @@ class PickingBagCountInvalid(ValidationFailed):
 class PickingNothingToPack(Conflict):
     code = "picking.nothing_to_pack"
     default_message = "At least one line must be picked or substituted before packing."
+
+
+class PickingNotEmpty(Conflict):
+    code = "picking.not_empty"
+    default_message = "This order still has picked lines. Pack it instead of closing it."

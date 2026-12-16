@@ -158,7 +158,9 @@ export const usePickListStore = defineStore('pickList', {
     retryInMs: 0,
     userId: null as string | null,
     epoch: 0,
-    weighingId: null as string | null
+    weighingId: null as string | null,
+    closing: false,
+    closeError: null as string | null
   }),
   getters: {
     lines: (state): PickLine[] => state.list?.lines ?? [],
@@ -209,6 +211,8 @@ export const usePickListStore = defineStore('pickList', {
       this.userId = userId
       this.syncing = false
       this.errorCode = null
+      if (this.orderId !== orderId) this.closeError = null
+      this.closing = false
       this.orderId = orderId
       this.pending = readQueue(this.storage(), queueKey(userId, orderId))
       if (this.base?.id === orderId) {
@@ -390,6 +394,27 @@ export const usePickListStore = defineStore('pickList', {
         if (epoch === this.epoch) void this.flush(client)
       }, this.retryInMs)
     },
+    async closeEmpty(client: PickingApi = pickingApi()): Promise<boolean> {
+      if (this.closing || !this.orderId) return false
+      const epoch = this.epoch
+      this.closing = true
+      this.closeError = null
+      try {
+        const result = await client.closeEmpty(this.orderId)
+        if (epoch !== this.epoch) return false
+        if (this.base) {
+          this.base.status = result.order_status
+          this.persistBase()
+          this.rebuild()
+        }
+        return true
+      } catch (error) {
+        if (epoch === this.epoch) this.closeError = errorCodeOf(error)
+        return false
+      } finally {
+        if (epoch === this.epoch) this.closing = false
+      }
+    },
     resetForSession() {
       this.epoch += 1
       this.list = null
@@ -402,6 +427,8 @@ export const usePickListStore = defineStore('pickList', {
       this.retryInMs = 0
       this.userId = null
       this.weighingId = null
+      this.closing = false
+      this.closeError = null
     }
   }
 })

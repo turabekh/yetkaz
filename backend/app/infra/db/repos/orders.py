@@ -395,6 +395,7 @@ def person_ref(user: UserRow | None, with_roles: bool = False) -> PersonRef | No
         user.full_name or user.username,
         user.phone,
         tuple(user.roles) if with_roles else (),
+        user.locale,
     )
 
 

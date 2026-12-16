@@ -12,6 +12,10 @@ export function canPack(lines: readonly PickLine[], pendingActions: number, stat
   return status === 'picking' && pendingActions === 0 && lines.some((line) => line.status === 'picked') && lines.every(isResolvedLine)
 }
 
+export function nothingToPack(lines: readonly PickLine[], pendingActions: number, status: string | undefined): boolean {
+  return status === 'picking' && pendingActions === 0 && lines.length > 0 && lines.every(isResolvedLine) && !lines.some((line) => line.status === 'picked')
+}
+
 export function clampBags(value: number): number {
   if (!Number.isFinite(value)) return minBags
   return Math.min(maxBags, Math.max(minBags, Math.round(value)))

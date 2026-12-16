@@ -16,7 +16,7 @@ import WeighPad from './WeighPad.vue'
 import ProblemSheet from './ProblemSheet.vue'
 import CountdownText from '../../base/CountdownText.vue'
 import { isClosedLine } from '../../../core/domain/substitution'
-import { canPack } from '../../../core/domain/packing'
+import { canPack, nothingToPack } from '../../../core/domain/packing'
 import { usePackingStore } from '../../../core/stores/packing'
 import BagSheet from './BagSheet.vue'
 import OrderChatButton from '../../chat/OrderChatButton.vue'
@@ -101,6 +101,21 @@ async function start() {
   await queue.claim(orderId.value)
 }
 const packable = computed(() => !lockedOut.value && canPack(store.lines, store.pendingCount, store.list?.status))
+const closeDoneMs = 1200
+const closeStep = ref<'idle' | 'asking' | 'done'>('idle')
+const closable = computed(() => closeStep.value === 'done' || (!lockedOut.value && nothingToPack(store.lines, store.pendingCount, store.list?.status)))
+let leaveTimer: ReturnType<typeof setTimeout> | null = null
+async function closeEmpty() {
+  if (store.closing) return
+  const ok = await store.closeEmpty()
+  if (!ok) {
+    closeStep.value = 'idle'
+    load()
+    return
+  }
+  closeStep.value = 'done'
+  leaveTimer = setTimeout(() => void router.replace('/staff/picking'), closeDoneMs)
+}
 function openBags() {
   if (packable.value) bagSheetOpen.value = true
 }
@@ -134,6 +149,7 @@ onMounted(() => {
 watch(orderId, () => packing.clearPack(), { immediate: true })
 watch([myId, orderId], load, { immediate: true })
 onBeforeUnmount(() => {
+  if (leaveTimer) clearTimeout(leaveTimer)
   packing.clearPack()
   window.removeEventListener('online', onOnline)
   window.removeEventListener('offline', onOffline)
@@ -178,6 +194,15 @@ onBeforeUnmount(() => {
     <p v-if="store.pendingCount > 0" class="pick__banner" role="status" data-test="pick-pending"><q-icon name="sync" size="18px" />{{ t('picking.pending', { n: store.pendingCount }) }}</p>
     <p v-if="store.errorCode && store.state === 'ready'" class="pick__error" role="alert" data-test="pick-error">{{ translateErrorCode(t, store.errorCode) }}</p>
     <p v-if="packing.packError" class="pick__error" role="alert" data-test="pack-error">{{ translateErrorCode(t, packing.packError) }}</p>
+
+    <p v-if="store.closeError" class="pick__error" role="alert" data-test="pick-close-error">{{ translateErrorCode(t, store.closeError) }}</p>
+    <div v-if="closable && closeStep !== 'done'" class="pick__notice" role="status" data-test="pick-nothing-left">
+      <q-icon name="o_report_problem" size="22px" />
+      <div class="pick__notice-text">
+        <span class="pick__notice-title">{{ t('picking.closeEmpty.notice') }}</span>
+        <span>{{ t('picking.closeEmpty.hint') }}</span>
+      </div>
+    </div>
 
     <p v-if="store.state === 'loading'" data-test="pick-loading">{{ t('picking.loading') }}</p>
     <div v-else-if="store.state === 'error'" data-test="pick-load-error">
@@ -250,7 +275,20 @@ onBeforeUnmount(() => {
     <BagSheet v-if="bagSheetOpen" :pending="packing.packing" @submit="pack" @cancel="bagSheetOpen = false" />
     <WeighPad v-if="weighingLine" :line="weighingLine" :name="nameOf(weighingLine)" :overweight-pct="store.list?.overweight_pct ?? null" @submit="submitWeight" @cancel="store.weighingId = null" />
 
-    <footer class="pick__footer">
+    <footer v-if="closable" class="pick__footer">
+      <p v-if="closeStep === 'done'" class="pick__closed-done" role="status" data-test="pick-close-done"><q-icon name="check_circle" size="22px" />{{ t('picking.closeEmpty.done') }}</p>
+      <div v-else-if="closeStep === 'asking'" class="pick__done" role="alertdialog" :aria-label="t('picking.closeEmpty.ask')" data-test="pick-close-confirm">
+        <span class="pick__ask">{{ t('picking.closeEmpty.ask') }}</span>
+        <div class="pick__ask-actions">
+          <AppButton variant="quiet" size="lg" :label="t('picking.closeEmpty.no')" :disabled="store.closing" data-test="pick-close-no" @click="closeStep = 'idle'" />
+          <AppButton variant="danger" size="lg" :label="t('picking.closeEmpty.yes')" :loading="store.closing" :disabled="store.closing" data-test="pick-close-yes" @click="closeEmpty" />
+        </div>
+      </div>
+      <div v-else class="pick__done">
+        <AppButton variant="danger" size="lg" block icon="o_cancel" :label="t('picking.closeEmpty.button')" data-test="pick-close-empty" @click="closeStep = 'asking'" />
+      </div>
+    </footer>
+    <footer v-else class="pick__footer">
       <button type="button" class="pick__scan" :aria-label="t('picking.scan')" :aria-pressed="cameraOpen" data-test="pick-scan" @click="cameraOpen = !cameraOpen"><q-icon name="qr_code_scanner" size="24px" /></button>
       <div class="pick__done">
         <AppButton v-if="needsStart" size="lg" block icon="play_arrow" :label="t('picking.start')" :loading="queue.claimingId !== null" :disabled="queue.claimingId !== null" data-test="pick-start" @click="start" />
@@ -309,6 +347,13 @@ onBeforeUnmount(() => {
 .pick__footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
 .pick__scan { width: var(--touch-lg); height: var(--touch-lg); flex: 0 0 auto; border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface); display: flex; align-items: center; justify-content: center; padding: 0; }
 .pick__done { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--space-1); }
+.pick__notice { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-2) var(--space-3) 0; padding: var(--space-3); border: 1px solid var(--attention); border-radius: var(--radius-md); background: var(--attention-tint); color: var(--ink); }
+.pick__notice-text { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-md); font-weight: 600; }
+.pick__notice-title { font-weight: 800; }
+.pick__ask { font-size: var(--text-md); font-weight: 700; }
+.pick__ask-actions { display: flex; gap: var(--space-2); }
+.pick__ask-actions > :deep(.app-button) { flex: 1 1 0; }
+.pick__closed-done { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--touch-lg); margin: 0; font-size: var(--text-lg); font-weight: 800; color: var(--primary); }
 .pick__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pick__shelf:empty { display: none; }
 @media (max-width: 599px) {

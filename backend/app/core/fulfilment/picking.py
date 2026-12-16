@@ -21,6 +21,7 @@ from app.core.fulfilment.errors import (
     PickingLineNotPending,
     PickingLinesUnresolved,
     PickingNotClaimer,
+    PickingNotEmpty,
     PickingNothingToPack,
     PickingNotOpen,
     PickingOrderNotFound,
@@ -43,8 +44,9 @@ from app.core.inventory.ports import SettingsReader
 from app.core.inventory.service import InventoryService
 from app.core.jobs.entities import JobContext
 from app.core.jobs.registry import SUBSTITUTION_EXPIRE, SUBSTITUTION_NOTIFY, Handler
+from app.core.notifications.service import pick_locale
 from app.core.orders.cart import line_total
-from app.core.orders.machine import Actor, OrderEventKind, clean_reason
+from app.core.orders.machine import REASON_MAX, Actor, OrderEventKind, clean_reason
 from app.core.orders.payment_due import payment_status_for
 from app.core.orders.placement import (
     ORDER_REF,
@@ -87,6 +89,11 @@ SUBSTITUTE = "substitute"
 SUB = "sub"
 EXPIRED = "expired"
 TIMEOUT_KEY = "substitution.timeout_minutes"
+EMPTY_REASON_KEY = "picking.empty_cancel_reason"
+EMPTY_REASONS = {
+    "uz": "Buyurtmadagi mahsulotlar do\u2018konda qolmagan.",
+    "ru": "Товаров из заказа нет в наличии.",
+}
 DIGITS = re.compile(r"(\d+)")
 
 
@@ -940,6 +947,48 @@ class PickingService:
                 store_id=actor.store_id,
             )
         return await self.slip(order_id, actor)
+
+    async def close_empty(self, order_id: str, actor: OrderActor) -> Order:
+        order = await self.locked(order_id, actor)
+        if order.status == OrderStatus.AWAITING_CUSTOMER.value:
+            raise PickingAwaitingCustomer(fields={"status": order.status})
+        if order.status != OrderStatus.PICKING.value:
+            raise PickingNotOpen(fields={"status": order.status})
+        picker = await self.repo.picker_of(actor.store_id, order_id)
+        if picker != actor.user_id and not actor.actors & SUPERVISORS:
+            raise PickingNotClaimer()
+        lines = await self.repo.lines(actor.store_id, order_id)
+        unresolved = {
+            line.item.id: PENDING
+            for line in lines
+            if line.item.status == PENDING or line.item.request is not None
+        }
+        if unresolved or await self.repo.pending_count(actor.store_id, order_id):
+            raise PickingLinesUnresolved(fields=unresolved)
+        if any(line.item.status in PACKABLE for line in lines):
+            raise PickingNotEmpty()
+        customer = await self.repo.person(actor.store_id, order.customer_id)
+        locale = pick_locale(customer.locale if customer else None)
+        stored = await self.settings.get(f"{EMPTY_REASON_KEY}_{locale}", actor.store_id)
+        reason = (clean_reason(str(stored or "")) or EMPTY_REASONS[locale])[:REASON_MAX]
+        # AI-CONTEXT: pickers may not cancel in the state machine; this one case moves directly.
+        await self.status.move(
+            order, OrderStatus.CANCELLED, OrderEventKind.CANCEL.value, actor, reason
+        )
+        await self.audit.record(
+            "picking.close_empty",
+            "order",
+            order_id,
+            {"status": OrderStatus.PICKING.value},
+            {
+                "status": OrderStatus.CANCELLED.value,
+                "number": order.number,
+                "actor_id": actor.user_id,
+                "reason": reason,
+            },
+            store_id=actor.store_id,
+        )
+        return order
 
     async def packing(self, order_id: str, actor: OrderActor) -> PackingSlip | None:
         order = await self.status.orders.get(actor.store_id, order_id)

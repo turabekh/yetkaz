@@ -680,6 +680,24 @@ ENTRIES = (
         max=100,
     ),
     SettingDef(
+        "picking.empty_cancel_reason_uz",
+        T.TEXT,
+        "orders",
+        "Reason for an order with nothing to pack (Uzbek)",
+        "Cancel reason shown to customers using Uzbek when a picker closes an order"
+        " because none of its products are in the store.",
+        default="Buyurtmadagi mahsulotlar do\u2018konda qolmagan.",
+    ),
+    SettingDef(
+        "picking.empty_cancel_reason_ru",
+        T.TEXT,
+        "orders",
+        "Reason for an order with nothing to pack (Russian)",
+        "Cancel reason shown to customers using Russian when a picker closes an order"
+        " because none of its products are in the store.",
+        default="Товаров из заказа нет в наличии.",
+    ),
+    SettingDef(
         "substitution.timeout_minutes",
         T.INT,
         "orders",

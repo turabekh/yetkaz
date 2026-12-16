@@ -56,6 +56,7 @@ class PersonRef:
     name: str | None
     phone: str | None = None
     roles: tuple[str, ...] = ()
+    locale: str | None = None
 
 
 @dataclass(frozen=True)

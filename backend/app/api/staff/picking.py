@@ -88,6 +88,10 @@ class SentOut(BaseModel):
     delivery: SentDeliveryOut | None
 
 
+class ClosedOut(BaseModel):
+    order_status: str
+
+
 class PersonOut(BaseModel):
     id: str
     name: str | None
@@ -406,6 +410,12 @@ async def substitute(
 @router.post("/orders/{order_id}/pack")
 async def pack(order_id: UUID, body: PackIn, claims: PickerClaims, service: Picking) -> SlipOut:
     return slip_out(await service.pack(str(order_id), body.bag_count, actor_of(claims)))
+
+
+@router.post("/orders/{order_id}/close-empty")
+async def close_empty(order_id: UUID, claims: PickerClaims, service: Picking) -> ClosedOut:
+    order = await service.close_empty(str(order_id), actor_of(claims))
+    return ClosedOut(order_status=order.status)
 
 
 @router.get("/orders/{order_id}/slip")
