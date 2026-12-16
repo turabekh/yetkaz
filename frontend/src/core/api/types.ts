@@ -120,6 +120,9 @@ export const settingGroups = [
 
 export type SettingType = 'int' | 'decimal' | 'bool' | 'str' | 'enum' | 'text' | 'json'
 
+export type SettingScope = 'platform' | 'shop'
+export type SettingSource = 'shop' | 'environment' | 'none'
+
 export interface Setting {
   key: string
   group: string
@@ -136,9 +139,22 @@ export interface Setting {
   read_only: boolean
   is_set: boolean
   overridden: boolean
+  scope: SettingScope
+  source: SettingSource
+  hint: string | null
   updated_by: string | null
   updated_by_username: string | null
   updated_at: string | null
+}
+
+export interface TelegramStatus {
+  token_set: boolean
+  source: SettingSource
+  bot_username: string | null
+  webhook: 'ok' | 'pending' | 'error' | 'not_configured'
+  webhook_url: string | null
+  last_error: string | null
+  checked_at: string | null
 }
 
 export interface SettingsList {

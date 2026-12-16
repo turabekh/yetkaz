@@ -17,6 +17,7 @@ from app.core.clock import Clock
 from app.core.flags.service import FlagsService
 from app.core.settings.ports import EnvironmentSource
 from app.core.settings.service import SettingsService
+from app.core.telegram.status import TelegramStatusService
 from app.core.tenancy.links import default_webapp_url
 from app.infra.db.repos.accounts import (
     SqlRefreshTokenRepo,
@@ -27,7 +28,7 @@ from app.infra.db.repos.accounts import (
 from app.infra.db.repos.audit import SqlAuditRepo
 from app.infra.db.repos.flags import SqlFlagRepo
 from app.infra.db.repos.settings import SqlConfigRepo
-from app.infra.db.repos.telegram import SqlTelegramChatRepo
+from app.infra.db.repos.telegram import SqlBotStatusRepo, SqlTelegramChatRepo
 from app.infra.environment import ProcessEnvironment
 from app.infra.messaging import bot_token
 from app.infra.secret_cipher import FernetSecretCipher
@@ -177,5 +178,14 @@ def impersonation_service_factory(
             settings=settings(session, context),
             clock=clock,
         )
+
+    return build
+
+
+def telegram_status_factory(clock: Clock) -> Callable[..., TelegramStatusService]:
+    settings = settings_service_factory(clock)
+
+    def build(session: Any, context: AuditContext | None = None) -> TelegramStatusService:
+        return TelegramStatusService(SqlBotStatusRepo(session), settings(session, context))
 
     return build

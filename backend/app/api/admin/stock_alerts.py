@@ -14,8 +14,11 @@ stock_alerts_router = APIRouter(prefix="/api/admin/stock/alerts", tags=["admin"]
 AdminClaims = Annotated[AccessClaims, require_roles(ADMIN_ROLES)]
 
 
-def get_alert_service(request: Request, session: DbSession, context: AuditCtx) -> AlertService:
-    return request.app.state.alert_service(session, context)
+async def get_alert_service(
+    request: Request, session: DbSession, context: AuditCtx, claims: AdminClaims
+) -> AlertService:
+    messenger = await request.app.state.messengers.for_store(claims.store_id)
+    return request.app.state.alert_service(session, context, messenger)
 
 
 def get_alert_requests(request: Request, session: DbSession, context: AuditCtx) -> AlertRequests:

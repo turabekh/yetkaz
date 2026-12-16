@@ -15,13 +15,21 @@ from app.core.accounts.telegram_link import TelegramLinkService
 from app.core.clock import Clock, SystemClock
 from app.core.messaging.ports import Messenger
 from app.core.telegram.service import CallbackService, TelegramChatService
+from app.core.telegram.status import STATE_OK, BotStatus
+from app.core.tenancy.links import default_host
 from app.core.voice.intake import VoiceIntakeService
 from app.infra.accounts import settings_service_factory, telegram_link_service_factory
 from app.infra.addresses import address_draft_scope
 from app.infra.auth.throttle import InMemoryLoginThrottle
 from app.infra.couriers import courier_tap_scope
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
-from app.infra.db.repos.telegram import SqlCallbackRepo, SqlTelegramChatRepo, SqlTelegramUsers
+from app.infra.db.repos.accounts import SqlStoreRepo
+from app.infra.db.repos.telegram import (
+    SqlBotStatusRepo,
+    SqlCallbackRepo,
+    SqlTelegramChatRepo,
+    SqlTelegramUsers,
+)
 from app.infra.messaging import (
     TOKEN_MISSING,
     TOKEN_USABLE,
@@ -30,12 +38,13 @@ from app.infra.messaging import (
     usable_token,
 )
 from app.infra.picking import order_cancel_tap_scope, substitution_tap_scope
+from app.infra.telegram.fleet import BotFleet, ShopTarget
 from app.infra.telegram.messenger import TelegramMessenger
 from app.infra.telegram.webhook import serve_webhook, webhook_path, webhook_secret
 from app.infra.voice import voice_intake_factory
 from app.infra.voice_proposals import proposal_tap_scope
 from app.infra.worker import main_store
-from app.settings import usable_secret_key
+from app.settings import get_settings, usable_secret_key
 
 log = logging.getLogger("app.bot")
 IDLE_LINE = "bot idle: TELEGRAM_BOT_TOKEN not set"
@@ -130,6 +139,71 @@ async def fallback_store_id(unit_of_work: Any) -> str:
     return store_id
 
 
+def shop_targets(unit_of_work: Any, clock: Clock, fallback: str) -> Any:
+    settings = settings_service_factory(clock)
+
+    async def targets() -> list[ShopTarget]:
+        found: list[ShopTarget] = []
+        async with unit_of_work() as session:
+            stores = SqlStoreRepo(session)
+            base = get_settings().platform_base_domain
+            for store_id in await stores.active_ids():
+                if store_id == fallback:
+                    continue
+                token = str(await settings(session).get("telegram.bot_token", store_id) or "")
+                slug = await stores.slug_of(store_id)
+                host = await default_host(stores, base, store_id)
+                if usable_token(token) and slug and host:
+                    found.append(ShopTarget(store_id, slug, host, token.strip()))
+        return found
+
+    return targets
+
+
+def status_writers(unit_of_work: Any) -> tuple[Any, Any]:
+    async def save(status: BotStatus) -> None:
+        async with unit_of_work() as session:
+            await SqlBotStatusRepo(session).save(status)
+
+    async def clear(store_id: str) -> None:
+        async with unit_of_work() as session:
+            await SqlBotStatusRepo(session).delete(store_id)
+
+    return save, clear
+
+
+def build_fleet(unit_of_work: Any, clock: Clock, fallback: str, secret_key: str) -> BotFleet:
+    save, clear = status_writers(unit_of_work)
+
+    def dispatcher_for(store_id: str, bot: Any) -> Any:
+        return build_dispatcher(
+            bot_services(unit_of_work, TelegramMessenger(bot), clock, store_id=store_id), store_id
+        )
+
+    return BotFleet(
+        shop_targets(unit_of_work, clock, fallback),
+        Bot,
+        dispatcher_for,
+        secret_key,
+        clock,
+        save,
+        clear,
+    )
+
+
+async def record_fallback_status(
+    unit_of_work: Any, clock: Clock, store_id: str, bot: Bot, url: str
+) -> None:
+    try:
+        me = await bot.me()
+        save, _ = status_writers(unit_of_work)
+        await save(
+            BotStatus(store_id, getattr(me, "username", None), url, STATE_OK, None, clock.now())
+        )
+    except Exception as exc:
+        log.warning("bot status not recorded (%s)", type(exc).__name__)
+
+
 def should_poll(token: str) -> bool:
     return usable_token(token)
 
@@ -211,6 +285,8 @@ async def run_bot(
                 bot_services(unit_of_work, TelegramMessenger(bot), store_id=store_id), store_id
             )
             if mode == WEBHOOK:
+                clock = SystemClock()
+                await record_fallback_status(unit_of_work, clock, store_id, bot, webhook_url)
                 await serve_webhook(
                     dispatcher,
                     bot,
@@ -219,6 +295,7 @@ async def run_bot(
                     webhook_port,
                     webhook_secret(secret_key),
                     stop,
+                    fleet=build_fleet(unit_of_work, clock, store_id, secret_key),
                 )
             else:
                 await clear_webhook(bot)

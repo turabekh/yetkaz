@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { api, ApiError, type ApiClient } from '../api/client'
 import type { Setting } from '../api/types'
+import { isConnectionKey } from '../domain/connections'
 import { draftOf, groupSettings, isDirty, matchesSearch, parseDraft, type SettingSection } from '../domain/settings'
 
 export type SettingsListState = 'idle' | 'loading' | 'ready' | 'error'
@@ -31,7 +32,7 @@ export const useSettingsStore = defineStore('settings', {
     errorCode: null as string | null
   }),
   getters: {
-    sections: (state): SettingSection[] => groupSettings(state.items.filter((item) => matchesSearch(item, state.query)))
+    sections: (state): SettingSection[] => groupSettings(state.items.filter((item) => !isConnectionKey(item.key) && matchesSearch(item, state.query)))
   },
   actions: {
     async load(client: ApiClient = api) {
@@ -48,6 +49,10 @@ export const useSettingsStore = defineStore('settings', {
         this.errorCode = error instanceof ApiError ? error.code : 'unknown'
         this.state = 'error'
       }
+    },
+    replace(updated: Setting) {
+      this.items = this.items.map((item) => (item.key === updated.key ? updated : item))
+      this.drafts = { ...this.drafts, [updated.key]: draftOf(updated.type, updated.value) }
     },
     setQuery(query: string) {
       this.query = query

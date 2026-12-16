@@ -29,7 +29,8 @@ const ratio = makeSetting({
   updated_at: '2026-11-18T05:06:07Z'
 })
 const botToken = makeSetting({
-  key: 'telegram.bot_token',
+  key: 'telegram.webhook_secret',
+  scope: 'platform',
   group: 'telegram',
   type: 'str',
   label: 'Bot token',
@@ -39,7 +40,7 @@ const botToken = makeSetting({
   secret: true,
   read_only: true,
   is_set: false,
-  env_var: 'TELEGRAM_BOT_TOKEN'
+  env_var: 'TELEGRAM_WEBHOOK_SECRET'
 })
 const storeName = makeSetting({
   key: 'store.name',
@@ -67,7 +68,7 @@ async function mountPage() {
     attachTo: document.body,
     global: {
       plugins: [createPinia(), createI18n({ legacy: false, locale: 'en', fallbackLocale: 'ru', messages }), [Quasar, {}]],
-      stubs: { 'q-icon': true, 'q-spinner': true, 'q-page': { template: '<div><slot /></div>' } }
+      stubs: { 'q-icon': true, 'q-spinner': true, 'q-page': { template: '<div><slot /></div>' }, 'router-link': { props: ['to'], template: '<a :href="to"><slot /></a>' } }
     }
   })
   await flushPromises()
@@ -165,13 +166,13 @@ describe('settings page', () => {
   it('shows a secret as set or not set with its env var and no input', async () => {
     stubApi([botToken, { ...botToken, key: 'payments.click_secret', group: 'payments', is_set: true, env_var: 'CLICK_SECRET_KEY' }])
     const wrapper = await mountPage()
-    const unset = row(wrapper, 'telegram.bot_token')
+    const unset = row(wrapper, 'telegram.webhook_secret')
     expect(unset.find('[data-test="setting-input"]').exists()).toBe(false)
     expect(unset.find('[data-test="setting-save"]').exists()).toBe(false)
     expect(unset.get('[data-test="setting-set-state"]').text()).toBe('Not set')
-    expect(unset.text()).toContain('TELEGRAM_BOT_TOKEN')
+    expect(unset.text()).toContain('TELEGRAM_WEBHOOK_SECRET')
     const set = row(wrapper, 'payments.click_secret')
-    expect(set.get('[data-test="setting-set-state"]').text()).toBe('Set')
+    expect(set.get('[data-test="setting-set-state"]').text()).toBe('Set by the platform')
     expect(set.text()).toContain('CLICK_SECRET_KEY')
   })
 

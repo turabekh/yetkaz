@@ -27,6 +27,7 @@ from app.api.admin.staff import router as staff_router
 from app.api.admin.stock import stock_router
 from app.api.admin.stock_alerts import stock_alerts_router
 from app.api.admin.stocktakes import stocktakes_router
+from app.api.admin.telegram import router as admin_telegram_router
 from app.api.auth.router import public_router as public_telegram_router
 from app.api.auth.router import router as auth_router
 from app.api.brand import admin_router as brand_admin_router
@@ -74,8 +75,10 @@ from app.infra.accounts import (
     flags_service_factory,
     impersonation_service_factory,
     settings_service_factory,
+    shop_token_reader,
     staff_service_factory,
     telegram_link_service_factory,
+    telegram_status_factory,
 )
 from app.infra.addresses import address_service_factory, maps_service_factory
 from app.infra.auth.passwords import Argon2Hasher
@@ -113,7 +116,7 @@ from app.infra.inventory import (
 )
 from app.infra.kit.files import RepoKitFiles
 from app.infra.log_redaction import install_token_redaction
-from app.infra.messaging import build_messenger, close_messenger, raw_bot_token, token_state
+from app.infra.messaging import MessengerPool, raw_bot_token, token_state
 from app.infra.order_chat import order_chat_service_factory
 from app.infra.order_placement import (
     buy_again_service_factory,
@@ -194,7 +197,7 @@ def create_app(
             (raw_bot_token(),), ("", "uvicorn", "uvicorn.error", "uvicorn.access")
         )
         yield
-        await close_messenger(application.state.messenger)
+        await application.state.messengers.close()
         await engine.dispose()
 
     application = FastAPI(title="Yetkaz", version=app_version(), lifespan=lifespan)
@@ -263,8 +266,11 @@ def create_app(
     application.state.new_orders_service = new_orders_service_factory()
     application.state.report_service = report_service_factory(clock)
     application.state.dashboard_service = dashboard_service_factory(clock)
-    application.state.messenger = build_messenger()
-    application.state.alert_service = alert_service_factory(clock, application.state.messenger)
+    application.state.messengers = MessengerPool(
+        shop_token_reader(application.state.unit_of_work, clock)
+    )
+    application.state.telegram_status = telegram_status_factory(clock)
+    application.state.alert_service = alert_service_factory(clock)
     application.state.alert_requests = alert_requests_factory(clock)
     application.state.product_import_service = product_import_service_factory(clock)
     file_storage = build_file_storage(settings.file_storage, settings.files_dir)
@@ -303,7 +309,7 @@ def create_app(
             "kit_files": RepoKitFiles.__name__,
             "file_storage": type(file_storage).__name__,
             "image_processor": type(images).__name__,
-            "messenger": type(application.state.messenger).__name__,
+            "messenger": type(application.state.messengers).__name__,
             "speech_to_text": stt_adapters_state(ProcessEnvironment()),
             "llm": llm_adapters_state(ProcessEnvironment()),
         },
@@ -321,6 +327,7 @@ def create_app(
     application.include_router(public_telegram_router)
     application.include_router(audit_router)
     application.include_router(settings_router)
+    application.include_router(admin_telegram_router)
     application.include_router(admin_flags_router)
     application.include_router(staff_router)
     application.include_router(categories_router)

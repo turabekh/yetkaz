@@ -833,6 +833,19 @@ class SaleReturnLineRow(IdMixin, StoreScopedMixin, Base):
     unit_cost: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
+class TelegramBotStatusRow(Base):
+    __tablename__ = "telegram_bot_status"
+
+    store_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("stores.id", ondelete="CASCADE"), primary_key=True
+    )
+    bot_username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    webhook_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    state: Mapped[str] = mapped_column(String(20), nullable=False)
+    last_error: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class TelegramChatRow(StoreScopedMixin, Base):
     __tablename__ = "telegram_chats"
     __table_args__ = (

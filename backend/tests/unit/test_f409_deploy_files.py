@@ -153,13 +153,23 @@ def test_backup_script_never_prints_the_password():
     assert "env" not in re.findall(r"^\s*(\w+)", script, re.MULTILINE)
 
 
-def test_caddyfile_routes_api_to_py_and_only_the_webhook_path_to_the_bot():
+def test_caddyfile_routes_api_and_manifest_to_py_and_only_webhook_paths_to_the_bot():
     text = CADDYFILE.read_text(encoding="utf-8")
     assert re.search(
         r"@api path /api /api/\*\s+handle @api \{[^}]*\{[^}]*\}\s*reverse_proxy py:8042", text
     )
     assert re.search(
-        r"handle " + re.escape(WEBHOOK_PATH) + r" \{[^}]*\{[^}]*\}\s*reverse_proxy bot:8043", text
+        r"@telegram path "
+        + re.escape(WEBHOOK_PATH)
+        + " "
+        + re.escape(WEBHOOK_PATH)
+        + r"/\*\s+handle @telegram \{[^}]*\{[^}]*\}\s*reverse_proxy bot:8043",
+        text,
+    )
+    assert re.search(
+        r"handle /manifest\.json \{\s*rewrite \* /api/public/manifest\.webmanifest"
+        r"\s+reverse_proxy py:8042",
+        text,
     )
     assert text.count("bot:8043") == 1
     assert "healthz" not in text

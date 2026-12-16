@@ -778,7 +778,7 @@ const ru: Messages = {
   adminOrders: { delivery: { cancelledNote: 'Доставка отменена. Курьер не повезёт этот заказ.', onBehalf: 'За курьера', pickedUp: 'Забрал', delivered: 'Доставил', problemAction: 'Проблема', cashLabel: 'Получено наличными', cashInvalid: 'Введите сумму в целых сумах.', reasonLabel: 'Причина проблемы', noteLabel: 'Комментарий (необязательно)', send: 'Отправить', cancel: 'Отмена', confirmDelivered: 'Отметить доставленным', title: 'Доставка', assignTitle: 'Назначить курьера', reassignTitle: 'Назначить другого курьера', courier: 'Курьер', choose: 'Выберите курьера', option: '{name} — активных: {n}', optionTelegram: '{name} — активных: {n} — Telegram', telegram: 'Telegram подключён', noTelegram: 'Нет Telegram — работает через страницу курьера', assign: 'Назначить', couriersLoading: 'Загрузка курьеров', couriersError: 'Не удалось загрузить курьеров.', noCouriers: 'Нет активных курьеров.', noName: 'Без имени', assignedAt: 'Назначен: {time}', pickedUpAt: 'Забрал: {time}', deliveredAt: 'Доставил: {time}', failedAt: 'Проблема: {time}', expected: 'Получить', collected: 'Получено', difference: 'Разница', problem: 'Причина: {reason}', note: 'Комментарий: {note}', reasons: { no_answer: 'Не отвечает', wrong_address: 'Неверный адрес', refused: 'Отказался', other: 'Другое' }, status: { assigned: 'Назначен курьеру', picked_up: 'В пути', delivered: 'Доставлен', failed: 'Проблема', cancelled: 'Отменён', reassigned: 'Передан другому' } }, packing: { title: 'Упаковка', bags: 'Пакетов: {n}', packedBy: 'Упаковал: {name}', packedAt: 'Время: {time}', slip: 'Открыть лист' }, approvals: { title: 'Ждём ответа клиента', line: 'Заказано {requested} · взвешено {proposed}', note: 'Комментарий (необязательно)', approve: 'Принять за клиента', reject: 'Отклонить за клиента' }, originalSubtotal: 'Первоначальная сумма',  title: 'Заказы', intro: 'Все заказы, новые сверху. Откройте заказ, чтобы перевести его дальше.', filters: 'Фильтр', itemCount: '{n} шт.', allStatuses: 'Все', chip: '{label} ({count})', allDates: 'Все даты', period: 'Период', search: 'Поиск', searchPlaceholder: 'Номер, телефон или имя', source: 'Источник', allSources: 'Все источники', paymentMethod: 'Оплата', allPaymentMethods: 'Все способы оплаты', paymentStatus: 'Оплачен?', allPaymentStatuses: 'Оплаченные и нет', sources: { catalog: 'Каталог', voice: 'Голос', text: 'Текст', operator: 'Оператор' }, paymentMethods: { cash: 'Наличные', transfer: 'Перевод на карту', click: 'Click', payme: 'Payme' }, paymentStatuses: { unpaid: 'Не оплачен', paid: 'Оплачен' }, payment: '{method} · {status}', columns: { number: 'Номер', time: 'Время', customer: 'Покупатель', items: 'Товары', total: 'Сумма', status: 'Статус', payment: 'Оплата' }, number: '№{number}', customer: '{name}, {phone}', noName: 'Без имени', none: '—', loading: 'Загрузка заказов…', loadError: 'Не удалось загрузить заказы.', empty: 'Нет заказов по этим фильтрам.', retry: 'Повторить', loadMore: 'Показать ещё', loadMoreError: 'Следующая страница не загрузилась.', back: 'Все заказы', orderTitle: 'Заказ №{number}', placedAt: 'Оформлен {time}', customerCard: 'Покупатель', call: 'Позвонить {phone}', addressCard: 'Адрес', openMap: 'Открыть на карте', zone: 'Зона: {zone}', noAddress: 'Нет адреса.', itemsCard: 'Товары', qty: '{qty} {unit}', cancelInfo: { title: 'Отменён', at: 'Время: {time}', reason: 'Причина: {reason}', noReason: 'Причина не указана', overridden: 'Отменён (статус изменён вручную — смотрите историю)', returned: 'Возвращено: {qty}', refundDue: 'Нужно вернуть клиенту: {amount}', refundHint: 'Деньги не возвращаются автоматически. Верните клиенту и отметьте здесь.' }, refund: { amount: 'Возвращённая сумма, не больше {max}', method: 'Как вернули', note: 'Комментарий (необязательно)', submit: 'Отметить возврат' }, itemStatuses: { pending: 'К сборке', picked: 'Собран', substituted: 'Заменён', out: 'Нет в наличии' }, itemColumns: { product: 'Товар', qty: 'Заказано', picked: 'Собрано', price: 'Цена', total: 'Сумма', status: 'Статус' }, subtotal: 'Товары', deliveryFee: 'Доставка', total: 'Итого', paymentCard: 'Оплата', noteCard: 'Комментарий покупателя', timeline: 'История', timelineCount: 'История ({n})', transition: '{from} → {to}', created: 'Оформлен как «{to}»', system: 'Система', actions: 'Действия', noActions: 'В этом статусе действий нет.', reason: 'Причина', reasonHint: 'От {min} до {max} символов.', confirm: 'Подтвердить', cancelPanel: 'Отменить заказ', cancelHint: 'Покупатель получит уведомление. Резерв товаров снимается.', close: 'Закрыть', override: 'Сменить статус вручную', overridePanel: 'Сменить статус вручную', overrideHint: 'Только для исправления ошибок. Причина пишется в журнал аудита.', newStatus: 'Новый статус', choose: 'Выберите статус', done: 'Готово. Заказ обновлён.', loadOrderError: 'Не удалось загрузить заказ.', events: { start_picking: 'Начать сборку', ask_customer: 'Спросить покупателя', customer_answered: 'Покупатель ответил', pack: 'Упакован', dispatch: 'Отправить', deliver: 'Доставлен', fail_delivery: 'Не доставлен', redispatch: 'Отправить снова', cancel: 'Отменить заказ', override: 'Статус изменён вручную', place: 'Заказ оформлен' }, notify: { sent: 'Сообщение отправлено', skipped: 'Сообщение не отправлялось', failed: 'Ошибка отправки', pending: 'Сообщение в очереди' }, notifyReasons: { disabled: 'Уведомления выключены', no_template: 'Нет шаблона для этого статуса', no_telegram: 'У покупателя нет Telegram', event_missing: 'Событие не найдено', empty_text: 'Шаблон дал пустое сообщение' }, status: { draft: 'Черновик', confirmed: 'Новый', picking: 'Собирается', awaiting_customer: 'Ждёт покупателя', packed: 'Упакован', out_for_delivery: 'В пути', delivery_failed: 'Не доставлен', delivered: 'Доставлен', cancelled: 'Отменён' } },
 
   payments: { title: 'Оплаты', tabs: { transfers: 'Ожидают перевода', cash: 'Касса курьеров' }, loading: 'Загрузка…', loadError: 'Не удалось загрузить. Проверьте связь.', retry: 'Повторить', cancel: 'Отмена', noName: 'Без имени', none: '—', method: { cash: 'Наличные', transfer: 'Перевод', click: 'Click', payme: 'Payme' }, status: { received: 'Получен', voided: 'Аннулирован' }, age: { minutes: '{n} мин назад', hours: '{n} ч назад', days: '{n} дн назад' }, transfers: { partial: 'Итого {total} сум, уже оплачено {paid} сум', dueChanged: 'Сумма к оплате изменилась. Теперь: {amount} сум. Проверьте и подтвердите снова.', empty: 'Нет ожидающих переводов.', number: 'Заказ #{n}', placed: '{time} · {age}', received: 'Получен', confirmText: 'Подтвердите, что перевод на эту сумму пришёл.', amount: 'Полученная сумма, сум', amountChanged: 'Сумма отличается от итога заказа. Нужно примечание.', note: 'Примечание', confirm: 'Отметить получение' }, cash: { staleMore: 'После подтверждения собрано ещё {amount} сум', staleChanged: 'После подтверждения собранная сумма изменилась на {amount} сум', noteHint: 'Примечание необязательно; если есть, от 5 до 500 символов.', reconfirm: 'Подтвердить снова', day: 'День', empty: 'В этот день нет доставок за наличные.', deliveries: 'Доставки', expected: 'Ожидалось', collected: 'Собрано', difference: 'Разница', handedIn: 'Сдано', diff: { even: 'Совпадает', short: 'Недостача', over: 'Излишек' }, handoverDiff: { even: 'Совпадает', short: 'Сдано меньше собранного', over: 'Сдано больше собранного' }, confirmed: 'Подтверждено', notConfirmed: 'Не сдано', confirmedBy: '{name}, {time}', handover: 'Сдано', received: 'Получено от курьера, сум', note: 'Примечание', confirm: 'Подтвердить сдачу', totals: 'Итого' }, order: { paid: 'Оплачено', due: 'К оплате', overpaid: 'Переплата', title: 'Оплаты', empty: 'Платежей пока нет.', receivedBy: 'Принял: {name}, {time}', note: 'Примечание: {note}', voidReason: 'Причина аннулирования: {reason}', void: 'Аннулировать платёж', voidLabel: 'Причина (5–500 символов)', voidConfirm: 'Аннулировать', refunded: 'Возврат', refundAmount: '−{amount}' } },
-  adminNav: { groups: { sales: 'Продажи', catalog: 'Каталог', stock: 'Склад', system: 'Система' }, branding: 'Бренд', openMenu: 'Открыть меню', closeMenu: 'Закрыть меню', aliases: 'Синонимы', payments: 'Оплаты', orders: 'Заказы', deliveryZones: 'Зоны доставки', reports: 'Отчёты', stock: 'Склад', stocktakes: 'Инвентаризация', stockAdjust: 'Списание / корректировка', suppliers: 'Поставщики', receipts: 'Приходы', label: 'Меню администратора', productImport: 'Импорт CSV', scan: 'Сканер', categories: 'Категории', products: 'Товары', home: 'Главная', audit: 'Журнал аудита', settings: 'Настройки', components: 'Компоненты (dev)', flags: 'Флаги функций', staff: 'Сотрудники', dev: 'Разработка' },
+  adminNav: { connections: 'Подключения', groups: { sales: 'Продажи', catalog: 'Каталог', stock: 'Склад', system: 'Система' }, branding: 'Бренд', openMenu: 'Открыть меню', closeMenu: 'Закрыть меню', aliases: 'Синонимы', payments: 'Оплаты', orders: 'Заказы', deliveryZones: 'Зоны доставки', reports: 'Отчёты', stock: 'Склад', stocktakes: 'Инвентаризация', stockAdjust: 'Списание / корректировка', suppliers: 'Поставщики', receipts: 'Приходы', label: 'Меню администратора', productImport: 'Импорт CSV', scan: 'Сканер', categories: 'Категории', products: 'Товары', home: 'Главная', audit: 'Журнал аудита', settings: 'Настройки', components: 'Компоненты (dev)', flags: 'Флаги функций', staff: 'Сотрудники', dev: 'Разработка' },
   suppliersAdmin: {
     title: 'Поставщики',
     search: 'Поиск поставщиков',
@@ -874,7 +874,58 @@ const ru: Messages = {
     system: 'система',
     notChanged: 'Не изменялось'
   },
+  connections: {
+    title: 'Подключения',
+    intro: 'Подключите здесь Telegram-бота, платёжные аккаунты и доставку вашего магазина.',
+    save: 'Сохранить',
+    saved: 'Сохранено',
+    disconnect: 'Отключить',
+    confirmDisconnect: 'Отключить? Сохранённые ключи будут удалены.',
+    confirmYes: 'Да, отключить',
+    confirmNo: 'Отмена',
+    configured: 'Настроено',
+    incomplete: 'Не полностью',
+    fromPlatform: 'Берётся из настроек платформы',
+    hintSaved: '{hint} сохранён',
+    secretSaved: 'Сохранён',
+    secretEmpty: 'Не указан',
+    show: 'Показать',
+    hide: 'Скрыть',
+    flagsLink: 'Открыть флаги функций',
+    cards: { telegram: 'Telegram-бот', click: 'Click', payme: 'Payme', yandex: 'Яндекс Доставка' },
+    fields: {
+      botToken: 'Токен бота',
+      serviceId: 'Service ID',
+      merchantId: 'Merchant ID',
+      merchantUserId: 'Merchant user ID',
+      secretKey: 'Секретный ключ',
+      login: 'Логин',
+      token: 'Токен'
+    },
+    flagNote: {
+      click: 'Чтобы оплата через Click работала, должен быть включён и её флаг функции.',
+      payme: 'Чтобы оплата через Payme работала, должен быть включён и её флаг функции.',
+      yandex: 'Чтобы доставка через Яндекс работала, должен быть включён и её флаг функции.'
+    },
+    telegram: {
+      connected: "Подключён {'@'}{username}",
+      connectedNoName: 'Подключён',
+      pending: 'Проверяется…',
+      error: 'Ошибка: {error}',
+      errorUnknown: 'Ошибка',
+      notConnected: 'Не подключён',
+      invalidToken: 'Похоже, токен неверный. Скопируйте токен от BotFather целиком.',
+      howTo: 'Как подключить',
+      step1: "Напишите {'@'}BotFather в Telegram и создайте бота командой /newbot.",
+      step2: 'Вставьте сюда токен, который дал BotFather, и сохраните.',
+      step3: 'В течение минуты статус станет «Подключён».'
+    }
+  },
   settings: {
+    platformSet: 'Задано платформой',
+    connectionsTitle: 'Подключения',
+    connectionsText: 'Ключи Telegram-бота, Click, Payme и Яндекса находятся на отдельной странице.',
+    connectionsOpen: 'Открыть подключения',
     title: 'Настройки',
     search: 'Поиск настроек',
     searchPlaceholder: 'Ключ, название или описание',

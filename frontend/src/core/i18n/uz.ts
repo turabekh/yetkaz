@@ -776,7 +776,7 @@ export default {
   adminOrders: { delivery: { cancelledNote: 'Yetkazish bekor qilindi. Kuryer bu buyurtmani olib bormaydi.', onBehalf: 'Kuryer nomidan', pickedUp: 'Olib ketdi', delivered: 'Yetkazdi', problemAction: 'Muammo', cashLabel: 'Olingan naqd pul', cashInvalid: 'Summani butun soʻmda kiriting.', reasonLabel: 'Muammo sababi', noteLabel: 'Izoh (ixtiyoriy)', send: 'Yuborish', cancel: 'Bekor', confirmDelivered: 'Yetkazildi deb belgilash', title: 'Yetkazib berish', assignTitle: 'Kuryerga berish', reassignTitle: 'Boshqa kuryerga berish', courier: 'Kuryer', choose: 'Kuryerni tanlang', option: '{name} — {n} ta faol', optionTelegram: '{name} — {n} ta faol — Telegram', telegram: 'Telegram ulangan', noTelegram: 'Telegram yoʻq — kuryer sahifasidan ishlaydi', assign: 'Berish', couriersLoading: 'Kuryerlar yuklanmoqda', couriersError: 'Kuryerlar yuklanmadi.', noCouriers: 'Faol kuryer yoʻq.', noName: 'Ismsiz', assignedAt: 'Berildi: {time}', pickedUpAt: 'Olib ketdi: {time}', deliveredAt: 'Yetkazdi: {time}', failedAt: 'Muammo: {time}', expected: 'Olish kerak', collected: 'Olindi', difference: 'Farq', problem: 'Sabab: {reason}', note: 'Izoh: {note}', reasons: { no_answer: 'Javob bermadi', wrong_address: 'Manzil notoʻgʻri', refused: 'Rad etdi', other: 'Boshqa' }, status: { assigned: 'Kuryerga berildi', picked_up: 'Yoʻlda', delivered: 'Yetkazildi', failed: 'Muammo', cancelled: 'Bekor qilindi', reassigned: 'Boshqaga berildi' } }, packing: { title: 'Qadoqlash', bags: '{n} ta paket', packedBy: 'Qadoqladi: {name}', packedAt: 'Vaqt: {time}', slip: 'Varaqani ochish' }, approvals: { title: 'Mijoz javobi kutilmoqda', line: 'Soʻralgan {requested} · tortildi {proposed}', note: 'Izoh (ixtiyoriy)', approve: 'Mijoz nomidan tasdiqlash', reject: 'Mijoz nomidan rad etish' }, originalSubtotal: 'Dastlabki summa',  title: 'Buyurtmalar', intro: 'Barcha buyurtmalar, eng yangisi yuqorida. Buyurtmani ochib keyingi bosqichga oʻtkazing.', filters: 'Filtr', itemCount: '{n} ta', allStatuses: 'Hammasi', chip: '{label} ({count})', allDates: 'Barcha sanalar', period: 'Davr', search: 'Qidiruv', searchPlaceholder: 'Raqam, telefon yoki ism', source: 'Manba', allSources: 'Barcha manbalar', paymentMethod: 'Toʻlov', allPaymentMethods: 'Barcha toʻlov usullari', paymentStatus: 'Toʻlanganmi?', allPaymentStatuses: 'Toʻlangan va toʻlanmagan', sources: { catalog: 'Katalog', voice: 'Ovoz', text: 'Matn', operator: 'Operator' }, paymentMethods: { cash: 'Naqd', transfer: 'Karta oʻtkazmasi', click: 'Click', payme: 'Payme' }, paymentStatuses: { unpaid: 'Toʻlanmagan', paid: 'Toʻlangan' }, payment: '{method} · {status}', columns: { number: 'Raqam', time: 'Vaqt', customer: 'Xaridor', items: 'Mahsulotlar', total: 'Jami', status: 'Holat', payment: 'Toʻlov' }, number: '№{number}', customer: '{name}, {phone}', noName: 'Ismsiz', none: '—', loading: 'Buyurtmalar yuklanmoqda…', loadError: 'Buyurtmalar yuklanmadi.', empty: 'Bu filtrlarga mos buyurtma yoʻq.', retry: 'Qayta urinish', loadMore: 'Yana koʻrsatish', loadMoreError: 'Keyingi sahifa yuklanmadi.', back: 'Barcha buyurtmalar', orderTitle: 'Buyurtma №{number}', placedAt: 'Berilgan: {time}', customerCard: 'Xaridor', call: 'Qoʻngʻiroq: {phone}', addressCard: 'Manzil', openMap: 'Xaritada ochish', zone: 'Hudud: {zone}', noAddress: 'Manzil yoʻq.', itemsCard: 'Mahsulotlar', qty: '{qty} {unit}', cancelInfo: { title: 'Bekor qilindi', at: 'Vaqt: {time}', reason: 'Sabab: {reason}', noReason: 'Sabab koʻrsatilmagan', overridden: 'Bekor qilindi (holat almashtirildi — tarixni koʻring)', returned: 'Qaytarildi: {qty}', refundDue: 'Mijozga qaytarish kerak: {amount}', refundHint: 'Pul avtomatik qaytarilmaydi. Mijozga qaytargach, shu yerda belgilang.' }, refund: { amount: 'Qaytarilgan summa, koʻpi bilan {max}', method: 'Qanday qaytarildi', note: 'Izoh (ixtiyoriy)', submit: 'Qaytarildi deb belgilash' }, itemStatuses: { pending: 'Yigʻilishi kerak', picked: 'Yigʻildi', substituted: 'Almashtirildi', out: 'Topilmadi' }, itemColumns: { product: 'Mahsulot', qty: 'Soʻralgan', picked: 'Yigʻilgan', price: 'Narx', total: 'Jami', status: 'Holat' }, subtotal: 'Mahsulotlar', deliveryFee: 'Yetkazib berish', total: 'Jami', paymentCard: 'Toʻlov', noteCard: 'Xaridor izohi', timeline: 'Tarix', timelineCount: 'Tarix ({n})', transition: '{from} → {to}', created: '{to} holatida berilgan', system: 'Tizim', actions: 'Amallar', noActions: 'Bu holatda amal yoʻq.', reason: 'Sabab', reasonHint: '{min} dan {max} gacha belgi.', confirm: 'Tasdiqlash', cancelPanel: 'Buyurtmani bekor qilish', cancelHint: 'Xaridorga xabar boradi. Band qilingan mahsulotlar boʻshatiladi.', close: 'Yopish', override: 'Holatni majburan oʻzgartirish', overridePanel: 'Holatni majburan oʻzgartirish', overrideHint: 'Faqat xatoni tuzatish uchun. Sabab audit jurnaliga yoziladi.', newStatus: 'Yangi holat', choose: 'Holatni tanlang', done: 'Bajarildi. Buyurtma yangilandi.', loadOrderError: 'Buyurtma yuklanmadi.', events: { start_picking: 'Yigʻishni boshlash', ask_customer: 'Xaridordan soʻrash', customer_answered: 'Xaridor javob berdi', pack: 'Qadoqlandi', dispatch: 'Joʻnatish', deliver: 'Yetkazildi', fail_delivery: 'Yetkazilmadi', redispatch: 'Qayta joʻnatish', cancel: 'Buyurtmani bekor qilish', override: 'Holat majburan oʻzgartirildi', place: 'Buyurtma berildi' }, notify: { sent: 'Xabar yuborildi', skipped: 'Xabar yuborilmadi', failed: 'Xabar xatosi', pending: 'Xabar navbatda' }, notifyReasons: { disabled: 'Xabarlar oʻchirilgan', no_template: 'Bu holat uchun shablon yoʻq', no_telegram: 'Xaridorda Telegram yoʻq', event_missing: 'Hodisa topilmadi', empty_text: 'Shablon boʻsh xabar berdi' }, status: { draft: 'Qoralama', confirmed: 'Yangi', picking: 'Yigʻilmoqda', awaiting_customer: 'Xaridor javobi kutilmoqda', packed: 'Qadoqlangan', out_for_delivery: 'Yoʻlda', delivery_failed: 'Yetkazilmadi', delivered: 'Yetkazildi', cancelled: 'Bekor qilingan' } },
 
   payments: { title: 'Toʻlovlar', tabs: { transfers: 'Kutilayotgan oʻtkazmalar', cash: 'Kuryer kassasi' }, loading: 'Yuklanmoqda…', loadError: 'Yuklab boʻlmadi. Aloqani tekshiring.', retry: 'Qayta urinish', cancel: 'Bekor qilish', noName: 'Ismsiz', none: '—', method: { cash: 'Naqd', transfer: 'Oʻtkazma', click: 'Click', payme: 'Payme' }, status: { received: 'Qabul qilingan', voided: 'Bekor qilingan' }, age: { minutes: '{n} daqiqa oldin', hours: '{n} soat oldin', days: '{n} kun oldin' }, transfers: { partial: 'Jami {total} soʻm, toʻlangan {paid} soʻm', dueChanged: 'Toʻlanadigan summa oʻzgardi. Endi: {amount} soʻm. Tekshirib, qayta tasdiqlang.', empty: 'Kutilayotgan oʻtkazma yoʻq.', number: 'Buyurtma #{n}', placed: '{time} · {age}', received: 'Qabul qilindi', confirmText: 'Shu summadagi oʻtkazma kelganini tasdiqlang.', amount: 'Qabul qilingan summa, soʻm', amountChanged: 'Summa buyurtma jamidan farq qiladi. Izoh majburiy.', note: 'Izoh', confirm: 'Qabul qilindi deb belgilash' }, cash: { staleMore: 'Tasdiqdan keyin yana {amount} soʻm yigʻildi', staleChanged: 'Tasdiqdan keyin yigʻilgan summa {amount} soʻmga oʻzgardi', noteHint: 'Izoh ixtiyoriy; yozilsa, 5 dan 500 gacha belgi.', reconfirm: 'Qayta tasdiqlash', day: 'Kun', empty: 'Bu kunda naqd yetkazish yoʻq.', deliveries: 'Yetkazishlar', expected: 'Kutilgan', collected: 'Olingan', difference: 'Farq', handedIn: 'Topshirilgan', diff: { even: 'Mos', short: 'Kam', over: 'Ortiq' }, handoverDiff: { even: 'Mos', short: 'Olinganidan kam topshirildi', over: 'Olinganidan koʻp topshirildi' }, confirmed: 'Tasdiqlangan', notConfirmed: 'Topshirilmagan', confirmedBy: '{name}, {time}', handover: 'Topshirildi', received: 'Kuryerdan olingan, soʻm', note: 'Izoh', confirm: 'Topshiruvni tasdiqlash', totals: 'Jami' }, order: { paid: 'Toʻlangan', due: 'Toʻlanadigan', overpaid: 'Ortiqcha toʻlangan', title: 'Toʻlovlar', empty: 'Hali toʻlov yoʻq.', receivedBy: 'Qabul qildi: {name}, {time}', note: 'Izoh: {note}', voidReason: 'Bekor qilish sababi: {reason}', void: 'Toʻlovni bekor qilish', voidLabel: 'Sabab (5–500 belgi)', voidConfirm: 'Bekor qilish', refunded: 'Qaytarildi', refundAmount: '−{amount}' } },
-  adminNav: { groups: { sales: 'Savdo', catalog: 'Katalog', stock: 'Ombor', system: 'Tizim' }, branding: 'Brend', openMenu: 'Menyuni ochish', closeMenu: 'Menyuni yopish', aliases: 'Sinonimlar', payments: 'Toʻlovlar', orders: 'Buyurtmalar', deliveryZones: 'Yetkazib berish hududlari', reports: 'Hisobotlar', stock: 'Ombor', stocktakes: 'Inventarizatsiya', stockAdjust: 'Hisobdan chiqarish / tuzatish', suppliers: 'Yetkazib beruvchilar', receipts: 'Kirimlar', label: 'Admin menyusi', productImport: 'CSV import', scan: 'Skaner', categories: 'Kategoriyalar', products: 'Mahsulotlar', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari', staff: 'Xodimlar', dev: 'Dev' },
+  adminNav: { connections: 'Ulanishlar', groups: { sales: 'Savdo', catalog: 'Katalog', stock: 'Ombor', system: 'Tizim' }, branding: 'Brend', openMenu: 'Menyuni ochish', closeMenu: 'Menyuni yopish', aliases: 'Sinonimlar', payments: 'Toʻlovlar', orders: 'Buyurtmalar', deliveryZones: 'Yetkazib berish hududlari', reports: 'Hisobotlar', stock: 'Ombor', stocktakes: 'Inventarizatsiya', stockAdjust: 'Hisobdan chiqarish / tuzatish', suppliers: 'Yetkazib beruvchilar', receipts: 'Kirimlar', label: 'Admin menyusi', productImport: 'CSV import', scan: 'Skaner', categories: 'Kategoriyalar', products: 'Mahsulotlar', home: 'Bosh sahifa', audit: 'Audit jurnali', settings: 'Sozlamalar', components: 'Komponentlar (dev)', flags: 'Funksiya flaglari', staff: 'Xodimlar', dev: 'Dev' },
   suppliersAdmin: {
     title: 'Yetkazib beruvchilar',
     search: 'Yetkazib beruvchini qidirish',
@@ -872,7 +872,58 @@ export default {
     system: 'tizim',
     notChanged: 'Hech oʻzgartirilmagan'
   },
+  connections: {
+    title: 'Ulanishlar',
+    intro: 'Doʻkoningizning Telegram boti, toʻlov va yetkazib berish hisoblarini shu yerda ulang.',
+    save: 'Saqlash',
+    saved: 'Saqlandi',
+    disconnect: 'Uzish',
+    confirmDisconnect: 'Ulanish uzilsinmi? Saqlangan kalitlar oʻchiriladi.',
+    confirmYes: 'Ha, uzish',
+    confirmNo: 'Bekor qilish',
+    configured: 'Sozlangan',
+    incomplete: 'Toʻliq emas',
+    fromPlatform: 'Platforma sozlamasidan olinmoqda',
+    hintSaved: '{hint} saqlangan',
+    secretSaved: 'Saqlangan',
+    secretEmpty: 'Kiritilmagan',
+    show: 'Koʻrsatish',
+    hide: 'Yashirish',
+    flagsLink: 'Funksiya flaglarini ochish',
+    cards: { telegram: 'Telegram bot', click: 'Click', payme: 'Payme', yandex: 'Yandex Delivery' },
+    fields: {
+      botToken: 'Bot tokeni',
+      serviceId: 'Service ID',
+      merchantId: 'Merchant ID',
+      merchantUserId: 'Merchant user ID',
+      secretKey: 'Maxfiy kalit',
+      login: 'Login',
+      token: 'Token'
+    },
+    flagNote: {
+      click: 'Click toʻlov usuli ishlashi uchun uning funksiya flagi ham yoqilgan boʻlishi kerak.',
+      payme: 'Payme toʻlov usuli ishlashi uchun uning funksiya flagi ham yoqilgan boʻlishi kerak.',
+      yandex: 'Yandex orqali yetkazish ishlashi uchun uning funksiya flagi ham yoqilgan boʻlishi kerak.'
+    },
+    telegram: {
+      connected: "Ulangan {'@'}{username}",
+      connectedNoName: 'Ulangan',
+      pending: 'Tekshirilmoqda…',
+      error: 'Xato: {error}',
+      errorUnknown: 'Xato',
+      notConnected: 'Ulanmagan',
+      invalidToken: 'Token notoʻgʻri koʻrinadi. BotFather bergan tokenni toʻliq nusxalang.',
+      howTo: 'Qanday ulanadi',
+      step1: "Telegramda {'@'}BotFather ga yozing va /newbot buyrugʻi bilan bot yarating.",
+      step2: 'BotFather bergan tokenni shu yerga qoʻying va saqlang.',
+      step3: 'Bir daqiqa ichida holat "Ulangan" boʻladi.'
+    }
+  },
   settings: {
+    platformSet: 'Platforma tomonidan oʻrnatilgan',
+    connectionsTitle: 'Ulanishlar',
+    connectionsText: 'Telegram bot, Click, Payme va Yandex kalitlari alohida sahifada.',
+    connectionsOpen: 'Ulanishlarni ochish',
     title: 'Sozlamalar',
     search: 'Sozlamalarni qidirish',
     searchPlaceholder: 'Kalit, nom yoki tavsif',

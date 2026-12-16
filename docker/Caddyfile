@@ -18,7 +18,8 @@
 		reverse_proxy py:8042
 	}
 
-	handle /telegram/webhook {
+	@telegram path /telegram/webhook /telegram/webhook/*
+	handle @telegram {
 		request_body {
 			max_size 1MB
 		}

@@ -91,7 +91,7 @@ async def test_dev_health_reports_bot_token_state_and_never_the_value(
 
 def test_api_health_lists_the_messenger_adapter() -> None:
     app = create_app()
-    assert app.state.dev_service.adapters["messenger"] == type(app.state.messenger).__name__
+    assert app.state.dev_service.adapters["messenger"] == type(app.state.messengers).__name__
 
 
 @pytest.mark.parametrize(

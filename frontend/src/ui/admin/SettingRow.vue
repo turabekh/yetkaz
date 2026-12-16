@@ -80,7 +80,7 @@ function onToggle(event: Event) {
       <StatusPill
         :tone="setting.is_set ? 'done' : 'attention'"
         :icon="setting.is_set ? 'o_check_circle' : 'o_error_outline'"
-        :label="setting.is_set ? t('settings.isSet') : t('settings.notSet')"
+        :label="setting.is_set ? t('settings.platformSet') : t('settings.notSet')"
         data-test="setting-set-state"
       />
       <span v-if="setting.env_var" class="setting-row__env">{{ t('settings.envVar', { name: setting.env_var }) }}</span>

@@ -5,7 +5,13 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.telegram.entities import LinkedUser, StoredCallback, TelegramChat
-from app.infra.db.models import BotCallbackRow, TelegramChatRow, UserRow
+from app.core.telegram.status import BotStatus
+from app.infra.db.models import (
+    BotCallbackRow,
+    TelegramBotStatusRow,
+    TelegramChatRow,
+    UserRow,
+)
 
 
 class SqlTelegramChatRepo:
@@ -119,3 +125,40 @@ class SqlCallbackRepo:
             delete(BotCallbackRow).where(BotCallbackRow.id.in_(expired))
         )
         return result.rowcount or 0
+
+
+class SqlBotStatusRepo:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get(self, store_id: str) -> BotStatus | None:
+        row = await self.session.get(TelegramBotStatusRow, store_id)
+        if row is None:
+            return None
+        return BotStatus(
+            row.store_id,
+            row.bot_username,
+            row.webhook_url,
+            row.state,
+            row.last_error,
+            row.checked_at,
+        )
+
+    async def save(self, status: BotStatus) -> None:
+        values = {
+            "bot_username": status.bot_username,
+            "webhook_url": status.webhook_url,
+            "state": status.state,
+            "last_error": status.last_error,
+            "checked_at": status.checked_at,
+        }
+        await self.session.execute(
+            insert(TelegramBotStatusRow)
+            .values(store_id=status.store_id, **values)
+            .on_conflict_do_update(index_elements=["store_id"], set_=values)
+        )
+
+    async def delete(self, store_id: str) -> None:
+        await self.session.execute(
+            delete(TelegramBotStatusRow).where(TelegramBotStatusRow.store_id == store_id)
+        )

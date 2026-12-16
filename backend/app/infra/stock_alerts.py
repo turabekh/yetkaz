@@ -11,17 +11,24 @@ from app.core.inventory.alerts import (
 )
 from app.core.jobs.registry import Handler
 from app.core.jobs.service import JobsService
+from app.core.messaging.fakes import FakeMessenger
 from app.core.messaging.ports import Messenger
 from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.db.repos.jobs import SqlJobRepo
 from app.infra.db.repos.stock_alerts import SqlAlertRepo
 
 
-def alert_service_factory(clock: Clock, messenger: Messenger) -> Callable[..., AlertService]:
+def alert_service_factory(
+    clock: Clock, messenger: Messenger | None = None
+) -> Callable[..., AlertService]:
     settings = settings_service_factory(clock)
 
-    def build(session: Any, context: AuditContext | None = None) -> AlertService:
-        return AlertService(SqlAlertRepo(session), settings(session, context), messenger, clock)
+    def build(
+        session: Any, context: AuditContext | None = None, messenger: Messenger | None = messenger
+    ) -> AlertService:
+        return AlertService(
+            SqlAlertRepo(session), settings(session, context), messenger or FakeMessenger(), clock
+        )
 
     return build
 

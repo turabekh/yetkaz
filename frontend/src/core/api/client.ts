@@ -16,6 +16,7 @@ import type {
   TelegramLinkCode,
   Setting,
   SettingsList,
+  TelegramStatus,
   StaffCreateInput,
   StaffList,
   StaffMember,
@@ -182,6 +183,7 @@ export function createApiClient(
         headers: { 'Content-Type': 'application/json' }
       }),
     resetSetting: (key: string) => request<Setting>(`/admin/settings/${encodeURIComponent(key)}`, { method: 'DELETE' }),
+    telegramStatus: () => request<TelegramStatus>('/admin/telegram/status'),
     publicFlags: () => request<PublicFlags>('/flags', undefined, { retryOnExpiry: false }),
     listAdminFlags: () => request<AdminFlagList>('/admin/flags'),
     updateFlag: (key: string, enabled: boolean) =>

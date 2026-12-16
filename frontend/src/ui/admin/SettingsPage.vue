@@ -44,6 +44,15 @@ onMounted(() => {
       >
     </label>
 
+    <router-link to="/admin/connections" class="settings-page__link" data-test="settings-connections-link">
+      <q-icon name="o_link" size="24px" />
+      <span class="settings-page__link-text">
+        <strong>{{ t('settings.connectionsTitle') }}</strong>
+        <span>{{ t('settings.connectionsText') }}</span>
+      </span>
+      <q-icon name="o_chevron_right" size="24px" />
+    </router-link>
+
     <div v-if="settings.state === 'loading' || settings.state === 'idle'" class="settings-page__status" data-test="settings-loading">
       <q-spinner size="24px" />
       <span>{{ t('base.loading') }}</span>
@@ -95,6 +104,20 @@ onMounted(() => {
   color: var(--ink);
   font: inherit;
 }
+.settings-page__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  text-decoration: none;
+}
+.settings-page__link-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); }
+.settings-page__link-text span { color: var(--ink-2); }
 .settings-page__status, .settings-page__error { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
 .settings-page__status { color: var(--ink-2); }
 .settings-page__error { color: var(--danger); flex-wrap: wrap; }
