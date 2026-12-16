@@ -47,3 +47,44 @@ export function watchForUpdates(registration: UpdatableRegistration, doc: Visibi
     timers.clearInterval(id as never)
   }
 }
+
+export const freshStartMs = 15 * 1000
+
+interface ControllerSource {
+  controller: unknown
+  addEventListener(type: 'controllerchange', listener: () => void): void
+}
+
+interface ReloadTarget {
+  reload(): void
+}
+
+interface Clock {
+  now(): number
+}
+
+export function applyUpdateWhenSafe(doc: VisibilitySource, location: ReloadTarget, clock: Clock, startedAt: number, freshMs: number = freshStartMs): boolean {
+  if (!ready) return false
+  if (doc.visibilityState !== 'visible' || clock.now() - startedAt <= freshMs) {
+    ready = false
+    location.reload()
+    return true
+  }
+  return false
+}
+
+export function watchForTakeover(workers: ControllerSource, doc: VisibilitySource, location: ReloadTarget, clock: Clock, freshMs: number = freshStartMs): void {
+  const startedAt = clock.now()
+  let hadController = workers.controller !== null && workers.controller !== undefined
+  workers.addEventListener('controllerchange', () => {
+    if (!hadController) {
+      hadController = true
+      return
+    }
+    ready = true
+    applyUpdateWhenSafe(doc, location, clock, startedAt, freshMs)
+  })
+  doc.addEventListener('visibilitychange', () => {
+    applyUpdateWhenSafe(doc, location, clock, startedAt, freshMs)
+  })
+}

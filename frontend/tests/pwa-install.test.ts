@@ -12,7 +12,7 @@ import { androidShellUserAgentMarker } from '../src/core/androidShell'
 import { installDismissedKey, installOffer, isIos, useInstallStore, type InstallEnvironment, type InstallPromptEvent } from '../src/core/stores/install'
 import type { KeyValueStorage } from '../src/core/storage'
 import { bypassServerRoutes } from '../src-pwa/serviceWorkerBypass'
-import { isUpdateReady, markUpdateReady, resetUpdateState, takeOverNavigation, updateCheckMs, watchForUpdates } from '../src/core/pwa/appUpdate'
+import { isUpdateReady, markUpdateReady, resetUpdateState, takeOverNavigation, updateCheckMs, watchForTakeover, watchForUpdates } from '../src/core/pwa/appUpdate'
 
 const androidChrome = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'
 const iphoneSafari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'
@@ -283,7 +283,57 @@ describe('automatic app update', () => {
     expect(doc.removeEventListener).toHaveBeenCalled()
   })
 
+  function takeoverRig(controller: unknown, visibility: string) {
+    const changes: (() => void)[] = []
+    const shown: (() => void)[] = []
+    const workers = { controller, addEventListener: (_type: 'controllerchange', listener: () => void) => { changes.push(listener) } }
+    const doc = { visibilityState: visibility, addEventListener: (_type: 'visibilitychange', listener: () => void) => { shown.push(listener) }, removeEventListener: vi.fn() }
+    const location = { reload: vi.fn() }
+    const clock = { time: 0, now() { return this.time } }
+    watchForTakeover(workers, doc, location, clock, 15000)
+    return { change: () => changes[0]?.(), visibility: () => shown[0]?.(), doc, location, clock }
+  }
+
+  it('reloads at once when a new version takes over right after the app starts', () => {
+    const rig = takeoverRig({}, 'visible')
+    rig.clock.time = 4000
+    rig.change()
+    expect(rig.location.reload).toHaveBeenCalledTimes(1)
+    expect(isUpdateReady()).toBe(false)
+  })
+
+  it('waits while the app is in use, then reloads when it goes to the background', () => {
+    const rig = takeoverRig({}, 'visible')
+    rig.clock.time = 60000
+    rig.change()
+    expect(rig.location.reload).not.toHaveBeenCalled()
+    expect(isUpdateReady()).toBe(true)
+    rig.doc.visibilityState = 'hidden'
+    rig.visibility()
+    expect(rig.location.reload).toHaveBeenCalledTimes(1)
+    rig.doc.visibilityState = 'visible'
+    rig.visibility()
+    expect(rig.location.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads a backgrounded app as soon as the new version takes over', () => {
+    const rig = takeoverRig({}, 'hidden')
+    rig.clock.time = 600000
+    rig.change()
+    expect(rig.location.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not reload on the first install, only on a later takeover', () => {
+    const rig = takeoverRig(null, 'visible')
+    rig.change()
+    expect(rig.location.reload).not.toHaveBeenCalled()
+    expect(isUpdateReady()).toBe(false)
+    rig.change()
+    expect(rig.location.reload).toHaveBeenCalledTimes(1)
+  })
+
   it('registers the worker with the update hooks and guards navigation in the boot file', () => {
+    expect(readFileSync(resolve(root, 'src-pwa/register-sw.ts'), 'utf8')).toContain('watchForTakeover(navigator.serviceWorker, document, window.location, Date)')
     const registration = readFileSync(resolve(root, 'src-pwa/register-sw.ts'), 'utf8')
     expect(registration).toContain('updated: () => markUpdateReady()')
     expect(registration).toContain('watchForUpdates(registration, document, window)')
