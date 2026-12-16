@@ -2,15 +2,22 @@ import asyncio
 import logging
 import signal
 
+from app.core.clock import SystemClock
+from app.infra.accounts import shop_token_reader
+from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.log_redaction import install_token_redaction
-from app.infra.messaging import build_messenger, close_messenger, raw_bot_token
+from app.infra.messaging import MessengerPool, raw_bot_token
 from app.infra.worker import build_worker
 from app.settings import get_settings
 
 
 async def run() -> None:
-    messenger = build_messenger()
-    worker, engine = build_worker(get_settings().database_url, messenger=messenger)
+    clock = SystemClock()
+    token_engine = build_engine(get_settings().database_url)
+    messengers = MessengerPool(
+        shop_token_reader(unit_of_work_factory(build_session_factory(token_engine)), clock)
+    )
+    worker, engine = build_worker(get_settings().database_url, clock=clock, messenger=messengers)
     loop = asyncio.get_running_loop()
     for signum in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(signum, worker.stop)
@@ -18,7 +25,8 @@ async def run() -> None:
     try:
         await worker.run_forever()
     finally:
-        await close_messenger(messenger)
+        await messengers.close()
+        await token_engine.dispose()
         await engine.dispose()
 
 

@@ -17,6 +17,7 @@ from app.core.clock import Clock
 from app.core.flags.service import FlagsService
 from app.core.settings.ports import EnvironmentSource
 from app.core.settings.service import SettingsService
+from app.core.tenancy.links import default_webapp_url
 from app.infra.db.repos.accounts import (
     SqlRefreshTokenRepo,
     SqlStoreRepo,
@@ -59,6 +60,11 @@ def settings_service_factory(
             store = await SqlStoreRepo(session).get_by_slug(slug) if slug else None
             return store.id if store is not None else None
 
+        async def default_webapp(store_id: str) -> str:
+            return await default_webapp_url(
+                SqlStoreRepo(session), get_settings().platform_base_domain, store_id
+            )
+
         return SettingsService(
             SqlConfigRepo(session),
             source,
@@ -66,9 +72,20 @@ def settings_service_factory(
             audit(session, context),
             cipher=cipher,
             fallback_store=fallback_store,
+            derived={"telegram.webapp_url": default_webapp},
         )
 
     return build
+
+
+def shop_token_reader(unit_of_work: Any, clock: Clock) -> Callable[[str], Any]:
+    settings = settings_service_factory(clock)
+
+    async def token_of(store_id: str) -> str:
+        async with unit_of_work() as session:
+            return str(await settings(session).get("telegram.bot_token", store_id) or "")
+
+    return token_of
 
 
 def auth_service_factory(

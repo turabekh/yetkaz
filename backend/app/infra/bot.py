@@ -2,6 +2,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any
 
 from aiogram import Bot
@@ -52,15 +53,12 @@ MAX_BACKOFF = 60.0
 DEFAULT_WEBHOOK_PORT = 8043
 
 
-def chat_scope(unit_of_work: Any, clock: Clock) -> Any:
+def chat_scope(unit_of_work: Any, clock: Clock, store_id: str) -> Any:
     settings = settings_service_factory(clock)
 
     @asynccontextmanager
     async def scope() -> AsyncIterator[TelegramChatService]:
         async with unit_of_work() as session:
-            store_id = await main_store(session)
-            if store_id is None:
-                raise RuntimeError("store not seeded")
             service_settings = settings(session)
 
             async def webapp_url() -> str:
@@ -78,26 +76,25 @@ def chat_scope(unit_of_work: Any, clock: Clock) -> Any:
     return scope
 
 
-def link_scope(unit_of_work: Any, clock: Clock, throttle: LoginThrottle) -> Any:
+def link_scope(
+    unit_of_work: Any, clock: Clock, throttle: LoginThrottle, store_id: str | None = None
+) -> Any:
     build = telegram_link_service_factory(clock, throttle)
 
     @asynccontextmanager
     async def scope() -> AsyncIterator[TelegramLinkService]:
         async with unit_of_work() as session:
-            yield build(session)
+            yield replace(build(session), store_id=store_id)
 
     return scope
 
 
-def voice_intake_scope(unit_of_work: Any, clock: Clock) -> Any:
+def voice_intake_scope(unit_of_work: Any, clock: Clock, store_id: str) -> Any:
     build = voice_intake_factory(clock)
 
     @asynccontextmanager
     async def scope() -> AsyncIterator[VoiceIntakeService]:
         async with unit_of_work() as session:
-            store_id = await main_store(session)
-            if store_id is None:
-                raise RuntimeError("store not seeded")
             yield build(session, store_id)
 
     return scope
@@ -108,19 +105,29 @@ def bot_services(
     messenger: Messenger,
     clock: Clock | None = None,
     throttle: LoginThrottle | None = None,
+    *,
+    store_id: str,
 ) -> BotServices:
     clock = clock or SystemClock()
     return BotServices(
-        chat_scope(unit_of_work, clock),
+        chat_scope(unit_of_work, clock, store_id),
         messenger,
-        link_scope(unit_of_work, clock, throttle or InMemoryLoginThrottle()),
-        address_draft_scope(unit_of_work, clock),
-        substitution_tap_scope(unit_of_work, clock),
-        courier_tap_scope(unit_of_work, clock),
-        order_cancel_tap_scope(unit_of_work, clock),
-        voice_intake_scope(unit_of_work, clock),
-        proposal_tap_scope(unit_of_work, clock),
+        link_scope(unit_of_work, clock, throttle or InMemoryLoginThrottle(), store_id),
+        address_draft_scope(unit_of_work, clock, store_id),
+        substitution_tap_scope(unit_of_work, clock, store_id),
+        courier_tap_scope(unit_of_work, clock, store_id),
+        order_cancel_tap_scope(unit_of_work, clock, store_id),
+        voice_intake_scope(unit_of_work, clock, store_id),
+        proposal_tap_scope(unit_of_work, clock, store_id),
     )
+
+
+async def fallback_store_id(unit_of_work: Any) -> str:
+    async with unit_of_work() as session:
+        store_id = await main_store(session)
+    if store_id is None:
+        raise RuntimeError("store not seeded")
+    return store_id
 
 
 def should_poll(token: str) -> bool:
@@ -199,7 +206,10 @@ async def run_bot(
         engine = build_engine(database_url)
         try:
             unit_of_work = unit_of_work_factory(build_session_factory(engine))
-            dispatcher = build_dispatcher(bot_services(unit_of_work, TelegramMessenger(bot)))
+            store_id = await fallback_store_id(unit_of_work)
+            dispatcher = build_dispatcher(
+                bot_services(unit_of_work, TelegramMessenger(bot), store_id=store_id), store_id
+            )
             if mode == WEBHOOK:
                 await serve_webhook(
                     dispatcher,

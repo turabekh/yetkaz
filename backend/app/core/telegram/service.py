@@ -64,7 +64,7 @@ class CallbackService:
         now = self.clock.now()
         if stored.expires_at <= now:
             return CallbackOutcome.EXPIRED, stored
-        if not await self.repo.mark_used(callback_id, now):
+        if not await self.repo.mark_used(self.store_id, callback_id, now):
             return CallbackOutcome.ALREADY_DONE, stored
         return CallbackOutcome.DONE, stored
 

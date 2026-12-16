@@ -36,7 +36,7 @@ class SqlTelegramChatRepo:
         statement = insert(TelegramChatRow).values(**values)
         await self.session.execute(
             statement.on_conflict_do_update(
-                index_elements=["telegram_id"],
+                index_elements=["store_id", "telegram_id"],
                 set_={
                     "locale": statement.excluded.locale,
                     "last_seen": statement.excluded.last_seen,
@@ -97,10 +97,14 @@ class SqlCallbackRepo:
             row.id, row.store_id, row.action, dict(row.payload), row.expires_at, row.used_at
         )
 
-    async def mark_used(self, callback_id: str, used_at: datetime) -> bool:
+    async def mark_used(self, store_id: str, callback_id: str, used_at: datetime) -> bool:
         result = await self.session.execute(
             update(BotCallbackRow)
-            .where(BotCallbackRow.id == callback_id, BotCallbackRow.used_at.is_(None))
+            .where(
+                BotCallbackRow.store_id == store_id,
+                BotCallbackRow.id == callback_id,
+                BotCallbackRow.used_at.is_(None),
+            )
             .values(used_at=used_at)
         )
         return result.rowcount == 1

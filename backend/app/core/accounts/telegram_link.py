@@ -64,6 +64,7 @@ class TelegramLinkService:
     audit: AuditService
     clock: Clock
     settings: SettingsService | None = None
+    store_id: str | None = None
 
     async def bot_username(self, store_id: str) -> str:
         if self.settings is None:
@@ -124,7 +125,8 @@ class TelegramLinkService:
             raise TooManyAttempts()
         canonical = normalise_link_code(code)
         stored = await self.codes.get_by_hash(hash_link_code(canonical)) if canonical else None
-        if stored is None or stored.used_at is not None:
+        foreign = stored is not None and self.store_id not in (None, stored.store_id)
+        if stored is None or stored.used_at is not None or foreign:
             await self.throttle.record_failure(key, None, now)
             raise TelegramLinkInvalid()
         if stored.expires_at <= now:

@@ -14,6 +14,7 @@ from sqlalchemy import (
     Index,
     Integer,
     Numeric,
+    PrimaryKeyConstraint,
     SmallInteger,
     String,
     Text,
@@ -834,8 +835,12 @@ class SaleReturnLineRow(IdMixin, StoreScopedMixin, Base):
 
 class TelegramChatRow(StoreScopedMixin, Base):
     __tablename__ = "telegram_chats"
+    __table_args__ = (
+        PrimaryKeyConstraint("store_id", "telegram_id"),
+        Index("ix_telegram_chats_telegram_id", "telegram_id"),
+    )
 
-    telegram_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    telegram_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     locale: Mapped[str | None] = mapped_column(String(8), nullable=True)
     first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -150,6 +150,7 @@ class SqlChatStateRepo:
         )
         await self.session.execute(
             statement.on_conflict_do_update(
-                index_elements=["telegram_id"], set_={"state": statement.excluded.state}
+                index_elements=["store_id", "telegram_id"],
+                set_={"state": statement.excluded.state},
             )
         )

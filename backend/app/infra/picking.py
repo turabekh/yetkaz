@@ -2,7 +2,6 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
-from app.core.accounts.service import DEFAULT_STORE_SLUG
 from app.core.audit.entities import AuditContext
 from app.core.clock import Clock
 from app.core.fulfilment.picking import PickingService, substitution_expire_handler
@@ -17,7 +16,6 @@ from app.core.messaging.ports import Messenger
 from app.core.orders.cancel_tap import OrderCancelTapService
 from app.core.telegram.service import CallbackService
 from app.infra.accounts import audit_service_factory, settings_service_factory
-from app.infra.db.repos.accounts import SqlStoreRepo
 from app.infra.db.repos.picking import SqlPickingRepo
 from app.infra.db.repos.substitution_notify import SqlRequestNoticeRepo
 from app.infra.db.repos.telegram import SqlCallbackRepo, SqlTelegramUsers
@@ -74,15 +72,12 @@ def substitution_notify_job(clock: Clock, messenger: Messenger) -> Handler:
     return handle
 
 
-def substitution_tap_scope(unit_of_work: Any, clock: Clock) -> Any:
+def substitution_tap_scope(unit_of_work: Any, clock: Clock, store_id: str) -> Any:
     picking = picking_service_factory(clock)
 
     @asynccontextmanager
     async def scope() -> AsyncIterator[SubstitutionTapService]:
         async with unit_of_work() as session:
-            store_id = await main_store_id(session)
-            if store_id is None:
-                raise RuntimeError("store not seeded")
             yield SubstitutionTapService(
                 CallbackService(SqlCallbackRepo(session), clock, store_id),
                 SqlTelegramUsers(session),
@@ -94,21 +89,13 @@ def substitution_tap_scope(unit_of_work: Any, clock: Clock) -> Any:
     return scope
 
 
-async def main_store_id(session: Any) -> str | None:
-    store = await SqlStoreRepo(session).get_by_slug(DEFAULT_STORE_SLUG)
-    return store.id if store else None
-
-
-def order_cancel_tap_scope(unit_of_work: Any, clock: Clock) -> Any:
+def order_cancel_tap_scope(unit_of_work: Any, clock: Clock, store_id: str) -> Any:
     status = order_status_service_factory(clock)
     settings = settings_service_factory(clock)
 
     @asynccontextmanager
     async def scope() -> AsyncIterator[OrderCancelTapService]:
         async with unit_of_work() as session:
-            store_id = await main_store_id(session)
-            if store_id is None:
-                raise RuntimeError("store not seeded")
             yield OrderCancelTapService(
                 CallbackService(SqlCallbackRepo(session), clock, store_id),
                 SqlTelegramUsers(session),

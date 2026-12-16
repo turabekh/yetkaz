@@ -4,7 +4,6 @@ from typing import Any
 
 import httpx
 
-from app.core.accounts.service import DEFAULT_STORE_SLUG
 from app.core.audit.entities import AuditContext
 from app.core.clock import Clock
 from app.core.delivery.courier_card import (
@@ -39,7 +38,6 @@ from app.core.messaging.ports import Messenger
 from app.core.settings.entities import is_yandex_api_url
 from app.core.telegram.service import CallbackService
 from app.infra.accounts import audit_service_factory, settings_service_factory
-from app.infra.db.repos.accounts import SqlStoreRepo
 from app.infra.db.repos.couriers import (
     SqlCourierCardRepo,
     SqlDeliveryRepo,
@@ -99,17 +97,14 @@ def courier_card_job(clock: Clock, messenger: Messenger) -> Handler:
     return handle
 
 
-def courier_tap_scope(unit_of_work: Any, clock: Clock) -> Any:
+def courier_tap_scope(unit_of_work: Any, clock: Clock, store_id: str) -> Any:
     cards = courier_cards_factory(clock)
     deliveries = delivery_service_factory(clock)
 
     @asynccontextmanager
     async def scope() -> AsyncIterator[CourierTapService]:
         async with unit_of_work() as session:
-            store = await SqlStoreRepo(session).get_by_slug(DEFAULT_STORE_SLUG)
-            if store is None:
-                raise RuntimeError("store not seeded")
-            yield CourierTapService(cards(session, store.id), deliveries(session), store.id)
+            yield CourierTapService(cards(session, store_id), deliveries(session), store_id)
 
     return scope
 

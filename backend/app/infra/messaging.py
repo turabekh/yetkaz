@@ -1,3 +1,5 @@
+from collections.abc import Awaitable, Callable
+
 from aiogram import Bot
 from aiogram.utils.token import TokenValidationError, validate_token
 
@@ -38,6 +40,55 @@ def build_messenger(token: str | None = None) -> Messenger:
     if not usable_token(token):
         return FakeMessenger()
     return TelegramMessenger(Bot(token))
+
+
+TokenReader = Callable[[str], Awaitable[str]]
+
+
+class MessengerPool:
+    def __init__(
+        self, token_of: TokenReader, build: Callable[[str], Messenger] = build_messenger
+    ) -> None:
+        self.token_of = token_of
+        self.build = build
+        self.tokens: dict[str, str] = {}
+        self.by_token: dict[str, Messenger] = {}
+
+    async def for_store(self, store_id: str) -> Messenger:
+        token = (await self.token_of(store_id) or "").strip()
+        token = token if usable_token(token) else ""
+        previous = self.tokens.get(store_id)
+        self.tokens[store_id] = token
+        if previous is not None and previous != token and previous not in self.tokens.values():
+            await close_messenger(self.by_token.pop(previous))
+        if token not in self.by_token:
+            self.by_token[token] = self.build(token)
+        return self.by_token[token]
+
+    async def close(self) -> None:
+        for messenger in self.by_token.values():
+            await close_messenger(messenger)
+        self.by_token.clear()
+        self.tokens.clear()
+
+
+class FixedMessengers:
+    def __init__(self, messenger: Messenger) -> None:
+        self.messenger = messenger
+
+    async def for_store(self, store_id: str) -> Messenger:
+        return self.messenger
+
+    async def close(self) -> None:
+        return None
+
+
+def as_pool(
+    messengers: "Messenger | MessengerPool | FixedMessengers",
+) -> "MessengerPool | FixedMessengers":
+    if isinstance(messengers, MessengerPool | FixedMessengers):
+        return messengers
+    return FixedMessengers(messengers)
 
 
 async def close_messenger(messenger: Messenger) -> None:

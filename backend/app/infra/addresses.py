@@ -10,7 +10,6 @@ from app.infra.accounts import audit_service_factory, settings_service_factory
 from app.infra.catalog import storefront_service_factory
 from app.infra.db.repos.accounts import SqlUserRepo
 from app.infra.db.repos.addresses import SqlAddressRepo, SqlChatStateRepo
-from app.infra.worker import main_store
 
 
 def address_service_factory(clock: Clock) -> Callable[..., AddressService]:
@@ -34,16 +33,13 @@ def maps_service_factory(clock: Clock) -> Callable[..., MapsService]:
     return build
 
 
-def address_draft_scope(unit_of_work: Any, clock: Clock) -> Any:
+def address_draft_scope(unit_of_work: Any, clock: Clock, store_id: str) -> Any:
     addresses = address_service_factory(clock)
     audit = audit_service_factory(clock)
 
     @asynccontextmanager
     async def scope() -> AsyncIterator[AddressDraftService]:
         async with unit_of_work() as session:
-            store_id = await main_store(session)
-            if store_id is None:
-                raise RuntimeError("store not seeded")
             yield AddressDraftService(
                 SqlChatStateRepo(session),
                 SqlUserRepo(session),

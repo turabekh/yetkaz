@@ -188,6 +188,7 @@ class SettingsService:
     cipher: SecretCipher | None = None
     fallback_store: Callable[[], Awaitable[str | None]] | None = None
     fallback_ids: list[str | None] = field(default_factory=list)
+    derived: dict[str, Callable[[str], Awaitable[Any]]] = field(default_factory=dict)
 
     def definition(self, key: str) -> SettingDef:
         definition = self.registry.get(key)
@@ -208,6 +209,13 @@ class SettingsService:
 
     # AI-CONTEXT: keys must be string literals at call sites; a static scan checks them.
     async def get(self, key: str, store_id: str | None = None) -> Any:
+        value = await self.configured(key, store_id)
+        shop = store_id or self.audit.context.store_id
+        if key in self.derived and shop is not None and value in (None, ""):
+            return await self.derived[key](shop)
+        return value
+
+    async def configured(self, key: str, store_id: str | None = None) -> Any:
         definition = self.definition(key)
         if definition.shop_scoped:
             return await self.shop_value(definition, store_id or self.audit.context.store_id)

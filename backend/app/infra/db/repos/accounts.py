@@ -101,6 +101,17 @@ class SqlStoreRepo:
         )
         await self.session.flush()
 
+    async def slug_of(self, store_id: str) -> str | None:
+        return await self.session.scalar(select(StoreRow.slug).where(StoreRow.id == store_id))
+
+    async def first_host(self, store_id: str) -> str | None:
+        return await self.session.scalar(
+            select(StoreDomainRow.host)
+            .where(StoreDomainRow.store_id == store_id)
+            .order_by(StoreDomainRow.id)
+            .limit(1)
+        )
+
     async def add_domain(self, store_id: str, host: str) -> None:
         self.session.add(StoreDomainRow(store_id=store_id, host=host))
         await self.session.flush()

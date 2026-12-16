@@ -67,15 +67,6 @@ def proposal_expire_job(clock: Clock) -> Handler:
     return handle
 
 
-async def store_of(session: Any) -> str:
-    from app.infra.picking import main_store_id
-
-    store_id = await main_store_id(session)
-    if store_id is None:
-        raise RuntimeError("store not seeded")
-    return store_id
-
-
 def proposal_send_job(clock: Clock, messenger: Messenger) -> Handler:
     build = proposal_service_factory(clock)
 
@@ -100,13 +91,13 @@ def proposal_send_job(clock: Clock, messenger: Messenger) -> Handler:
     return handle
 
 
-def proposal_tap_scope(unit_of_work: Any, clock: Clock, store_id: str | None = None) -> Any:
+def proposal_tap_scope(unit_of_work: Any, clock: Clock, store_id: str) -> Any:
     build = proposal_service_factory(clock)
 
     @asynccontextmanager
     async def scope() -> AsyncIterator[ProposalTapService]:
         async with unit_of_work() as session:
-            store = store_id or await store_of(session)
+            store = store_id
             yield ProposalTapService(
                 build(session),
                 CallbackService(SqlCallbackRepo(session), clock, store),

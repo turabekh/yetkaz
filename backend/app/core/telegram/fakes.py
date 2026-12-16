@@ -47,9 +47,9 @@ class InMemoryCallbackRepo:
         stored = self.rows.get(callback_id)
         return stored if stored and stored.store_id == store_id else None
 
-    async def mark_used(self, callback_id: str, used_at: datetime) -> bool:
+    async def mark_used(self, store_id: str, callback_id: str, used_at: datetime) -> bool:
         stored = self.rows[callback_id]
-        if stored.used_at is not None:
+        if stored.store_id != store_id or stored.used_at is not None:
             return False
         self.rows[callback_id] = replace(stored, used_at=used_at)
         return True

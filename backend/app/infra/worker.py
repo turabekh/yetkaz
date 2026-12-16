@@ -1,6 +1,7 @@
 import os
 import secrets
 import socket
+from collections.abc import Callable
 from typing import Any
 
 from app.core.accounts.service import DEFAULT_STORE_SLUG
@@ -38,13 +39,13 @@ from app.core.storage.ports import FileStorage
 from app.core.voice.matching import LlmProductPicker
 from app.core.voice.parsing import LlmOrderParser
 from app.core.voice.stt import SpeechToText
-from app.infra.accounts import settings_service_factory
+from app.infra.accounts import settings_service_factory, shop_token_reader
 from app.infra.catalog import build_file_storage
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
 from app.infra.db.repos.accounts import SqlStoreRepo
 from app.infra.db.repos.jobs import SqlHeartbeatRepo, SqlJobRepo
 from app.infra.environment import ProcessEnvironment
-from app.infra.messaging import build_messenger
+from app.infra.messaging import FixedMessengers, MessengerPool, as_pool
 from app.infra.order_chat import order_chat_alert_job
 from app.infra.orders import (
     cart_prune_handler,
@@ -74,9 +75,21 @@ def default_file_storage() -> FileStorage:
     return build_file_storage(settings.file_storage, settings.files_dir)
 
 
+def per_shop(
+    messengers: MessengerPool | FixedMessengers, build: Callable[[Messenger], Handler]
+) -> Handler:
+    if isinstance(messengers, FixedMessengers):
+        return build(messengers.messenger)
+
+    async def handle(payload: dict[str, Any], context: Any) -> None:
+        await build(await messengers.for_store(context.store_id))(payload, context)
+
+    return handle
+
+
 def worker_handlers(
     clock: Clock,
-    messenger: Messenger,
+    messenger: Messenger | MessengerPool | FixedMessengers,
     storage: FileStorage | None = None,
     stt: SpeechToText | None = None,
     llm: LlmOrderParser | None = None,
@@ -102,30 +115,33 @@ def worker_handlers(
     )
 
     files = storage or default_file_storage()
+    pool = as_pool(messenger)
     return {
         **HANDLERS,
-        DAILY_ALERTS: alert_handler(clock, messenger),
+        DAILY_ALERTS: per_shop(pool, lambda m: alert_handler(clock, m)),
         PRUNE_GUEST_CARTS: cart_prune_handler(clock),
-        ORDER_NOTIFY: order_notify_job(clock, messenger),
-        ORDER_STAFF_ALERT: order_staff_alert_job(clock, messenger),
-        ORDER_CHAT_ALERT: order_chat_alert_job(clock, messenger),
+        ORDER_NOTIFY: per_shop(pool, lambda m: order_notify_job(clock, m)),
+        ORDER_STAFF_ALERT: per_shop(pool, lambda m: order_staff_alert_job(clock, m)),
+        ORDER_CHAT_ALERT: per_shop(pool, lambda m: order_chat_alert_job(clock, m)),
         SUBSTITUTION_EXPIRE: substitution_expire_job(clock),
-        SUBSTITUTION_NOTIFY: substitution_notify_job(clock, messenger),
-        COURIER_CARD: courier_card_job(clock, messenger),
-        YANDEX_TRACKING: yandex_tracking_job(clock, messenger),
+        SUBSTITUTION_NOTIFY: per_shop(pool, lambda m: substitution_notify_job(clock, m)),
+        COURIER_CARD: per_shop(pool, lambda m: courier_card_job(clock, m)),
+        YANDEX_TRACKING: per_shop(pool, lambda m: yandex_tracking_job(clock, m)),
         YANDEX_BOOK: yandex_book_job(clock),
         YANDEX_POLL: yandex_poll_job(clock),
         YANDEX_CANCEL: yandex_cancel_job(clock),
         DISPATCH_AUTO: dispatch_auto_job(clock),
         DISPATCH_SWEEP: dispatch_sweep_job(clock),
-        VOICE_PROCESS: voice_process_job(clock, messenger, files, stt, llm, picker),
+        VOICE_PROCESS: per_shop(
+            pool, lambda m: voice_process_job(clock, m, files, stt, llm, picker)
+        ),
         VOICE_RETENTION: voice_retention_job(clock, files),
-        VOICE_STUCK_SWEEP: stuck_sweep_job(clock, messenger, files),
-        VOICE_PROPOSAL_SEND: proposal_send_job(clock, messenger),
+        VOICE_STUCK_SWEEP: per_shop(pool, lambda m: stuck_sweep_job(clock, m, files)),
+        VOICE_PROPOSAL_SEND: per_shop(pool, lambda m: proposal_send_job(clock, m)),
         VOICE_PROPOSAL_EXPIRE: proposal_expire_job(clock),
-        VOICE_OPERATOR_ALERT: operator_alert_job(clock, messenger),
-        VOICE_OPERATOR_DISMISSED: operator_dismissed_job(clock, messenger),
-        VOICE_OPERATOR_REPLY: operator_reply_job(clock, messenger),
+        VOICE_OPERATOR_ALERT: per_shop(pool, lambda m: operator_alert_job(clock, m)),
+        VOICE_OPERATOR_DISMISSED: per_shop(pool, lambda m: operator_dismissed_job(clock, m)),
+        VOICE_OPERATOR_REPLY: per_shop(pool, lambda m: operator_reply_job(clock, m)),
     }
 
 
@@ -169,20 +185,22 @@ def build_worker(
     database_url: str,
     worker_id: str | None = None,
     clock: Clock | None = None,
-    messenger: Messenger | None = None,
+    messenger: Messenger | MessengerPool | None = None,
 ) -> tuple[Worker, Any]:
     engine = build_engine(database_url)
     clock = clock or SystemClock()
+    unit_of_work = unit_of_work_factory(build_session_factory(engine))
+    messengers = messenger or MessengerPool(shop_token_reader(unit_of_work, clock))
     worker = Worker(
         worker_id=worker_id or process_worker_id(),
         version=app_version(),
         clock=clock,
-        unit_of_work=unit_of_work_factory(build_session_factory(engine)),
+        unit_of_work=unit_of_work,
         jobs=SqlJobRepo,
         heartbeats=SqlHeartbeatRepo,
         settings=settings_service_factory(clock),
         resolve_store=main_store,
-        handlers=worker_handlers(clock, messenger or build_messenger()),
+        handlers=worker_handlers(clock, messengers),
         secrets=secret_values(ProcessEnvironment()),
         ensure_periodic=ensure_periodic_jobs(clock),
         store_active=store_is_active,

@@ -274,7 +274,9 @@ async def test_without_the_intake_wired_the_placeholder_remains() -> None:
 
 
 def test_production_services_wire_voice_intake() -> None:
-    services = bot_services(object(), FakeMessenger(), FixedClock(NOW + timedelta(0)))
+    services = bot_services(
+        object(), FakeMessenger(), FixedClock(NOW + timedelta(0)), store_id="s1"
+    )
     assert services.voice is not None
 
 
