@@ -82,6 +82,25 @@ async def seed_owner_safely(
     return True
 
 
+async def seed_platform_admin_safely(
+    unit_of_work: Callable[[], AbstractAsyncContextManager[Any]],
+    platform_service: Callable[[Any], Any],
+    settings: AppSettings,
+) -> bool:
+    if not settings.platform_admin_username or not settings.platform_admin_password:
+        return False
+    try:
+        async with unit_of_work() as session:
+            return await platform_service(session).ensure_admin(
+                settings.platform_admin_username, settings.platform_admin_password
+            )
+    except PasswordTooShort:
+        logger.error("PLATFORM_ADMIN_PASSWORD is shorter than 12 characters; admin not seeded")
+    except Exception:
+        logger.exception("seeding the platform admin failed")
+    return False
+
+
 async def seed_demo_staff(
     staff: StaffService, store_id: str, owner_id: str, configured_password: str
 ) -> list[str]:

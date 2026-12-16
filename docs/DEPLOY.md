@@ -71,6 +71,9 @@ Every optional service works without its key: the feature stays off or uses the 
 | `TRUSTED_PROXY_IPS` | `172.30.42.10` | Fixed address of the `proxy` container. Only requests from it may state the customer's real IP (used by per-IP limits). |
 | `PLATFORM_BASE_DOMAIN` | empty | Each shop is also served on `<slug>.<this domain>`; empty means only hosts listed in `store_domains` and the fallback shop are served. |
 | `TENANT_FALLBACK_SLUG` | `main` | Shop served on any host that matches no shop; empty means unknown hosts get 404. |
+| `PLATFORM_HOST` | empty | Host that serves the platform admin API (`/api/platform/*`), for example `platform.example.com`; empty means any host (development only). |
+| `PLATFORM_ADMIN_USERNAME` | empty | Sign-in name of the platform admin created on start when it does not exist yet; empty means none is created. |
+| `PLATFORM_ADMIN_PASSWORD` | empty | Password of that platform admin, 12+ characters. Used only when the admin does not exist yet; an existing password is never overwritten. |
 | `BACKUP_INTERVAL_SECONDS` | `86400` | Time between backups. |
 | `BACKUP_DIR` | `/backups` | Backup folder inside the backup container (`./backups` on the server). |
 | `PGHOST`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` | `db`, `yetkaz`, `yetkaz`, from `POSTGRES_PASSWORD` | Connection used by the backup container. |

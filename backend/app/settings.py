@@ -45,6 +45,9 @@ class AppSettings(BaseSettings):
     trusted_proxy_ips: str = ""
     platform_base_domain: str = ""
     tenant_fallback_slug: str = "main"
+    platform_host: str = ""
+    platform_admin_username: str = ""
+    platform_admin_password: str = ""
 
     @property
     def secure_cookies(self) -> bool:

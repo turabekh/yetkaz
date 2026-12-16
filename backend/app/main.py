@@ -45,6 +45,7 @@ from app.api.impersonation import router as impersonation_router
 from app.api.orders.router import checkout_router
 from app.api.orders.router import router as orders_router
 from app.api.payme import payme_router
+from app.api.platform.router import router as platform_router
 from app.api.request_marker import HttpRequestMarkerMiddleware
 from app.api.staff.barcodes import router as staff_barcodes_router
 from app.api.staff.chat import router as staff_chat_router
@@ -77,7 +78,7 @@ from app.infra.accounts import (
 from app.infra.addresses import address_service_factory, maps_service_factory
 from app.infra.auth.passwords import Argon2Hasher
 from app.infra.auth.throttle import InMemoryLoginThrottle
-from app.infra.auth.tokens import JwtAccessTokens, JwtImpersonationTokens
+from app.infra.auth.tokens import JwtAccessTokens, JwtImpersonationTokens, JwtPlatformTokens
 from app.infra.catalog import (
     alias_admin_factory,
     build_file_storage,
@@ -124,6 +125,7 @@ from app.infra.payments import (
     payment_service_factory,
 )
 from app.infra.picking import picking_service_factory
+from app.infra.platform import platform_service_factory
 from app.infra.reports import dashboard_service_factory, report_service_factory
 from app.infra.sales import pos_service_factory, sale_service_factory, shift_service_factory
 from app.infra.stock_alerts import alert_requests_factory, alert_service_factory
@@ -134,7 +136,7 @@ from app.infra.voice_proposals import (
     proposal_service_factory,
     readback_service_factory,
 )
-from app.seed import seed_owner_safely
+from app.seed import seed_owner_safely, seed_platform_admin_safely
 from app.settings import AppSettings, get_settings, trusted_proxies, usable_secret_key
 from app.version import app_version
 
@@ -181,6 +183,9 @@ def create_app(
             await seed_owner_safely(
                 application.state.unit_of_work, application.state.auth_service, settings
             )
+            await seed_platform_admin_safely(
+                application.state.unit_of_work, application.state.platform_service, settings
+            )
         install_token_redaction(
             (raw_bot_token(),), ("", "uvicorn", "uvicorn.error", "uvicorn.access")
         )
@@ -209,6 +214,16 @@ def create_app(
     throttle = InMemoryLoginThrottle()
     application.state.auth_service = auth_service_factory(hasher, access_tokens, clock, throttle)
     application.state.staff_service = staff_service_factory(hasher, clock)
+    application.state.platform_host = settings.platform_host
+    application.state.platform_service = platform_service_factory(
+        hasher,
+        JwtPlatformTokens(key),
+        clock,
+        InMemoryLoginThrottle(),
+        tenant_cache,
+        settings.platform_base_domain,
+        settings.platform_host,
+    )
     application.state.telegram_link_service = telegram_link_service_factory(clock, throttle)
     application.state.category_service = category_service_factory(clock)
     application.state.alias_admin = alias_admin_factory(clock)
@@ -292,6 +307,7 @@ def create_app(
     install_error_handlers(application)
     install_import_handlers(application)
     application.include_router(health_router)
+    application.include_router(platform_router)
     application.include_router(click_router)
     application.include_router(payme_router)
     application.include_router(auth_router)

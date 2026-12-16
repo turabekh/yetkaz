@@ -71,3 +71,30 @@ class JwtImpersonationTokens:
         return ImpersonationClaims(
             str(claims["imp"]), str(claims["sub"]), str(claims["store"]), expires_at
         )
+
+
+PLATFORM_TYPE = "platform"
+
+
+class JwtPlatformTokens:
+    def __init__(self, secret: str) -> None:
+        self.secret = secret
+
+    def issue(self, admin_id: str, expires_at: datetime) -> str:
+        claims = {"sub": admin_id, "typ": PLATFORM_TYPE, "exp": int(expires_at.timestamp())}
+        return jwt.encode(claims, self.secret, algorithm=ALGORITHM)
+
+    def decode(self, token: str, now: datetime) -> str | None:
+        try:
+            claims = jwt.decode(
+                token,
+                self.secret,
+                algorithms=[ALGORITHM],
+                options={"verify_exp": False, "require": ["sub", "exp"]},
+            )
+            expires_at = datetime.fromtimestamp(int(claims["exp"]), UTC)
+        except (jwt.PyJWTError, ValueError, TypeError):
+            return None
+        if claims.get("typ") != PLATFORM_TYPE or expires_at <= now:
+            return None
+        return str(claims["sub"])

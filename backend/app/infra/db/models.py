@@ -55,6 +55,20 @@ class StoreDomainRow(IdMixin, Base):
     )
 
 
+class PlatformAdminRow(IdMixin, Base):
+    __tablename__ = "platform_admins"
+    __table_args__ = (
+        CheckConstraint("username = lower(username) AND username <> ''", name="username"),
+    )
+
+    username: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 USER_CUSTOMER_HAS_CONTACT = (
     "NOT ('customer' = ANY(roles)) OR phone IS NOT NULL OR telegram_id IS NOT NULL"
 )

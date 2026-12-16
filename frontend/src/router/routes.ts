@@ -83,5 +83,16 @@ export const routes: RouteRecordRaw[] = [
       { path: 'dev/components', name: 'admin-dev-components', component: () => import('../ui/admin/dev/ComponentGalleryPage.vue') }
     ]
   },
+  {
+    path: '/platform',
+    component: () => import('../ui/platform/PlatformLayout.vue'),
+    children: [
+      { path: '', name: 'platform-shops', meta: { platform: 'member' }, component: () => import('../ui/platform/ShopsPage.vue') },
+      { path: 'login', name: 'platform-login', meta: { platform: 'guest' }, component: () => import('../ui/platform/PlatformLoginPage.vue') },
+      { path: 'not-here', name: 'platform-not-here', meta: { platform: 'notHere' }, component: () => import('../ui/platform/PlatformNotHerePage.vue') },
+      { path: 'shops/new', name: 'platform-shop-new', meta: { platform: 'member' }, component: () => import('../ui/platform/ShopNewPage.vue') },
+      { path: 'shops/:id', name: 'platform-shop', meta: { platform: 'member' }, component: () => import('../ui/platform/ShopPage.vue') }
+    ]
+  },
   { path: '/:catchAll(.*)*', redirect: '/' }
 ]

@@ -3,18 +3,35 @@ import { api, type ApiClient } from '../core/api/client'
 import { decideAccess, forbiddenPath, hasAnyRole, signInPathFor, type Area } from '../core/auth/access'
 import type { Role } from '../core/api/types'
 import { useSessionStore } from '../core/stores/session'
+import { usePlatformStore } from '../core/stores/platform'
 import { androidShellAllowsRoute, androidShellHome, currentUserAgent, isAndroidShell } from '../core/androidShell'
 
 declare module 'vue-router' {
   interface RouteMeta {
     area?: Area
     roles?: readonly Role[]
+    platform?: PlatformRouteKind
   }
+}
+
+export type PlatformRouteKind = 'member' | 'guest' | 'notHere'
+
+export const platformHomePath = '/platform'
+export const platformLoginPath = '/platform/login'
+export const platformNotHerePath = '/platform/not-here'
+
+export async function platformGuard(kind: PlatformRouteKind) {
+  const platform = usePlatformStore()
+  await platform.ensureLoaded()
+  if (platform.session === 'notHere') return kind === 'notHere' ? true : { path: platformNotHerePath }
+  if (platform.session === 'signedIn') return kind === 'member' ? true : { path: platformHomePath }
+  return kind === 'guest' ? true : { path: platformLoginPath }
 }
 
 export function installGuards(router: Router, userAgent: () => string = currentUserAgent) {
   router.beforeEach(async (to) => {
     if (isAndroidShell(userAgent()) && !androidShellAllowsRoute(to.name)) return { path: androidShellHome }
+    if (to.meta.platform) return platformGuard(to.meta.platform)
     const area = to.meta.area ?? 'public'
     if (area === 'public') return true
     const session = useSessionStore()
