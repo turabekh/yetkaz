@@ -10,7 +10,9 @@ from app.core.settings.entities import (
     OUTCOME_TEMPLATE,
     PLAIN_TEXT,
     PROPOSAL_TEMPLATE,
+    SHOP,
     SUBSTITUTE_TEMPLATE,
+    TELEGRAM_TOKEN,
     TILE_URL,
     YANDEX_API_URL,
     SettingDef,
@@ -27,6 +29,25 @@ def secret(key: str, group: str, env_var: str, label: str, description: str) -> 
 
 def env_value(key: str, group: str, env_var: str, label: str, description: str) -> SettingDef:
     return SettingDef(key, T.STR, group, label, description, env_var=env_var)
+
+
+def shop_secret(key: str, group: str, env_var: str, label: str, description: str) -> SettingDef:
+    shape = TELEGRAM_TOKEN if key == "telegram.bot_token" else None
+    return SettingDef(
+        key,
+        T.STR,
+        group,
+        label,
+        description,
+        secret=True,
+        env_var=env_var,
+        format=shape,
+        scope=SHOP,
+    )
+
+
+def shop_env_value(key: str, group: str, env_var: str, label: str, description: str) -> SettingDef:
+    return SettingDef(key, T.STR, group, label, description, env_var=env_var, scope=SHOP)
 
 
 NOTIFY_TEMPLATES = {
@@ -1213,14 +1234,14 @@ ENTRIES = (
         "Signing key",
         "Key that signs staff sessions. Changing it signs everyone out.",
     ),
-    secret(
+    shop_secret(
         "telegram.bot_token",
         "telegram",
         "TELEGRAM_BOT_TOKEN",
         "Bot token",
         "Token from BotFather for the store's Telegram bot.",
     ),
-    env_value(
+    shop_env_value(
         "telegram.bot_username",
         "telegram",
         "TELEGRAM_BOT_USERNAME",
@@ -1808,28 +1829,28 @@ ENTRIES = (
         "Anthropic API key",
         "Key for the language model that turns speech into order lines.",
     ),
-    secret(
+    shop_secret(
         "delivery.yandex_token",
         "delivery",
         "YANDEX_DELIVERY_TOKEN",
         "Yandex Delivery token",
         "Token for booking Yandex couriers.",
     ),
-    secret(
+    shop_secret(
         "payments.click_secret_key",
         "payments",
         "CLICK_SECRET_KEY",
         "Click secret key",
         "Secret key that signs Click payment callbacks.",
     ),
-    env_value(
+    shop_env_value(
         "payments.click_service_id",
         "payments",
         "CLICK_SERVICE_ID",
         "Click service ID",
         "Service ID issued by Click for this store.",
     ),
-    env_value(
+    shop_env_value(
         "payments.click_merchant_id",
         "payments",
         "CLICK_MERCHANT_ID",
@@ -1846,28 +1867,28 @@ ENTRIES = (
         min=10,
         max=10000,
     ),
-    env_value(
+    shop_env_value(
         "payments.click_merchant_user_id",
         "payments",
         "CLICK_MERCHANT_USER_ID",
         "Click merchant user ID",
         "Merchant user ID issued by Click for this store.",
     ),
-    secret(
+    shop_secret(
         "payments.payme_secret_key",
         "payments",
         "PAYME_SECRET_KEY",
         "Payme secret key",
         "Secret key that authenticates Payme payment callbacks.",
     ),
-    env_value(
+    shop_env_value(
         "payments.payme_merchant_id",
         "payments",
         "PAYME_MERCHANT_ID",
         "Payme merchant ID",
         "Merchant ID issued by Payme for this store.",
     ),
-    env_value(
+    shop_env_value(
         "payments.payme_login",
         "payments",
         "PAYME_LOGIN",

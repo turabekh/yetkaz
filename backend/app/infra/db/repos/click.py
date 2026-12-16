@@ -2,7 +2,6 @@ from typing import Any
 
 from sqlalchemy import select, text
 
-from app.core.flags.service import PUBLIC_STORE_SLUG
 from app.core.payments.click import ClickTransaction
 from app.infra.db.models import ClickTransactionRow, OrderRow, StoreRow
 
@@ -25,17 +24,28 @@ class SqlClickRepo:
     def __init__(self, session: Any) -> None:
         self.session = session
 
-    async def resolve_store(self, order_id: str | None) -> str | None:
+    async def resolve_store(self, order_id: str | None, click_trans_id: int | None) -> str | None:
         if order_id is not None:
             store = await self.session.scalar(
                 select(OrderRow.store_id).where(OrderRow.id == order_id)
             )
             if store is not None:
                 return str(store)
-        store = await self.session.scalar(
-            select(StoreRow.id).where(StoreRow.slug == PUBLIC_STORE_SLUG)
+        if click_trans_id is None:
+            return None
+        owners = list(
+            await self.session.scalars(
+                select(ClickTransactionRow.store_id)
+                .where(ClickTransactionRow.click_trans_id == click_trans_id)
+                .distinct()
+                .limit(2)
+            )
         )
-        return str(store) if store is not None else None
+        return str(owners[0]) if len(owners) == 1 else None
+
+    async def store_ids(self) -> list[str]:
+        rows = await self.session.scalars(select(StoreRow.id).order_by(StoreRow.id))
+        return [str(row) for row in rows]
 
     async def lock_click(self, click_trans_id: int) -> None:
         await self.session.execute(

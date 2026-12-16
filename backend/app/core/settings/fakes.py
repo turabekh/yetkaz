@@ -29,3 +29,11 @@ class FakeEnvironment:
 
     def read(self, name: str) -> Any:
         return self.values.get(name) or None
+
+
+class FakeCipher:
+    def encrypt(self, plain: str) -> str:
+        return plain[::-1]
+
+    def decrypt(self, token: str) -> str:
+        return token[::-1]

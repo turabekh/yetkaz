@@ -14,7 +14,7 @@ from app.core.inventory.ports import SettingsReader
 from app.core.orders.payment_due import amount_due
 from app.core.orders.placement import OrderStatus
 from app.core.orders.status import OrderAdminRepo
-from app.core.payments.click_config import click_config
+from app.core.payments.click_config import SERVICE_ID, click_config
 from app.core.payments.entities import PaymentMethod
 from app.core.payments.service import PaymentService
 
@@ -74,7 +74,11 @@ class ClickTransaction:
 
 
 class ClickRepo(Protocol):
-    async def resolve_store(self, order_id: str | None) -> str | None: ...
+    async def resolve_store(
+        self, order_id: str | None, click_trans_id: int | None
+    ) -> str | None: ...
+
+    async def store_ids(self) -> list[str]: ...
 
     async def lock_click(self, click_trans_id: int) -> None: ...
 
@@ -209,10 +213,28 @@ class ClickCallbacks:
     flags: FlagsService
     clock: Clock
 
+    async def shop_of(
+        self, order_id: str | None, click_trans_id: int | None, service_id: str | None
+    ) -> str | None:
+        store_id = await self.repo.resolve_store(order_id, click_trans_id)
+        if store_id is not None or not service_id:
+            return store_id
+        for candidate in await self.repo.store_ids():
+            known = await self.settings.get(SERVICE_ID, candidate)
+            if isinstance(known, str) and known.strip() == service_id:
+                return candidate
+        return None
+
     async def callbacks_per_minute(self, form: Mapping[str, Any]) -> int:
         raw = form.get("merchant_trans_id")
         order_id = order_uuid(raw[:FIELD_MAX]) if isinstance(raw, str) else None
-        store_id = await self.repo.resolve_store(order_id)
+        trans = form.get("click_trans_id")
+        service = form.get("service_id")
+        store_id = await self.shop_of(
+            order_id,
+            small_int(trans.strip()) if isinstance(trans, str) else None,
+            service.strip()[:FIELD_MAX] if isinstance(service, str) else None,
+        )
         if store_id is None:
             return CLICK_CALLBACKS_DEFAULT
         return int(await self.settings.get("payments.click_callbacks_per_minute", store_id))
@@ -228,8 +250,10 @@ class ClickCallbacks:
         if request is None:
             return response(form, endpoint, ClickCode.BAD_REQUEST)
         order_id = order_uuid(request.merchant_trans_id)
-        store_id = await self.repo.resolve_store(order_id)
-        if store_id is None or not await self.flags.is_on("pay.click", store_id):
+        store_id = await self.shop_of(order_id, request.click_trans_id, request.service_id)
+        if store_id is None:
+            return response(form, endpoint, ClickCode.ORDER_NOT_FOUND)
+        if not await self.flags.is_on("pay.click", store_id):
             return response(form, endpoint, ClickCode.BAD_REQUEST)
         config = await click_config(self.settings, store_id)
         if config is None or request.service_id != config.service_id:

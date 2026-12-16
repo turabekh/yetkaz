@@ -32,6 +32,21 @@ GROUPS = (
 )
 
 
+PLATFORM = "platform"
+SHOP = "shop"
+TELEGRAM_TOKEN = "telegram_token"
+TELEGRAM_TOKEN_SHAPE = re.compile(r"\d{5,12}:[A-Za-z0-9_-]{30,}")
+SOURCE_SHOP = "shop"
+SOURCE_ENVIRONMENT = "environment"
+SOURCE_NONE = "none"
+HINT_MIN_LENGTH = 12
+ENCRYPTED_PREFIX = "enc:v1:"
+
+
+def secret_hint(value: str) -> str | None:
+    return f"\u2026{value[-4:]}" if len(value) >= HINT_MIN_LENGTH else None
+
+
 @dataclass(frozen=True)
 class SettingDef:
     key: str
@@ -47,10 +62,23 @@ class SettingDef:
     env_var: str | None = None
     format: str | None = None
     fields: frozenset[str] | None = None
+    scope: str = "platform"
 
     @property
     def env_only(self) -> bool:
         return self.secret or self.env_var is not None
+
+    @property
+    def shop_scoped(self) -> bool:
+        return self.env_only and self.scope == SHOP
+
+    @property
+    def platform_only(self) -> bool:
+        return self.env_only and self.scope != SHOP
+
+    @property
+    def visible_scope(self) -> str:
+        return PLATFORM if self.platform_only else SHOP
 
 
 @dataclass(frozen=True)
@@ -72,6 +100,8 @@ class SettingView:
     updated_by: str | None = None
     updated_by_username: str | None = None
     updated_at: datetime | None = None
+    source: str = SOURCE_NONE
+    hint: str | None = None
 
 
 BRAND_COLOR = "brand_color"

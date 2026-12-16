@@ -69,43 +69,69 @@ async def test_unknown_key_returns_404_unknown_key(client, store_id):
     assert (response.status_code, response.json()["code"]) == (404, "settings.unknown_key")
 
 
-async def test_secret_shows_is_set_and_env_var_but_never_the_value(client, store_id, monkeypatch):
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", SECRET_VALUE)
+async def test_platform_secret_shows_only_is_set_and_never_the_value(client, store_id, monkeypatch):
+    monkeypatch.setenv("ELEVENLABS_API_KEY", SECRET_VALUE)
     monkeypatch.delenv("AISHA_API_KEY", raising=False)
     await login(client)
     response = await client.get("/api/admin/settings")
     assert SECRET_VALUE not in response.text
     items = items_by_key(response)
-    token = items["telegram.bot_token"]
-    assert (token["secret"], token["is_set"], token["env_var"], token["value"]) == (
-        True,
-        True,
-        "TELEGRAM_BOT_TOKEN",
-        None,
-    )
-    assert (token["read_only"], token["default"]) == (True, None)
+    key = items["voice.elevenlabs_api_key"]
+    assert (key["secret"], key["is_set"], key["value"], key["hint"]) == (True, True, None, None)
+    assert (key["read_only"], key["default"], key["scope"]) == (True, None, "platform")
     assert items["voice.aisha_api_key"]["is_set"] is False
 
 
-async def test_put_and_delete_on_a_secret_are_refused(client, store_id, monkeypatch):
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", SECRET_VALUE)
+async def test_put_and_delete_on_a_platform_secret_are_refused(client, store_id, monkeypatch):
+    monkeypatch.setenv("ELEVENLABS_API_KEY", SECRET_VALUE)
     await login(client)
-    put = await client.put("/api/admin/settings/telegram.bot_token", json={"value": "x"})
-    delete = await client.delete("/api/admin/settings/telegram.bot_token")
+    put = await client.put("/api/admin/settings/voice.elevenlabs_api_key", json={"value": "x"})
+    delete = await client.delete("/api/admin/settings/voice.elevenlabs_api_key")
     for response in (put, delete):
         assert response.status_code == 422
         assert response.json()["code"] == "settings.secret_read_only"
-        assert response.json()["fields"] == {"telegram.bot_token": "secret_read_only"}
         assert SECRET_VALUE not in response.text
 
 
-async def test_non_secret_env_value_is_shown_but_read_only(client, store_id, monkeypatch):
-    monkeypatch.setenv("TELEGRAM_BOT_USERNAME", "yetkaz_test_bot")
+async def test_shop_secret_is_write_only_with_a_hint_and_can_be_cleared(client, store_id):
+    token = "123456789:" + "Q" * 31 + "a1b2"
     await login(client)
-    item = items_by_key(await client.get("/api/admin/settings"))["telegram.bot_username"]
-    assert (item["value"], item["read_only"]) == ("yetkaz_test_bot", True)
-    response = await client.put("/api/admin/settings/telegram.bot_username", json={"value": "x"})
-    assert response.json()["code"] == "settings.env_only"
+    put = await client.put("/api/admin/settings/telegram.bot_token", json={"value": f" {token} "})
+    assert put.status_code == 200
+    assert token not in put.text
+    body = put.json()
+    assert (body["value"], body["is_set"], body["source"], body["hint"]) == (
+        None,
+        True,
+        "shop",
+        "\u2026a1b2",
+    )
+    assert (body["scope"], body["read_only"], body["secret"]) == ("shop", False, True)
+    listed = await client.get("/api/admin/settings")
+    audit = await client.get("/api/admin/audit")
+    assert token not in listed.text
+    assert token not in audit.text
+    assert "settings.update" in audit.text
+    cleared = await client.delete("/api/admin/settings/telegram.bot_token")
+    assert cleared.status_code == 200
+    assert cleared.json()["source"] != "shop"
+
+
+async def test_a_malformed_bot_token_is_refused_with_field_code_invalid(client, store_id):
+    await login(client)
+    response = await client.put("/api/admin/settings/telegram.bot_token", json={"value": "nope"})
+    assert response.status_code == 422
+    assert response.json()["fields"] == {"telegram.bot_token": "invalid"}
+
+
+async def test_shop_id_setting_is_stored_plainly_and_shown(client, store_id):
+    await login(client)
+    put = await client.put("/api/admin/settings/telegram.bot_username", json={"value": "ali_bot"})
+    assert (put.json()["value"], put.json()["source"], put.json()["read_only"]) == (
+        "ali_bot",
+        "shop",
+        False,
+    )
 
 
 async def test_change_is_audit_logged_with_before_and_after(client, db_session, store_id):

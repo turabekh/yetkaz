@@ -24,7 +24,7 @@ SERVICE = "12345"
 
 
 @pytest.fixture
-async def click(committed, monkeypatch):
+async def click(committed, env_shop, monkeypatch):
     unit_of_work, store_id, _product, ali, _zara = committed
     monkeypatch.setenv("CLICK_SECRET_KEY", SECRET)
     monkeypatch.setenv("CLICK_SERVICE_ID", SERVICE)

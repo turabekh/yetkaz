@@ -443,7 +443,7 @@ class AuthService:
         max_age = await self.settings.get("telegram.init_data_max_age_minutes", store.id)
         try:
             identity = verify_init_data(
-                init_data, self.bot_token(), now, timedelta(minutes=max_age)
+                init_data, await self.shop_bot_token(store.id), now, timedelta(minutes=max_age)
             )
         except TelegramInitDataInvalid:
             await self.throttle.record_failure(key, None, now)
@@ -477,4 +477,12 @@ class AuthService:
             store = await self.stores.get_by_slug(self.store_slug)
             store_id = store.id if store else None
         username = str(await self.settings.get("telegram.bot_username", store_id) or "").strip()
-        return TelegramPublicInfo(username.removeprefix("@") or None, bool(self.bot_token()))
+        return TelegramPublicInfo(
+            username.removeprefix("@") or None, bool(await self.shop_bot_token(store_id))
+        )
+
+    async def shop_bot_token(self, store_id: str | None) -> str:
+        stored = await self.settings.stored("telegram.bot_token", store_id)
+        if stored:
+            return stored
+        return self.bot_token() if await self.settings.env_applies(store_id) else ""

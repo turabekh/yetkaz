@@ -1,5 +1,6 @@
 import json
 import re
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -12,6 +13,7 @@ from app.core.settings.entities import (
     COURIER_FIELDS,
     COURIER_TEMPLATE,
     EMAIL,
+    ENCRYPTED_PREFIX,
     HOST_LIST,
     HTTPS_URL,
     ORDER_TEMPLATE,
@@ -20,8 +22,13 @@ from app.core.settings.entities import (
     PLAIN_TEXT,
     PROPOSAL_FIELDS,
     PROPOSAL_TEMPLATE,
+    SOURCE_ENVIRONMENT,
+    SOURCE_NONE,
+    SOURCE_SHOP,
     SUBSTITUTE_FIELDS,
     SUBSTITUTE_TEMPLATE,
+    TELEGRAM_TOKEN,
+    TELEGRAM_TOKEN_SHAPE,
     TEMPLATE_MAX_LENGTH,
     TILE_URL,
     YANDEX_API_URL,
@@ -36,16 +43,18 @@ from app.core.settings.entities import (
     is_plain_text,
     is_tile_url,
     is_yandex_api_url,
+    secret_hint,
 )
 from app.core.settings.errors import (
     EnvOnly,
     InvalidType,
+    InvalidValue,
     NotAnOption,
     OutOfRange,
     SecretReadOnly,
     UnknownSetting,
 )
-from app.core.settings.ports import ConfigRepo, EnvironmentSource
+from app.core.settings.ports import ConfigRepo, EnvironmentSource, SecretCipher
 from app.core.settings.registry import REGISTRY
 
 MAX_STR_LENGTH = 500
@@ -101,6 +110,8 @@ def coerce_text(definition: SettingDef, raw: Any) -> str:
     too_long = definition.max is not None and len(value) > definition.max
     if definition.type is SettingType.STR and too_long:
         raise OutOfRange(definition.key)
+    if definition.format == TELEGRAM_TOKEN and value and not TELEGRAM_TOKEN_SHAPE.fullmatch(value):
+        raise InvalidValue(definition.key)
     if definition.format == BRAND_COLOR:
         if primary_color_problem(value) is not None:
             raise InvalidType(definition.key)
@@ -174,6 +185,9 @@ class SettingsService:
     audit: AuditService
     registry: dict[str, SettingDef] = field(default_factory=lambda: REGISTRY)
     cache: dict[str, dict[str, ConfigValue]] = field(default_factory=dict)
+    cipher: SecretCipher | None = None
+    fallback_store: Callable[[], Awaitable[str | None]] | None = None
+    fallback_ids: list[str | None] = field(default_factory=list)
 
     def definition(self, key: str) -> SettingDef:
         definition = self.registry.get(key)
@@ -195,6 +209,8 @@ class SettingsService:
     # AI-CONTEXT: keys must be string literals at call sites; a static scan checks them.
     async def get(self, key: str, store_id: str | None = None) -> Any:
         definition = self.definition(key)
+        if definition.shop_scoped:
+            return await self.shop_value(definition, store_id or self.audit.context.store_id)
         if definition.env_only:
             return self.environment.read(definition.env_var or "")
         override = (await self.overrides(self.store(store_id))).get(key)
@@ -202,11 +218,84 @@ class SettingsService:
             return definition.default
         return from_stored(definition, override.value)
 
-    def view(self, definition: SettingDef, override: ConfigValue | None) -> SettingView:
+    # AI-CONTEXT: with no fallback resolver or no store (unit tests, bot) the environment applies.
+    async def env_applies(self, store_id: str | None) -> bool:
+        if self.fallback_store is None or store_id is None:
+            return True
+        if not self.fallback_ids:
+            self.fallback_ids.append(await self.fallback_store())
+        return self.fallback_ids[0] == store_id
+
+    def stored_plain(self, definition: SettingDef, override: ConfigValue | None) -> str | None:
+        raw = override.value if override is not None else None
+        if not isinstance(raw, str) or not raw:
+            return None
+        if not definition.secret:
+            return raw
+        if self.cipher is None or not raw.startswith(ENCRYPTED_PREFIX):
+            return None
+        try:
+            return self.cipher.decrypt(raw[len(ENCRYPTED_PREFIX) :])
+        except ValueError:
+            return None
+
+    async def stored(self, key: str, store_id: str | None) -> str | None:
+        definition = self.definition(key)
+        if store_id is None or not definition.shop_scoped:
+            return None
+        return self.stored_plain(definition, (await self.overrides(store_id)).get(key))
+
+    async def shop_value(self, definition: SettingDef, store_id: str | None) -> Any:
+        if store_id is not None:
+            override = (await self.overrides(store_id)).get(definition.key)
+            stored = self.stored_plain(definition, override)
+            if stored is not None:
+                return stored
+        if await self.env_applies(store_id):
+            return self.environment.read(definition.env_var or "")
+        return None
+
+    def shop_view(
+        self, definition: SettingDef, override: ConfigValue | None, env_applies: bool
+    ) -> SettingView:
+        stored = self.stored_plain(definition, override)
+        if stored is not None and override is not None:
+            return SettingView(
+                definition,
+                None if definition.secret else stored,
+                True,
+                True,
+                override.updated_by,
+                override.updated_by_username,
+                override.updated_at,
+                SOURCE_SHOP,
+                secret_hint(stored) if definition.secret else None,
+            )
+        env = self.environment.read(definition.env_var or "") if env_applies else None
+        if env is None:
+            return SettingView(definition, None, False, False)
+        return SettingView(
+            definition,
+            None if definition.secret else env,
+            True,
+            False,
+            source=SOURCE_ENVIRONMENT,
+            hint=secret_hint(str(env)) if definition.secret else None,
+        )
+
+    def view(
+        self, definition: SettingDef, override: ConfigValue | None, env_applies: bool = True
+    ) -> SettingView:
+        if definition.shop_scoped:
+            return self.shop_view(definition, override, env_applies)
         if definition.env_only:
             env = self.environment.read(definition.env_var or "")
             return SettingView(
-                definition, None if definition.secret else env, env is not None, False
+                definition,
+                None,
+                env is not None,
+                False,
+                source=SOURCE_ENVIRONMENT if env is not None else SOURCE_NONE,
             )
         if override is None:
             return SettingView(definition, definition.default, True, False)
@@ -218,19 +307,25 @@ class SettingsService:
             override.updated_by,
             override.updated_by_username,
             override.updated_at,
+            SOURCE_SHOP,
         )
 
     async def list(self, store_id: str | None = None) -> list[SettingView]:
-        overrides = await self.overrides(self.store(store_id))
-        return [self.view(d, overrides.get(d.key)) for d in self.registry.values()]
+        store = self.store(store_id)
+        overrides = await self.overrides(store)
+        env = await self.env_applies(store)
+        return [self.view(d, overrides.get(d.key), env) for d in self.registry.values()]
 
     async def one(self, key: str, store_id: str | None = None) -> SettingView:
         definition = self.definition(key)
-        overrides = await self.overrides(self.store(store_id))
-        return self.view(definition, overrides.get(key))
+        store = self.store(store_id)
+        overrides = await self.overrides(store)
+        return self.view(definition, overrides.get(key), await self.env_applies(store))
 
     def editable(self, key: str) -> SettingDef:
         definition = self.definition(key)
+        if definition.shop_scoped:
+            return definition
         if definition.secret:
             raise SecretReadOnly(key)
         if definition.env_only:
@@ -241,6 +336,8 @@ class SettingsService:
         definition = self.editable(key)
         value = coerce(definition, raw)
         store = self.store(store_id)
+        if definition.shop_scoped:
+            return await self.set_shop_value(definition, value, store)
         before = await self.get(key, store)
         await self.repo.upsert(
             ConfigValue(
@@ -267,6 +364,18 @@ class SettingsService:
         store = self.store(store_id)
         if key not in await self.overrides(store):
             return definition.default
+        if definition.shop_scoped:
+            await self.repo.delete(store, key)
+            self.cache.pop(store, None)
+            await self.audit.record(
+                "settings.reset",
+                "setting",
+                key,
+                {"key": key, "is_set": True},
+                {"key": key, "cleared": True},
+                store_id=store,
+            )
+            return None
         before = await self.get(key, store)
         await self.repo.delete(store, key)
         self.cache.pop(store, None)
@@ -279,3 +388,35 @@ class SettingsService:
             store_id=store,
         )
         return definition.default
+
+    async def set_shop_value(self, definition: SettingDef, value: str, store: str) -> None:
+        key = definition.key
+        if not value:
+            await self.reset(key, store)
+            return
+        if definition.secret and self.cipher is None:
+            raise SecretReadOnly(key)
+        stored = (
+            ENCRYPTED_PREFIX + self.cipher.encrypt(value)
+            if definition.secret and self.cipher is not None
+            else value
+        )
+        was_set = key in await self.overrides(store)
+        await self.repo.upsert(
+            ConfigValue(
+                store_id=store,
+                key=key,
+                value=stored,
+                updated_by=self.audit.context.actor_id,
+                updated_at=self.clock.now(),
+            )
+        )
+        self.cache.pop(store, None)
+        await self.audit.record(
+            "settings.update",
+            "setting",
+            key,
+            {"key": key, "is_set": was_set},
+            {"key": key, "changed": True},
+            store_id=store,
+        )

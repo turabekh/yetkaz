@@ -1495,6 +1495,7 @@ class ClickTransactionRow(StoreScopedMixin, Base):
         CheckConstraint(
             "status <> 'completed' OR payment_id IS NOT NULL", name="completed_has_payment"
         ),
+        UniqueConstraint("store_id", "click_trans_id", name="uq_click_transactions_store_trans"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
@@ -1504,7 +1505,7 @@ class ClickTransactionRow(StoreScopedMixin, Base):
         nullable=False,
         index=True,
     )
-    click_trans_id: Mapped[int] = mapped_column(BigInteger, nullable=False, unique=True)
+    click_trans_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
     click_paydoc_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -1523,6 +1524,7 @@ class PaymeTransactionRow(StoreScopedMixin, Base):
         CheckConstraint("state IN (1, 2, -1, -2)", name="state"),
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint("state <> 2 OR payment_id IS NOT NULL", name="performed_has_payment"),
+        UniqueConstraint("store_id", "payme_id", name="uq_payme_transactions_store_payme"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
@@ -1532,7 +1534,7 @@ class PaymeTransactionRow(StoreScopedMixin, Base):
         nullable=False,
         index=True,
     )
-    payme_id: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
+    payme_id: Mapped[str] = mapped_column(String(24), nullable=False, index=True)
     time: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
     state: Mapped[int] = mapped_column(SmallInteger, nullable=False)

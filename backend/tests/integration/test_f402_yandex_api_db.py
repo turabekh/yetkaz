@@ -28,7 +28,7 @@ crew = crew
 
 
 @pytest.fixture
-def server(monkeypatch):
+def server(monkeypatch, env_shop):
     monkeypatch.setenv("YANDEX_DELIVERY_TOKEN", "test-token")
     return FakeYandexServer()
 
@@ -162,7 +162,9 @@ async def test_unavailable_create_raises_for_retry_and_writes_nothing(committed,
     assert (await state(unit_of_work, order_id, delivery_id))[2] is not None
 
 
-async def test_sharing_link_sets_tracking_url_and_enqueues_notify(committed, crew, monkeypatch):
+async def test_sharing_link_sets_tracking_url_and_enqueues_notify(
+    committed, crew, monkeypatch, env_shop
+):
     monkeypatch.setenv("YANDEX_DELIVERY_TOKEN", "test-token")
     server = FakeYandexServer(sharing_link="https://go.yandex/route/xyz")
     unit_of_work, store_id, _order_id, delivery_id = await api_assigned(committed, crew)

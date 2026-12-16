@@ -29,6 +29,8 @@ from app.infra.db.repos.settings import SqlConfigRepo
 from app.infra.db.repos.telegram import SqlTelegramChatRepo
 from app.infra.environment import ProcessEnvironment
 from app.infra.messaging import bot_token
+from app.infra.secret_cipher import FernetSecretCipher
+from app.settings import get_settings
 
 
 def audit_service_factory(clock: Clock) -> Callable[..., AuditService]:
@@ -38,14 +40,33 @@ def audit_service_factory(clock: Clock) -> Callable[..., AuditService]:
     return build
 
 
+def fallback_slug() -> str:
+    return get_settings().tenant_fallback_slug
+
+
 def settings_service_factory(
     clock: Clock, environment: EnvironmentSource | None = None
 ) -> Callable[..., SettingsService]:
     audit = audit_service_factory(clock)
     source = environment or ProcessEnvironment()
 
+    app_settings = get_settings()
+    cipher = FernetSecretCipher(app_settings.secret_key) if app_settings.secret_key else None
+
     def build(session: Any, context: AuditContext | None = None) -> SettingsService:
-        return SettingsService(SqlConfigRepo(session), source, clock, audit(session, context))
+        async def fallback_store() -> str | None:
+            slug = fallback_slug()
+            store = await SqlStoreRepo(session).get_by_slug(slug) if slug else None
+            return store.id if store is not None else None
+
+        return SettingsService(
+            SqlConfigRepo(session),
+            source,
+            clock,
+            audit(session, context),
+            cipher=cipher,
+            fallback_store=fallback_store,
+        )
 
     return build
 

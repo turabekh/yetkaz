@@ -190,9 +190,9 @@ async def test_secrets_come_from_environment_and_list_hides_the_value():
 
 
 async def test_secret_cannot_be_reset_and_is_never_audited():
-    settings, audit_repo = make_settings(env={"TELEGRAM_BOT_TOKEN": "123:abc"})
+    settings, audit_repo = make_settings(env={"AISHA_API_KEY": "123:abc"})
     with pytest.raises(DomainError) as exc:
-        await settings.reset("telegram.bot_token")
+        await settings.reset("voice.aisha_api_key")
     assert exc.value.code == "settings.secret_read_only"
     assert audit_repo.rows == []
 

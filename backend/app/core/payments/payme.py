@@ -115,6 +115,8 @@ class PaymeRepo(Protocol):
         self, order_id: str | None, payme_id: str | None = None
     ) -> str | None: ...
 
+    async def store_ids(self) -> list[str]: ...
+
     async def lock_key(self, key: str) -> None: ...
 
     async def by_payme_id(self, store_id: str, payme_id: str) -> PaymeTransaction | None: ...
@@ -247,28 +249,42 @@ class PaymeCallbacks:
     def now_ms(self) -> int:
         return int(self.clock.now().timestamp() * 1000)
 
-    async def callbacks_per_minute(self) -> int:
-        store_id = await self.repo.resolve_store(None)
+    async def callbacks_per_minute(self, store_id: str | None = None) -> int:
         if store_id is None:
             return PAYME_CALLBACKS_DEFAULT
         return int(await self.settings.get("payments.payme_callbacks_per_minute", store_id))
+
+    async def owns(self, store_id: str, credentials: tuple[str, str]) -> bool:
+        login = await self.settings.get(LOGIN_KEY, store_id)
+        secret = await self.settings.get(SECRET_KEY, store_id)
+        if not isinstance(login, str) or not isinstance(secret, str):
+            return False
+        if not login.strip() or not secret.strip():
+            return False
+        given = f"{credentials[0]}:{credentials[1]}".encode()
+        expected = f"{login.strip()}:{secret.strip()}".encode()
+        return hmac.compare_digest(given, expected)
+
+    async def shop_of(self, authorization: str | None, params: Any) -> str | None:
+        credentials = basic_credentials(authorization)
+        if credentials is None:
+            return None
+        store_id = await self.repo.resolve_store(*store_hint(params))
+        if store_id is not None:
+            return store_id
+        for candidate in await self.repo.store_ids():
+            if await self.owns(candidate, credentials):
+                return candidate
+        return None
 
     async def authorised_store(self, authorization: str | None, params: Any) -> str | None:
         credentials = basic_credentials(authorization)
         if credentials is None:
             return None
-        store_id = await self.repo.resolve_store(*store_hint(params))
+        store_id = await self.shop_of(authorization, params)
         if store_id is None or not await self.flags.is_on("pay.payme", store_id):
             return None
-        login = await self.settings.get(LOGIN_KEY, store_id)
-        secret = await self.settings.get(SECRET_KEY, store_id)
-        if not isinstance(login, str) or not isinstance(secret, str):
-            return None
-        if not login.strip() or not secret.strip():
-            return None
-        given = f"{credentials[0]}:{credentials[1]}".encode()
-        expected = f"{login.strip()}:{secret.strip()}".encode()
-        return store_id if hmac.compare_digest(given, expected) else None
+        return store_id if await self.owns(store_id, credentials) else None
 
     async def handle(self, body: Any, authorization: str | None) -> dict[str, Any]:
         if not isinstance(body, dict):

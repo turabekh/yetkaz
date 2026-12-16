@@ -110,7 +110,7 @@ async def test_non_payme_order_answers_31050_over_http(payme, http):
 async def test_payme_callbacks_over_the_limit_get_429(payme, http, monkeypatch):
     _u, _s, order_id, _total, sim = payme
 
-    async def ten(self):
+    async def ten(self, store_id=None):
         return 10
 
     monkeypatch.setattr(PaymeCallbacks, "callbacks_per_minute", ten)

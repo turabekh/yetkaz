@@ -44,3 +44,9 @@ class EnvOnly(SettingInvalid):
     code = "settings.env_only"
     default_message = "This value is set in the environment and cannot be changed here."
     reason = "env_only"
+
+
+class InvalidValue(SettingInvalid):
+    code = "settings.invalid"
+    default_message = "The value does not have the expected shape."
+    reason = "invalid"

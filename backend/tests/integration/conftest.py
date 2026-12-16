@@ -125,3 +125,14 @@ async def client_b(application: Any, store_b: str) -> AsyncIterator[Any]:
     transport = ASGITransport(app=application, raise_app_exceptions=False)
     async with AsyncClient(transport=transport, base_url=f"http://{HOST_B}") as http:
         yield http
+
+
+@pytest.fixture
+async def env_shop(committed: Any, monkeypatch: pytest.MonkeyPatch) -> str:
+    from sqlalchemy import text
+
+    unit_of_work, store_id = committed[0], committed[1]
+    async with unit_of_work() as session:
+        slug = await session.scalar(text("SELECT slug FROM stores WHERE id = :s"), {"s": store_id})
+    monkeypatch.setattr("app.infra.accounts.fallback_slug", lambda: slug)
+    return str(store_id)

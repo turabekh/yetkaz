@@ -21,7 +21,7 @@ KEY = "test-key"
 
 
 @pytest.fixture
-async def payme(committed, monkeypatch):
+async def payme(committed, env_shop, monkeypatch):
     unit_of_work, store_id, _product, ali, _zara = committed
     monkeypatch.setenv("PAYME_LOGIN", LOGIN)
     monkeypatch.setenv("PAYME_SECRET_KEY", KEY)

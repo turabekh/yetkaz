@@ -51,6 +51,9 @@ class SettingOut(BaseModel):
     secret: bool
     env_var: str | None
     read_only: bool
+    scope: str
+    source: str
+    hint: str | None
     is_set: bool
     overridden: bool
     updated_by: str | None
