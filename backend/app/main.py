@@ -45,6 +45,7 @@ from app.api.impersonation import router as impersonation_router
 from app.api.orders.router import checkout_router
 from app.api.orders.router import router as orders_router
 from app.api.payme import payme_router
+from app.api.request_marker import HttpRequestMarkerMiddleware
 from app.api.staff.barcodes import router as staff_barcodes_router
 from app.api.staff.chat import router as staff_chat_router
 from app.api.staff.courier import router as staff_courier_router
@@ -59,6 +60,11 @@ from app.api.upload_limit import UploadLimitMiddleware
 from app.api.voice.router import router as voice_router
 from app.core.clock import Clock, SystemClock
 from app.core.dev.service import DevService
+from app.core.tenancy.resolver import (
+    DEFAULT_TENANT_CACHE_SECONDS,
+    TenantCache,
+    TenantResolver,
+)
 from app.infra.accounts import (
     audit_service_factory,
     auth_service_factory,
@@ -88,6 +94,7 @@ from app.infra.couriers import (
     yandex_estimator_factory,
 )
 from app.infra.db.engine import build_engine, build_session_factory, unit_of_work_factory
+from app.infra.db.repos.accounts import SqlStoreRepo as TenantStoreRepo
 from app.infra.db.repos.health import SqlHealthProbe
 from app.infra.delivery import cart_delivery_service_factory, delivery_zone_service_factory
 from app.infra.environment import ProcessEnvironment
@@ -187,6 +194,17 @@ def create_app(
     application.state.clock = clock
     application.state.access_tokens = access_tokens
     application.state.secure_cookies = settings.secure_cookies
+    tenant_cache = TenantCache(
+        ttl=0 if settings.app_env == "test" else DEFAULT_TENANT_CACHE_SECONDS
+    )
+    application.state.tenant_cache = tenant_cache
+    application.state.store_repo = lambda session: TenantStoreRepo(session, tenant_cache)
+    application.state.tenant_resolver = lambda session: TenantResolver(
+        TenantStoreRepo(session),
+        settings.platform_base_domain,
+        settings.tenant_fallback_slug,
+        tenant_cache,
+    )
     hasher = Argon2Hasher()
     throttle = InMemoryLoginThrottle()
     application.state.auth_service = auth_service_factory(hasher, access_tokens, clock, throttle)
@@ -270,6 +288,7 @@ def create_app(
     )
     application.add_middleware(ImpersonationAuditMiddleware)
     application.add_middleware(UploadLimitMiddleware)
+    application.add_middleware(HttpRequestMarkerMiddleware)
     install_error_handlers(application)
     install_import_handlers(application)
     application.include_router(health_router)

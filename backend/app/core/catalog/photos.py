@@ -107,8 +107,12 @@ class PhotoService:
             store_id=store_id,
         )
 
-    async def file(self, photo_id: str, size: PhotoSize) -> tuple[bytes, str]:
+    async def file(
+        self, photo_id: str, size: PhotoSize, store_id: str | None = None
+    ) -> tuple[bytes, str]:
         photo = await self.photos.find(photo_id)
+        if photo is not None and store_id is not None and photo.store_id != store_id:
+            photo = None
         found = await self.storage.get(photo.key(size)) if photo else None
         if found is None:
             raise ProductPhotoNotFound()

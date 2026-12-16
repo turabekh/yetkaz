@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import any_, delete, not_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -6,7 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.accounts.entities import RefreshToken, Role, Store, TelegramLinkCode, User
 from app.core.accounts.errors import PhoneTaken, TelegramAccountTaken, UsernameTaken
-from app.infra.db.models import RefreshTokenRow, StoreRow, TelegramLinkCodeRow, UserRow
+from app.infra.db.models import (
+    RefreshTokenRow,
+    StoreDomainRow,
+    StoreRow,
+    TelegramLinkCodeRow,
+    UserRow,
+)
 
 
 def user_from_row(row: UserRow) -> User:
@@ -37,17 +44,50 @@ def token_from_row(row: RefreshTokenRow) -> RefreshToken:
     )
 
 
+def store_from_row(row: StoreRow) -> Store:
+    return Store(id=row.id, name=row.name, slug=row.slug, active=row.active)
+
+
 class SqlStoreRepo:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, tenant_cache: Any = None) -> None:
         self.session = session
+        self.tenant_cache = tenant_cache
+
+    def forget_hosts(self) -> None:
+        if self.tenant_cache is not None:
+            self.tenant_cache.clear()
+
+    async def set_active(self, store_id: str, active: bool) -> None:
+        await self.session.execute(
+            update(StoreRow).where(StoreRow.id == store_id).values(active=active)
+        )
+        self.forget_hosts()
 
     async def get_by_slug(self, slug: str) -> Store | None:
         row = await self.session.scalar(select(StoreRow).where(StoreRow.slug == slug))
-        return Store(id=row.id, name=row.name, slug=row.slug) if row else None
+        return store_from_row(row) if row else None
+
+    async def by_slug(self, slug: str) -> Store | None:
+        return await self.get_by_slug(slug)
+
+    async def by_host(self, host: str) -> Store | None:
+        row = await self.session.scalar(
+            select(StoreRow)
+            .join(StoreDomainRow, StoreDomainRow.store_id == StoreRow.id)
+            .where(StoreDomainRow.host == host)
+        )
+        return store_from_row(row) if row else None
 
     async def add(self, store: Store) -> None:
-        self.session.add(StoreRow(id=store.id, name=store.name, slug=store.slug))
+        self.session.add(
+            StoreRow(id=store.id, name=store.name, slug=store.slug, active=store.active)
+        )
         await self.session.flush()
+
+    async def add_domain(self, store_id: str, host: str) -> None:
+        self.session.add(StoreDomainRow(store_id=store_id, host=host))
+        await self.session.flush()
+        self.forget_hosts()
 
 
 class SqlUserRepo:

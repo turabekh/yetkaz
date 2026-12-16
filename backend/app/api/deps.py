@@ -50,6 +50,8 @@ from app.core.sales.quick_sell import SaleService
 from app.core.sales.returns import PosService
 from app.core.sales.shifts import ShiftService
 from app.core.settings.service import SettingsService
+from app.core.tenancy.errors import UnknownHost
+from app.core.tenancy.resolver import TenantResolver
 from app.core.voice.operator import OperatorConsole
 
 ACCESS_COOKIE = "access_token"
@@ -57,6 +59,7 @@ REFRESH_COOKIE = "refresh_token"
 IMPERSONATION_COOKIE = "impersonation"
 IMPERSONATION_STATE = "impersonation"
 IMPERSONATION_CLEAR_STATE = "impersonation_clear"
+REQUEST_STORE_STATE = "request_store_id"
 IMPERSONATION_EXEMPT_PATHS = frozenset(
     {
         "/api/auth/login",
@@ -85,6 +88,34 @@ async def get_session(request: Request) -> AsyncIterator[Any]:
 DbSession = Annotated[Any, Depends(get_session, scope="function")]
 
 
+async def resolve_request_store(request: Request, session: Any) -> str:
+    state = request.scope.setdefault("state", {})
+    cached = state.get(REQUEST_STORE_STATE)
+    if cached is not None:
+        return cached
+    resolver: TenantResolver = request.app.state.tenant_resolver(session)
+    store_id = await resolver.store_id(request.headers.get("host"))
+    state[REQUEST_STORE_STATE] = store_id
+    return store_id
+
+
+async def request_store(request: Request, session: DbSession) -> str:
+    return await resolve_request_store(request, session)
+
+
+RequestStore = Annotated[str, Depends(request_store)]
+
+
+async def optional_request_store(request: Request, session: DbSession) -> str | None:
+    try:
+        return await resolve_request_store(request, session)
+    except UnknownHost:
+        return None
+
+
+OptionalRequestStore = Annotated[str | None, Depends(optional_request_store)]
+
+
 def actor_claims(request: Request) -> AccessClaims | None:
     token = request.cookies.get(ACCESS_COOKIE)
     if not token:
@@ -95,8 +126,20 @@ def actor_claims(request: Request) -> AccessClaims | None:
         return None
 
 
-async def optional_claims(request: Request, session: DbSession) -> AccessClaims | None:
+# AI-CONTEXT: a token minted for another shop's host is anonymous here; never trust it.
+async def host_actor_claims(request: Request, session: Any) -> AccessClaims | None:
     actor = actor_claims(request)
+    if actor is None:
+        return None
+    try:
+        store_id = await resolve_request_store(request, session)
+    except UnknownHost:
+        return None
+    return actor if actor.store_id == store_id else None
+
+
+async def optional_claims(request: Request, session: DbSession) -> AccessClaims | None:
+    actor = await host_actor_claims(request, session)
     if actor is None:
         return None
     if request.url.path in IMPERSONATION_EXEMPT_PATHS:
@@ -150,11 +193,14 @@ def get_audit_service(request: Request, session: DbSession, context: AuditCtx) -
 Audit = Annotated[AuditService, Depends(get_audit_service)]
 
 
-def get_actor_claims(request: Request) -> AccessClaims:
+async def get_actor_claims(request: Request, session: DbSession) -> AccessClaims:
     token = request.cookies.get(ACCESS_COOKIE)
     if not token:
         raise NotSignedIn()
-    return request.app.state.access_tokens.decode(token, request.app.state.clock.now())
+    claims = request.app.state.access_tokens.decode(token, request.app.state.clock.now())
+    if claims.store_id != await resolve_request_store(request, session):
+        raise NotSignedIn()
+    return claims
 
 
 ActorClaims = Annotated[AccessClaims, Depends(get_actor_claims)]
@@ -330,24 +376,38 @@ def get_report_service(request: Request, session: DbSession, context: AuditCtx) 
 Reports = Annotated[ReportService, Depends(get_report_service)]
 
 
+def bind_store(storefront: Any, store_id: str) -> None:
+    storefront.request_store_id = store_id
+
+
 def get_storefront_service(
-    request: Request, session: DbSession, context: AuditCtx
+    request: Request, session: DbSession, context: AuditCtx, store: RequestStore
 ) -> StorefrontService:
-    return request.app.state.storefront_service(session, context)
+    service = request.app.state.storefront_service(session, context)
+    bind_store(service, store)
+    return service
 
 
 Storefront = Annotated[StorefrontService, Depends(get_storefront_service)]
 
 
-def get_customer_search(request: Request, session: DbSession, context: AuditCtx) -> CustomerSearch:
-    return request.app.state.customer_search(session, context)
+def get_customer_search(
+    request: Request, session: DbSession, context: AuditCtx, store: RequestStore
+) -> CustomerSearch:
+    service = request.app.state.customer_search(session, context)
+    bind_store(service.storefront, store)
+    return service
 
 
 Search = Annotated[CustomerSearch, Depends(get_customer_search)]
 
 
-def get_cart_service(request: Request, session: DbSession, context: AuditCtx) -> CartService:
-    return request.app.state.cart_service(session, context)
+def get_cart_service(
+    request: Request, session: DbSession, context: AuditCtx, store: RequestStore
+) -> CartService:
+    service = request.app.state.cart_service(session, context)
+    bind_store(service.storefront, store)
+    return service
 
 
 Cart = Annotated[CartService, Depends(get_cart_service)]
@@ -360,8 +420,12 @@ def get_address_service(request: Request, session: DbSession, context: AuditCtx)
 Addresses = Annotated[AddressService, Depends(get_address_service)]
 
 
-def get_maps_service(request: Request, session: DbSession, context: AuditCtx) -> MapsService:
-    return request.app.state.maps_service(session, context)
+def get_maps_service(
+    request: Request, session: DbSession, context: AuditCtx, store: RequestStore
+) -> MapsService:
+    service = request.app.state.maps_service(session, context)
+    bind_store(service.stores, store)
+    return service
 
 
 Maps = Annotated[MapsService, Depends(get_maps_service)]
@@ -377,18 +441,22 @@ DeliveryZones = Annotated[DeliveryZoneService, Depends(get_delivery_zone_service
 
 
 def get_cart_delivery_service(
-    request: Request, session: DbSession, context: AuditCtx
+    request: Request, session: DbSession, context: AuditCtx, store: RequestStore
 ) -> CartDeliveryService:
-    return request.app.state.cart_delivery_service(session, context)
+    service = request.app.state.cart_delivery_service(session, context)
+    bind_store(service.cart.storefront, store)
+    return service
 
 
 CartDelivery = Annotated[CartDeliveryService, Depends(get_cart_delivery_service)]
 
 
 def get_order_placement_service(
-    request: Request, session: DbSession, context: AuditCtx
+    request: Request, session: DbSession, context: AuditCtx, store: RequestStore
 ) -> OrderPlacementService:
-    return request.app.state.order_placement_service(session, context)
+    service = request.app.state.order_placement_service(session, context)
+    bind_store(service.cart.storefront, store)
+    return service
 
 
 OrderPlacement = Annotated[OrderPlacementService, Depends(get_order_placement_service)]
@@ -436,9 +504,11 @@ Payments = Annotated[PaymentService, Depends(get_payment_service)]
 
 
 def get_buy_again_service(
-    request: Request, session: DbSession, context: AuditCtx
+    request: Request, session: DbSession, context: AuditCtx, store: RequestStore
 ) -> BuyAgainService:
-    return request.app.state.buy_again_service(session, context)
+    service = request.app.state.buy_again_service(session, context)
+    bind_store(service.cart.storefront, store)
+    return service
 
 
 BuyAgain = Annotated[BuyAgainService, Depends(get_buy_again_service)]
@@ -466,9 +536,11 @@ OrderChat = Annotated[OrderChatService, Depends(get_order_chat_service)]
 
 
 def get_operator_console(
-    request: Request, session: DbSession, context: AuditCtx
+    request: Request, session: DbSession, context: AuditCtx, store: RequestStore
 ) -> OperatorConsole:
-    return request.app.state.operator_console(session, context)
+    service = request.app.state.operator_console(session, context)
+    bind_store(service.proposals.placement.cart.storefront, store)
+    return service
 
 
 Consoles = Annotated[OperatorConsole, Depends(get_operator_console)]

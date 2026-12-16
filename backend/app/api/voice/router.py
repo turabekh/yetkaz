@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, File, Form, Header, Query, Request, Response, UploadFile
 from pydantic import BaseModel
 
-from app.api.deps import CurrentClaims, DbSession
+from app.api.deps import CurrentClaims, DbSession, bind_store, resolve_request_store
 from app.core.accounts.entities import AccessClaims, Role
 from app.core.catalog.entities import PhotoSize
 from app.core.catalog.photos import photo_url
@@ -133,12 +133,18 @@ def operator_message(parsed: dict[str, Any] | None) -> OperatorMessageOut | None
     return OperatorMessageOut(text=str(found["text"]), at=datetime.fromisoformat(found["at"]))
 
 
-def app_voice(request: Request, session: object) -> AppVoiceService:
-    return request.app.state.app_voice(session)
+async def app_voice(request: Request, session: object) -> AppVoiceService:
+    service = request.app.state.app_voice(session)
+    store = await resolve_request_store(request, session)
+    bind_store(service.proposals.placement.cart.storefront, store)
+    return service
 
 
-def proposals(request: Request, session: object) -> ProposalService:
-    return request.app.state.proposal_service(session)
+async def proposals(request: Request, session: object) -> ProposalService:
+    service = request.app.state.proposal_service(session)
+    store = await resolve_request_store(request, session)
+    bind_store(service.placement.cart.storefront, store)
+    return service
 
 
 def photo_out(view: ProposalView, product_id: str | None) -> PhotoOut | None:
@@ -221,7 +227,7 @@ async def create_request(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> CreatedOut:
     owner = acting_customer(claims)
-    service = app_voice(request, session)
+    service = await app_voice(request, session)
     existing = await service.precheck(owner.store_id, owner.user_id, audio.size, idempotency_key)
     if existing is not None:
         return CreatedOut(id=existing.id, status=existing.status.value)
@@ -244,7 +250,7 @@ async def current_request(
 ) -> RequestOut | None:
     owner = customer(claims)
     no_store(response)
-    found = await app_voice(request, session).current(owner.store_id, owner.user_id, locale)
+    found = await (await app_voice(request, session)).current(owner.store_id, owner.user_id, locale)
     return None if found is None else request_out(found)
 
 
@@ -259,7 +265,7 @@ async def show_request(
 ) -> RequestOut:
     owner = customer(claims)
     no_store(response)
-    found = await app_voice(request, session).show(
+    found = await (await app_voice(request, session)).show(
         owner.store_id, owner.user_id, str(request_id), locale
     )
     return request_out(found)
@@ -275,7 +281,7 @@ async def choose(
     locale: Annotated[Locale, Query()] = "uz",
 ) -> ProposalOut:
     owner = acting_customer(claims)
-    service = proposals(request, session)
+    service = await proposals(request, session)
     chosen = await service.choose(
         owner.store_id, owner.user_id, str(proposal_id), body.line_id, str(body.product_id)
     )
@@ -287,7 +293,9 @@ async def to_cart(
     request: Request, session: DbSession, claims: CurrentClaims, proposal_id: UUID
 ) -> ToCartOut:
     owner = acting_customer(claims)
-    result = await proposals(request, session).edit(owner.store_id, owner.user_id, str(proposal_id))
+    result = await (await proposals(request, session)).edit(
+        owner.store_id, owner.user_id, str(proposal_id)
+    )
     return ToCartOut(added=result.added, skipped=result.skipped)
 
 
@@ -301,7 +309,7 @@ async def remove_line(
     locale: Annotated[Locale, Query()] = "uz",
 ) -> ProposalOut:
     owner = acting_customer(claims)
-    service = proposals(request, session)
+    service = await proposals(request, session)
     changed = await service.remove_line(
         owner.store_id, owner.user_id, str(proposal_id), body.line_id
     )
@@ -317,7 +325,7 @@ async def confirm(
     body: ConfirmIn,
 ) -> ConfirmOut:
     owner = acting_customer(claims)
-    result = await proposals(request, session).confirm(
+    result = await (await proposals(request, session)).confirm(
         owner.store_id, owner.user_id, str(proposal_id), body.expected_total, body.revision
     )
     return ConfirmOut(
@@ -330,7 +338,9 @@ async def cancel(
     request: Request, session: DbSession, claims: CurrentClaims, proposal_id: UUID
 ) -> Response:
     owner = acting_customer(claims)
-    await proposals(request, session).cancel(owner.store_id, owner.user_id, str(proposal_id))
+    await (await proposals(request, session)).cancel(
+        owner.store_id, owner.user_id, str(proposal_id)
+    )
     return Response(status_code=204)
 
 
@@ -339,7 +349,9 @@ async def ask_operator(
     request: Request, session: DbSession, claims: CurrentClaims, proposal_id: UUID
 ) -> Response:
     owner = acting_customer(claims)
-    await proposals(request, session).to_operator(owner.store_id, owner.user_id, str(proposal_id))
+    await (await proposals(request, session)).to_operator(
+        owner.store_id, owner.user_id, str(proposal_id)
+    )
     return Response(status_code=204)
 
 
@@ -353,6 +365,10 @@ async def speech(
 ) -> Response:
     owner = customer(claims)
     service: ReadbackService = request.app.state.readback(session)
+    bind_store(
+        service.proposals.placement.cart.storefront,
+        await resolve_request_store(request, session),
+    )
     audio = await service.speech(owner.store_id, owner.user_id, str(proposal_id), locale)
     return Response(
         content=audio.data, media_type=audio.mime, headers={"Cache-Control": "private, no-store"}

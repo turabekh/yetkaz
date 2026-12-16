@@ -20,6 +20,7 @@ from app.core.catalog.errors import (
 from app.core.catalog.ports import CategoryRepo, ProductPhotoRepo, ProductRepo
 from app.core.inventory.entities import Availability
 from app.core.inventory.ports import SettingsReader
+from app.core.tenancy.context import forbid_default_store
 
 SHELF_DEFAULT_LIMIT = 30
 SHELF_MAX_LIMIT = 60
@@ -168,8 +169,12 @@ class StorefrontService:
     inventory: AvailabilitySource
     settings: SettingsReader
     store_slug: str = DEFAULT_STORE_SLUG
+    request_store_id: str | None = None
 
     async def store_id(self) -> str:
+        if self.request_store_id is not None:
+            return self.request_store_id
+        forbid_default_store("StorefrontService.store_id")
         store = await self.stores.get_by_slug(self.store_slug)
         if store is None:
             raise StoreNotConfigured()

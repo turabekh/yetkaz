@@ -7,6 +7,7 @@ from app.core.flags.entities import FlagDef, FlagValue, FlagView
 from app.core.flags.errors import UnknownFlag
 from app.core.flags.ports import FlagRepo
 from app.core.flags.registry import REGISTRY
+from app.core.tenancy.context import forbid_default_store
 
 PUBLIC_STORE_SLUG = "main"
 
@@ -64,7 +65,15 @@ class FlagsService:
         overrides = await self.overrides(self.store(store_id))
         return self.view(definition, overrides.get(key))
 
-    async def public(self, store_slug: str = PUBLIC_STORE_SLUG) -> dict[str, bool]:
+    def defaults(self) -> dict[str, bool]:
+        return {d.key: d.default for d in self.registry.values()}
+
+    async def public(
+        self, store_slug: str = PUBLIC_STORE_SLUG, store_id: str | None = None
+    ) -> dict[str, bool]:
+        if store_id is not None:
+            return {view.definition.key: view.enabled for view in await self.list(store_id)}
+        forbid_default_store("FlagsService.public")
         store = await self.stores.get_by_slug(store_slug)
         if store is None:
             return {d.key: d.default for d in self.registry.values()}

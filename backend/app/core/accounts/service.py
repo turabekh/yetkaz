@@ -45,6 +45,7 @@ from app.core.errors import ValidationFailed
 from app.core.ids import new_id
 from app.core.settings.service import SettingsService
 from app.core.telegram.ports import TelegramChatRepo
+from app.core.tenancy.context import forbid_default_store
 
 MIN_PASSWORD_LENGTH = 12
 CUSTOMER_PASSWORD_MIN = 8
@@ -107,6 +108,10 @@ def normalise_username(username: str) -> str:
     return username.strip().lower()
 
 
+def store_key(store_id: str, key: str) -> str:
+    return f"{store_id}|{key}"
+
+
 def customer_ip_key(ip: str | None) -> str | None:
     return None if ip is None else CUSTOMER_IP_PREFIX + ip
 
@@ -126,15 +131,26 @@ class AuthService:
     bot_token: Callable[[], str] = str
     telegram_chats: TelegramChatRepo | None = None
 
-    async def login(self, username: str, password: str, ip: str | None = None) -> Session:
+    async def request_store(self, store_id: str | None) -> Store:
+        if store_id is not None:
+            return Store(id=store_id, name="", slug="")
+        forbid_default_store("AuthService")
         store = await self.stores.get_by_slug(self.store_slug)
         if store is None:
             raise StoreNotConfigured()
+        return store
+
+    async def login(
+        self, username: str, password: str, ip: str | None = None, store_id: str | None = None
+    ) -> Session:
+        store = await self.request_store(store_id)
         name = normalise_username(username)
         now = self.clock.now()
         if ":" in name:
             raise InvalidCredentials()
-        if await self.throttle.blocked(name, ip, now, await self.throttle_limits(store.id)):
+        if await self.throttle.blocked(
+            store_key(store.id, name), ip, now, await self.throttle_limits(store.id)
+        ):
             raise TooManyAttempts()
         user = await self.users.get_by_username(store.id, name)
         if user is None:
@@ -146,7 +162,7 @@ class AuthService:
             await self.fail_login(store.id, user.id, name, ip, now, "inactive")
         elif not is_staff(user):
             await self.fail_login(store.id, user.id, name, ip, now, "not_staff")
-        await self.throttle.reset(name)
+        await self.throttle.reset(store_key(store.id, name))
         session = await self.open_session(user)
         await self.audit.record(
             "auth.login",
@@ -178,7 +194,7 @@ class AuthService:
         now: datetime,
         reason: str,
     ) -> NoReturn:
-        await self.throttle.record_failure(username, ip, now)
+        await self.throttle.record_failure(store_key(store_id, username), ip, now)
         subject = (
             {"phone": mask_phone(username.removeprefix(PHONE_THROTTLE_PREFIX))}
             if username.startswith(PHONE_THROTTLE_PREFIX)
@@ -194,18 +210,22 @@ class AuthService:
         )
         raise InvalidCredentials()
 
-    async def refresh(self, refresh_token: str | None) -> Session:
+    async def refresh(self, refresh_token: str | None, store_id: str | None = None) -> Session:
         if not refresh_token:
             raise SessionExpired()
         stored = await self.refresh_tokens.get_by_hash(hash_refresh_token(refresh_token))
         now = self.clock.now()
         if stored is None or stored.expires_at <= now:
             raise SessionExpired()
+        if store_id is not None and stored.store_id != store_id:
+            raise SessionExpired()
         if stored.revoked_at is not None:
             await self.refresh_tokens.revoke_all_for_user(stored.store_id, stored.user_id, now)
             raise RefreshTokenReplayed()
         user = await self.users.get(stored.user_id)
         if user is None or not user.active:
+            raise SessionExpired()
+        if store_id is not None and user.store_id != store_id:
             raise SessionExpired()
         if not await self.refresh_tokens.revoke(stored.id, now):
             raise SessionExpired()
@@ -239,10 +259,9 @@ class AuthService:
         full_name: str,
         locale: str = "uz",
         ip: str | None = None,
+        store_id: str | None = None,
     ) -> Session:
-        store = await self.stores.get_by_slug(self.store_slug)
-        if store is None:
-            raise StoreNotConfigured()
+        store = await self.request_store(store_id)
         await self.count_register_attempt(store.id, ip)
         canonical = normalise_phone(phone)
         name = clean_full_name(full_name)
@@ -282,28 +301,30 @@ class AuthService:
         window = timedelta(
             minutes=await self.settings.get("auth.register_window_minutes", store_id)
         )
-        key = prefix + (ip or UNKNOWN_IP)
+        key = store_key(store_id, prefix + (ip or UNKNOWN_IP))
         limits = ThrottleLimits(max_per_username=limit, max_per_ip=limit, window=window)
         if await self.throttle.blocked(key, None, now, limits):
             raise TooManyAttempts()
         await self.throttle.record_failure(key, None, now)
 
-    async def login_customer(self, phone: str, password: str, ip: str | None = None) -> Session:
-        store = await self.stores.get_by_slug(self.store_slug)
-        if store is None:
-            raise StoreNotConfigured()
+    async def login_customer(
+        self, phone: str, password: str, ip: str | None = None, store_id: str | None = None
+    ) -> Session:
+        store = await self.request_store(store_id)
         now = self.clock.now()
         ip = customer_ip_key(ip)
         limits = await self.throttle_limits(store.id)
         try:
             canonical = normalise_phone(phone)
         except PhoneInvalid:
-            if await self.throttle.blocked(PHONE_THROTTLE_PREFIX, ip, now, limits):
+            if await self.throttle.blocked(
+                store_key(store.id, PHONE_THROTTLE_PREFIX), ip, now, limits
+            ):
                 raise TooManyAttempts() from None
             await self.hasher.hash(password)
             await self.fail_login(store.id, None, PHONE_THROTTLE_PREFIX, ip, now, "bad_phone")
         key = PHONE_THROTTLE_PREFIX + canonical
-        if await self.throttle.blocked(key, ip, now, limits):
+        if await self.throttle.blocked(store_key(store.id, key), ip, now, limits):
             raise TooManyAttempts()
         user = await self.users.get_by_phone(store.id, canonical)
         if user is None:
@@ -315,7 +336,7 @@ class AuthService:
             await self.fail_login(store.id, user.id, key, ip, now, "inactive")
         elif not is_customer(user):
             await self.fail_login(store.id, user.id, key, ip, now, "not_customer")
-        await self.throttle.reset(key)
+        await self.throttle.reset(store_key(store.id, key))
         session = await self.open_session(user)
         await self.audit.record(
             "auth.login",
@@ -406,10 +427,10 @@ class AuthService:
                 return chat.locale
         return "ru" if language_code.lower().startswith("ru") else "uz"
 
-    async def signin_telegram(self, init_data: str, ip: str | None = None) -> Session:
-        store = await self.stores.get_by_slug(self.store_slug)
-        if store is None:
-            raise StoreNotConfigured()
+    async def signin_telegram(
+        self, init_data: str, ip: str | None = None, store_id: str | None = None
+    ) -> Session:
+        store = await self.request_store(store_id)
         now = self.clock.now()
         key = TELEGRAM_THROTTLE_PREFIX + (ip or UNKNOWN_IP)
         limit = await self.settings.get("telegram.signin_max_failures_per_ip", store.id)
@@ -450,8 +471,10 @@ class AuthService:
         )
         return await self.open_session(user)
 
-    async def telegram_public(self) -> TelegramPublicInfo:
-        store = await self.stores.get_by_slug(self.store_slug)
-        store_id = store.id if store else None
+    async def telegram_public(self, store_id: str | None = None) -> TelegramPublicInfo:
+        if store_id is None:
+            forbid_default_store("AuthService.telegram_public")
+            store = await self.stores.get_by_slug(self.store_slug)
+            store_id = store.id if store else None
         username = str(await self.settings.get("telegram.bot_username", store_id) or "").strip()
         return TelegramPublicInfo(username.removeprefix("@") or None, bool(self.bot_token()))

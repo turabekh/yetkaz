@@ -36,6 +36,23 @@ class StoreRow(IdMixin, TimestampMixin, Base):
 
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     slug: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+
+
+class StoreDomainRow(IdMixin, Base):
+    __tablename__ = "store_domains"
+    __table_args__ = (CheckConstraint("host = lower(host) AND host <> ''", name="host"),)
+
+    store_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("stores.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    host: Mapped[str] = mapped_column(String(253), nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
 
 
 USER_CUSTOMER_HAS_CONTACT = (

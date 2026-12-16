@@ -27,6 +27,7 @@ class Store:
     id: str
     name: str
     slug: str
+    active: bool = True
 
 
 @dataclass

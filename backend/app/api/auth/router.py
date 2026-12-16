@@ -22,6 +22,7 @@ from app.api.deps import (
     Cart,
     CurrentClaims,
     NotImpersonating,
+    RequestStore,
     TelegramLink,
     clear_impersonation,
     require_roles,
@@ -90,17 +91,19 @@ def clear_session_cookies(request: Request, response: Response) -> None:
 
 
 @router.post("/login", response_model=MeOut)
-async def login(body: LoginIn, request: Request, response: Response, auth: Auth) -> MeOut:
+async def login(
+    body: LoginIn, request: Request, response: Response, auth: Auth, store: RequestStore
+) -> MeOut:
     ip = request.client.host if request.client else None
-    session = await auth.login(body.username, body.password, ip)
+    session = await auth.login(body.username, body.password, ip, store_id=store)
     clear_impersonation(request)
     set_session_cookies(request, response, session)
     return me_out(session.user)
 
 
 @router.post("/refresh", response_model=MeOut)
-async def refresh(request: Request, response: Response, auth: Auth) -> MeOut:
-    session = await auth.refresh(request.cookies.get(REFRESH_COOKIE))
+async def refresh(request: Request, response: Response, auth: Auth, store: RequestStore) -> MeOut:
+    session = await auth.refresh(request.cookies.get(REFRESH_COOKIE), store_id=store)
     set_session_cookies(request, response, session)
     return me_out(session.user)
 
@@ -120,11 +123,16 @@ async def me(claims: CurrentClaims, auth: Auth) -> MeOut:
 
 @router.post("/customer/register", response_model=MeOut, status_code=status.HTTP_201_CREATED)
 async def register_customer(
-    body: CustomerRegisterIn, request: Request, response: Response, auth: Auth, cart: Cart
+    body: CustomerRegisterIn,
+    request: Request,
+    response: Response,
+    auth: Auth,
+    cart: Cart,
+    store: RequestStore,
 ) -> MeOut:
     ip = request.client.host if request.client else None
     session = await auth.register_customer(
-        body.phone, body.password, body.full_name, body.locale, ip
+        body.phone, body.password, body.full_name, body.locale, ip, store_id=store
     )
     clear_impersonation(request)
     set_session_cookies(request, response, session)
@@ -134,10 +142,15 @@ async def register_customer(
 
 @router.post("/customer/login", response_model=MeOut)
 async def login_customer(
-    body: CustomerLoginIn, request: Request, response: Response, auth: Auth, cart: Cart
+    body: CustomerLoginIn,
+    request: Request,
+    response: Response,
+    auth: Auth,
+    cart: Cart,
+    store: RequestStore,
 ) -> MeOut:
     ip = request.client.host if request.client else None
-    session = await auth.login_customer(body.phone, body.password, ip)
+    session = await auth.login_customer(body.phone, body.password, ip, store_id=store)
     clear_impersonation(request)
     set_session_cookies(request, response, session)
     await merge_guest_cart(request, response, cart, session.user.id)
@@ -152,10 +165,15 @@ async def update_profile(body: ProfileIn, claims: CurrentClaims, auth: Auth) -> 
 
 @router.post("/telegram-webapp", response_model=MeOut)
 async def signin_telegram(
-    body: TelegramWebAppIn, request: Request, response: Response, auth: Auth, cart: Cart
+    body: TelegramWebAppIn,
+    request: Request,
+    response: Response,
+    auth: Auth,
+    cart: Cart,
+    store: RequestStore,
 ) -> MeOut:
     ip = request.client.host if request.client else None
-    session = await auth.signin_telegram(body.init_data, ip)
+    session = await auth.signin_telegram(body.init_data, ip, store_id=store)
     clear_impersonation(request)
     set_session_cookies(request, response, session)
     await merge_guest_cart(request, response, cart, session.user.id)
@@ -186,6 +204,6 @@ async def unlink_telegram(claims: CurrentClaims, links: TelegramLink) -> MeOut:
 
 
 @public_router.get("/telegram", response_model=TelegramPublicOut)
-async def telegram_public(auth: Auth) -> TelegramPublicOut:
-    info = await auth.telegram_public()
+async def telegram_public(auth: Auth, store: RequestStore) -> TelegramPublicOut:
+    info = await auth.telegram_public(store_id=store)
     return TelegramPublicOut(bot_username=info.bot_username, webapp_enabled=info.webapp_enabled)

@@ -43,6 +43,8 @@ class AppSettings(BaseSettings):
     telegram_webhook_url: str = ""
     telegram_webhook_port: int = 8043
     trusted_proxy_ips: str = ""
+    platform_base_domain: str = ""
+    tenant_fallback_slug: str = "main"
 
     @property
     def secure_cookies(self) -> bool:

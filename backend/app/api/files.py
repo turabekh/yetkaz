@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from app.api.deps import DbSession
+from app.api.deps import DbSession, RequestStore
 from app.core.catalog.entities import PhotoSize
 from app.core.catalog.photos import PhotoService
 
@@ -21,6 +21,8 @@ PublicPhotos = Annotated[PhotoService, Depends(get_public_photo_service)]
 
 
 @router.get("/products/{photo_id}/{size}")
-async def product_photo_file(photo_id: UUID, size: PhotoSize, photos: PublicPhotos) -> Response:
-    data, content_type = await photos.file(str(photo_id), size)
+async def product_photo_file(
+    photo_id: UUID, size: PhotoSize, photos: PublicPhotos, store: RequestStore
+) -> Response:
+    data, content_type = await photos.file(str(photo_id), size, store_id=store)
     return Response(content=data, media_type=content_type, headers=FILE_HEADERS)

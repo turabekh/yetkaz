@@ -2,6 +2,7 @@ import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import asyncpg
 import pytest
@@ -97,3 +98,30 @@ async def db_session(db_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
 @pytest.fixture
 def voice_orders_on(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(REGISTRY, "voice.orders", replace(REGISTRY["voice.orders"], default=True))
+
+
+HOST_B = "b.shop.test"
+
+
+@pytest.fixture
+async def store_b(db_session: AsyncSession, store_id: str) -> str:
+    from app.core.accounts.entities import Role, Store
+    from app.core.ids import new_id
+    from app.infra.db.repos.accounts import SqlStoreRepo
+    from tests.integration.test_f007_auth_api import add_user
+
+    repo = SqlStoreRepo(db_session)
+    store = Store(new_id(), "Shop B", "shop-b")
+    await repo.add(store)
+    await repo.add_domain(store.id, HOST_B)
+    await add_user(db_session, store.id, "sam", [Role.OWNER])
+    return store.id
+
+
+@pytest.fixture
+async def client_b(application: Any, store_b: str) -> AsyncIterator[Any]:
+    from httpx import ASGITransport, AsyncClient
+
+    transport = ASGITransport(app=application, raise_app_exceptions=False)
+    async with AsyncClient(transport=transport, base_url=f"http://{HOST_B}") as http:
+        yield http
