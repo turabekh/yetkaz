@@ -162,9 +162,9 @@ describe('navigation and service worker', () => {
 
   it('keeps the worker away from the manifest', () => {
     expect(serviceWorkerBypass.some((pattern) => pattern.test('/manifest.json'))).toBe(true)
-    const options: { navigateFallbackDenylist?: RegExp[]; exclude?: (string | RegExp)[] } = {}
+    const options: { navigateFallbackDenylist?: RegExp[]; globIgnores?: string[] } = {}
     bypassServerRoutes(options)
-    expect(options.exclude?.some((pattern) => pattern instanceof RegExp && pattern.test('manifest.json'))).toBe(true)
+    expect(options.globIgnores).toContain("**/manifest.json")
   })
 })
 
