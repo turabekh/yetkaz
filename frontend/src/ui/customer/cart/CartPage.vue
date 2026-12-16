@@ -166,7 +166,7 @@ onBeforeUnmount(() => lease?.release())
 .cart__remove { display: inline-flex; align-items: center; justify-content: center; width: var(--touch); height: var(--touch); padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--danger); cursor: pointer; }
 .cart__note { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
 .cart__subtotal { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
-.cart__bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4) calc(var(--space-3) + max(var(--tg-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))); background: var(--surface); border-top: 1px solid var(--line); box-shadow: var(--shadow-2); }
+.cart__bar { position: fixed; left: 0; right: 0; bottom: var(--bottom-nav-offset, 0px); display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4) calc(var(--space-3) + max(var(--tg-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))); background: var(--surface); border-top: 1px solid var(--line); box-shadow: var(--shadow-2); }
 @media (max-width: 480px) {
   .cart__line { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: var(--space-3); row-gap: 2px; align-items: center; padding: var(--space-3) 0; }
   .cart__photo { grid-column: 1; grid-row: 1 / span 2; align-self: start; }

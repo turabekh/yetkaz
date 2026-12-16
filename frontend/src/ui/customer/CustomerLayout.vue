@@ -30,7 +30,7 @@ const surfaceVars = ref<Record<string, string>>({})
 const telegramErrorText = computed(() =>
   session.telegramError ? t('telegram.signInFailed', { reason: translateErrorCode(t, session.telegramError) }) : ''
 )
-const tabBarRoutes = new Set(['customer-home', 'customer-category', 'customer-product', 'customer-search', 'customer-orders', 'customer-order', 'customer-account', 'customer-sign-in', 'customer-register'])
+const tabBarRoutes = new Set(['customer-home', 'customer-category', 'customer-product', 'customer-search', 'customer-orders', 'customer-order', 'customer-account', 'customer-sign-in', 'customer-register', 'customer-cart', 'customer-addresses'])
 const showTabBar = computed(() => tabBarRoutes.has(String(route.name)))
 const showBack = computed(() => !inTelegram && route.name !== 'customer-home')
 const cleanups: (() => void)[] = []

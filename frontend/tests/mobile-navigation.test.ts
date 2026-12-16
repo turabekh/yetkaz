@@ -69,12 +69,15 @@ describe('customer tab bar', () => {
     expect(current[0]?.attributes('data-test')).toBe('tab-search')
   })
 
-  it('keeps the bar off pages that have their own bottom action bar', () => {
+  it('shows the bar on the cart above its action bar and keeps it off the checkout and address form', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/ui/customer/CustomerLayout.vue'), 'utf8')
     const routes = /const tabBarRoutes = new Set\(\[(.*?)\]\)/.exec(source)?.[1] ?? ''
     expect(routes).toContain("'customer-home'")
     expect(routes).toContain("'customer-order'")
-    for (const name of ['customer-cart', 'customer-checkout', 'customer-addresses', 'customer-address-new']) expect(routes).not.toContain(`'${name}'`)
+    for (const name of ['customer-cart', 'customer-addresses']) expect(routes).toContain(`'${name}'`)
+    for (const name of ['customer-checkout', 'customer-address-new']) expect(routes).not.toContain(`'${name}'`)
+    const cart = readFileSync(resolve(process.cwd(), 'src/ui/customer/cart/CartPage.vue'), 'utf8')
+    expect(cart).toContain('.cart__bar { position: fixed; left: 0; right: 0; bottom: var(--bottom-nav-offset, 0px);')
   })
 })
 
