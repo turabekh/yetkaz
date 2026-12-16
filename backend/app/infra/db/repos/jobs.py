@@ -169,13 +169,17 @@ class SqlJobRepo:
         row = await self.session.get(JobRow, job_id, populate_existing=True)
         return job_from_row(row) if row else None
 
-    async def depth(self) -> int:
-        count = await self.session.scalar(
-            select(func.count())
-            .select_from(JobRow)
-            .where(JobRow.status.in_((JobStatus.QUEUED.value, JobStatus.RUNNING.value)))
-        )
-        return int(count or 0)
+    async def depth(self, store_id: str | None = None) -> int:
+        return await self.count((JobStatus.QUEUED.value, JobStatus.RUNNING.value), store_id)
+
+    async def failed(self, store_id: str | None = None) -> int:
+        return await self.count((JobStatus.FAILED.value,), store_id)
+
+    async def count(self, statuses: tuple[str, ...], store_id: str | None) -> int:
+        statement = select(func.count()).select_from(JobRow).where(JobRow.status.in_(statuses))
+        if store_id is not None:
+            statement = statement.where(JobRow.store_id == store_id)
+        return int(await self.session.scalar(statement) or 0)
 
 
 class SqlHeartbeatRepo:

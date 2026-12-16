@@ -39,6 +39,17 @@ async def unwired(payload: dict[str, Any], context: JobContext) -> None:
     raise JobHandlerNotWired(fields={"kind": "not_wired"})
 
 
+PERIODIC_KINDS = frozenset(
+    {
+        DAILY_ALERTS,
+        PRUNE_GUEST_CARTS,
+        VOICE_RETENTION,
+        VOICE_STUCK_SWEEP,
+        YANDEX_POLL,
+        DISPATCH_SWEEP,
+    }
+)
+
 HANDLERS: dict[str, Handler] = {
     "system.noop": noop,
     DAILY_ALERTS: unwired,

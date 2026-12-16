@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import any_, delete, not_, select, update
+from sqlalchemy import any_, delete, func, not_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -62,6 +62,23 @@ class SqlStoreRepo:
             update(StoreRow).where(StoreRow.id == store_id).values(active=active)
         )
         self.forget_hosts()
+
+    async def active_ids(self) -> list[str]:
+        rows = await self.session.scalars(
+            select(StoreRow.id).where(StoreRow.active.is_(True)).order_by(StoreRow.id)
+        )
+        return [str(row) for row in rows]
+
+    async def is_active(self, store_id: str) -> bool:
+        active = await self.session.scalar(select(StoreRow.active).where(StoreRow.id == store_id))
+        return bool(active)
+
+    async def activity_counts(self) -> tuple[int, int]:
+        rows = await self.session.execute(
+            select(StoreRow.active, func.count()).group_by(StoreRow.active)
+        )
+        counts = {bool(active): int(count) for active, count in rows}
+        return counts.get(True, 0), counts.get(False, 0)
 
     async def get_by_slug(self, slug: str) -> Store | None:
         row = await self.session.scalar(select(StoreRow).where(StoreRow.slug == slug))

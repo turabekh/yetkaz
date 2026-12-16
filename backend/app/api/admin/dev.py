@@ -60,7 +60,7 @@ async def summary(request: Request, claims: AvailableClaims) -> DevSummary:
 
 @router.get("/health", response_model=DevHealth)
 async def health(request: Request, claims: AvailableClaims, session: DbSession) -> DevHealth:
-    probe = request.app.state.health_probe(session)
+    probe = request.app.state.health_probe(session, claims.store_id)
     return await dev_service(request).health(probe, request.app.state.app_env)
 
 

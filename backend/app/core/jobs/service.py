@@ -11,7 +11,7 @@ from app.core.ids import new_id
 from app.core.jobs.entities import Job, JobContext, JobStatus, WorkerHeartbeat
 from app.core.jobs.errors import UnknownJobKind
 from app.core.jobs.ports import HeartbeatRepo, JobRepo
-from app.core.jobs.registry import HANDLERS, Handler
+from app.core.jobs.registry import HANDLERS, PERIODIC_KINDS, Handler
 from app.core.settings.ports import EnvironmentSource
 from app.core.settings.registry import REGISTRY
 from app.core.settings.service import SettingsService
@@ -24,6 +24,7 @@ MIN_MASKED_SECRET_LENGTH = 8
 SECRET_MASK = "***"
 LOCK_EXPIRED = "lock expired"
 HEARTBEAT_RETENTION = timedelta(days=1)
+ENSURE_PERIODIC_SECONDS = 60
 
 logger = logging.getLogger("app.worker")
 
@@ -95,7 +96,7 @@ class Worker:
     jobs: Callable[[Any], JobRepo]
     heartbeats: Callable[[Any], HeartbeatRepo]
     settings: Callable[[Any], SettingsService]
-    resolve_store: Callable[[Any], Awaitable[str | None]]
+    resolve_store: Callable[[Any], Awaitable[str | None]] | None = None
     handlers: dict[str, Handler] = field(default_factory=lambda: HANDLERS)
     error_pause_seconds: float = ERROR_PAUSE_SECONDS
     stopping: asyncio.Event = field(default_factory=asyncio.Event)
@@ -103,8 +104,10 @@ class Worker:
     secrets: tuple[str, ...] = ()
     lock_refresh_seconds: float | None = None
     pruned: bool = False
-    on_start: Callable[[Any, str], Awaitable[None]] | None = None
-    started: bool = False
+    ensure_periodic: Callable[[Any], Awaitable[None]] | None = None
+    ensure_seconds: float = ENSURE_PERIODIC_SECONDS
+    ensured_at: datetime | None = None
+    store_active: Callable[[Any, str], Awaitable[bool]] | None = None
     poll_seconds: int = field(
         default_factory=lambda: REGISTRY["system.worker_poll_seconds"].default
     )
@@ -117,18 +120,15 @@ class Worker:
 
     async def run_once(self) -> int:
         async with self.unit_of_work() as session:
-            if self.store_id is None:
-                self.store_id = await self.resolve_store(session)
-            if self.store_id is None:
-                return 0
-            if not self.started and self.on_start is not None:
-                await self.on_start(session, self.store_id)
-            self.started = True
-            settings = self.settings(session)
-            self.poll_seconds = await settings.get("system.worker_poll_seconds", self.store_id)
-            timeout = await settings.get("system.job_lock_timeout_seconds", self.store_id)
-            max_attempts = await settings.get("system.job_max_attempts", self.store_id)
             now = self.clock.now()
+            if self.ensure_periodic is not None and self.ensure_due(now):
+                await self.ensure_periodic(session)
+                self.ensured_at = now
+            if self.store_id is None and self.resolve_store is not None:
+                self.store_id = await self.resolve_store(session)
+            self.poll_seconds = await self.tuning(session, "system.worker_poll_seconds")
+            timeout = await self.tuning(session, "system.job_lock_timeout_seconds")
+            max_attempts = await self.tuning(session, "system.job_max_attempts")
             stale_before = now - timedelta(seconds=timeout)
             repo = self.jobs(session)
             for expired in await repo.expire(now, stale_before, max_attempts, LOCK_EXPIRED):
@@ -143,6 +143,23 @@ class Worker:
         for job in claimed:
             await self.process(job)
         return len(claimed)
+
+    def ensure_due(self, now: datetime) -> bool:
+        if self.ensured_at is None:
+            return True
+        return (now - self.ensured_at).total_seconds() >= self.ensure_seconds
+
+    # AI-CONTEXT: worker tuning comes from the fallback shop if one exists, else registry defaults.
+    async def tuning(self, session: Any, key: str) -> Any:
+        if self.store_id is None:
+            return REGISTRY[key].default
+        return await self.settings(session).get(key, self.store_id)
+
+    async def paused(self, job: Job) -> bool:
+        if job.kind not in PERIODIC_KINDS or self.store_active is None:
+            return False
+        async with self.unit_of_work() as session:
+            return not await self.store_active(session, job.store_id)
 
     async def refresh_lock(self, job: Job) -> None:
         while True:
@@ -164,7 +181,10 @@ class Worker:
         try:
             if handler is None:
                 raise UnknownJobKind(fields={"kind": "unknown"})
-            await handler(job.payload, context)
+            if await self.paused(job):
+                logger.info("job skipped id=%s kind=%s: shop inactive", job.id, job.kind)
+            else:
+                await handler(job.payload, context)
         except Exception as failure:
             error = self.describe(failure)
         finally:

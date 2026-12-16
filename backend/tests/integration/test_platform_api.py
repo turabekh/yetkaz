@@ -341,3 +341,47 @@ async def test_every_platform_change_writes_an_audit_row_without_the_password(
         assert OWNER_PASSWORD not in str(row.after)
         assert NEW_PASSWORD not in str(row.after)
         assert PASSWORD not in str(row.after)
+
+
+async def test_platform_health_requires_the_platform_sign_in(application, client, store_id):
+    assert (await client.get("/api/platform/health")).status_code == 401
+
+
+async def test_platform_health_reports_global_worker_queue_and_shop_numbers(
+    admin, db_session, store_id, clock
+):
+    from sqlalchemy import update
+
+    from app.core.accounts.entities import Store
+    from app.core.ids import new_id
+    from app.core.jobs.entities import JobStatus, WorkerHeartbeat
+    from app.core.jobs.service import JobsService
+    from app.infra.db.models import JobRow
+    from app.infra.db.repos.accounts import SqlStoreRepo
+    from app.infra.db.repos.jobs import SqlHeartbeatRepo, SqlJobRepo
+
+    before = (await admin.get("/api/platform/health")).json()
+    assert before["shops"]["active"] >= 1
+    closed = Store(new_id(), "Closed", f"closed-{new_id()[-12:]}")
+    stores = SqlStoreRepo(db_session)
+    await stores.add(closed)
+    await stores.set_active(closed.id, False)
+    jobs = JobsService(SqlJobRepo(db_session), clock)
+    await jobs.enqueue("system.noop", {}, store_id)
+    await jobs.enqueue("system.noop", {}, closed.id)
+    broken = await jobs.enqueue("system.noop", {}, closed.id)
+    await db_session.execute(
+        update(JobRow).where(JobRow.id == broken.id).values(status=JobStatus.FAILED.value)
+    )
+    await SqlHeartbeatRepo(db_session).beat(WorkerHeartbeat("test-health", clock.now(), 2, "v1"))
+    response = await admin.get("/api/platform/health")
+    assert response.status_code == 200
+    after = response.json()
+    assert after["worker"]["alive"] is True
+    assert after["worker"]["last_seen"] is not None
+    assert after["queue"]["pending"] == before["queue"]["pending"] + 2
+    assert after["queue"]["failed"] == before["queue"]["failed"] + 1
+    assert after["shops"] == {
+        "active": before["shops"]["active"],
+        "inactive": before["shops"]["inactive"] + 1,
+    }

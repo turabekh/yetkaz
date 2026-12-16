@@ -151,6 +151,20 @@ def schedule_on_start(clock: Clock) -> Any:
     return on_start
 
 
+def ensure_periodic_jobs(clock: Clock) -> Any:
+    ensure_shop = schedule_on_start(clock)
+
+    async def ensure(session: Any) -> None:
+        for store_id in await SqlStoreRepo(session).active_ids():
+            await ensure_shop(session, store_id)
+
+    return ensure
+
+
+async def store_is_active(session: Any, store_id: str) -> bool:
+    return await SqlStoreRepo(session).is_active(store_id)
+
+
 def build_worker(
     database_url: str,
     worker_id: str | None = None,
@@ -170,6 +184,7 @@ def build_worker(
         resolve_store=main_store,
         handlers=worker_handlers(clock, messenger or build_messenger()),
         secrets=secret_values(ProcessEnvironment()),
-        on_start=schedule_on_start(clock),
+        ensure_periodic=ensure_periodic_jobs(clock),
+        store_active=store_is_active,
     )
     return worker, engine

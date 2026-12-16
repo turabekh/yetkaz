@@ -213,7 +213,7 @@ def wired_worker(engine, store, clock, name, handlers=None):
         settings=settings_service_factory(clock, FakeEnvironment()),
         resolve_store=resolve,
         handlers=handlers or worker_handlers(clock, FakeMessenger()),
-        on_start=schedule_on_start(clock),
+        ensure_periodic=lambda session: schedule_on_start(clock)(session, store),
     )
 
 

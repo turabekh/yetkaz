@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, Field
 
 from app.api.deps import DbSession
+from app.core.jobs.service import worker_status
 from app.core.tenancy.platform import (
     PlatformAdminAccount,
     PlatformNotHere,
@@ -201,3 +202,41 @@ async def set_owner_password(
     shop_id: str, body: OwnerPasswordIn, admin: PlatformAdmin, platform: Platform
 ) -> None:
     await platform.set_owner_password(admin, shop_uuid(shop_id), body.password)
+
+
+class WorkerHealthOut(BaseModel):
+    alive: bool
+    last_seen: datetime | None
+
+
+class QueueHealthOut(BaseModel):
+    pending: int
+    failed: int
+
+
+class ShopTotalsOut(BaseModel):
+    active: int
+    inactive: int
+
+
+class PlatformHealthOut(BaseModel):
+    worker: WorkerHealthOut
+    queue: QueueHealthOut
+    shops: ShopTotalsOut
+
+
+@router.get("/health", response_model=PlatformHealthOut)
+async def health(request: Request, admin: PlatformAdmin, session: DbSession) -> PlatformHealthOut:
+    probe = request.app.state.health_probe(session)
+    heartbeat = await probe.worker()
+    active, inactive = await probe.shop_counts()
+    return PlatformHealthOut(
+        worker=WorkerHealthOut(
+            alive=worker_status(heartbeat, request.app.state.clock.now()) == "ok",
+            last_seen=heartbeat.last_seen if heartbeat else None,
+        ),
+        queue=QueueHealthOut(
+            pending=await probe.queue_depth() or 0, failed=await probe.failed_jobs()
+        ),
+        shops=ShopTotalsOut(active=active, inactive=inactive),
+    )
