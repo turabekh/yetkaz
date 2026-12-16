@@ -29,7 +29,7 @@ onUnmounted(() => {
       icon="o_replay"
       :block="block"
       :icon-only="compact"
-      :variant="variant ?? (compact ? 'quiet' : 'secondary')"      :loading="busy"
+ :variant="variant ?? (compact ? 'quiet' : 'secondary')"      :loading="busy"
       :disabled="buyAgain.reorderingId !== null"
       :label="busy ? t('buyAgain.reordering') : t('buyAgain.reorder')"
       type="button"
