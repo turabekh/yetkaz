@@ -48,6 +48,7 @@ class AppSettings(BaseSettings):
     platform_host: str = ""
     platform_admin_username: str = ""
     platform_admin_password: str = ""
+    site_address: str = ""
 
     @property
     def secure_cookies(self) -> bool:

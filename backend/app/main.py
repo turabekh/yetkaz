@@ -45,6 +45,7 @@ from app.api.flags import router as flags_router
 from app.api.health import router as health_router
 from app.api.impersonation import ImpersonationAuditMiddleware
 from app.api.impersonation import router as impersonation_router
+from app.api.internal import router as internal_router
 from app.api.orders.router import checkout_router
 from app.api.orders.router import router as orders_router
 from app.api.payme import payme_router
@@ -64,6 +65,7 @@ from app.api.upload_limit import UploadLimitMiddleware
 from app.api.voice.router import router as voice_router
 from app.core.clock import Clock, SystemClock
 from app.core.dev.service import DevService
+from app.core.tenancy.certificates import CertificateHosts
 from app.core.tenancy.resolver import (
     DEFAULT_TENANT_CACHE_SECONDS,
     TenantCache,
@@ -216,6 +218,13 @@ def create_app(
         settings.platform_base_domain,
         settings.tenant_fallback_slug,
         tenant_cache,
+        settings.platform_host,
+    )
+    application.state.certificate_hosts = lambda session: CertificateHosts(
+        TenantStoreRepo(session),
+        settings.site_address,
+        settings.platform_base_domain,
+        settings.platform_host,
     )
     hasher = Argon2Hasher()
     throttle = InMemoryLoginThrottle()
@@ -320,6 +329,7 @@ def create_app(
     install_error_handlers(application)
     install_import_handlers(application)
     application.include_router(health_router)
+    application.include_router(internal_router)
     application.include_router(platform_router)
     application.include_router(click_router)
     application.include_router(payme_router)

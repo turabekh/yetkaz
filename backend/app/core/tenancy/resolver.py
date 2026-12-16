@@ -58,6 +58,7 @@ class TenantResolver:
     base_domain: str = ""
     fallback_slug: str = "main"
     cache: TenantCache | None = None
+    platform_host: str = ""
 
     async def store_id(self, raw_host: str | None) -> str:
         host = normalise_host(raw_host)
@@ -76,12 +77,19 @@ class TenantResolver:
         return found
 
     async def find(self, host: str) -> Store | None:
+        if host and host == normalise_host(self.platform_host):
+            return None
         store = await self.stores.by_host(host) if host else None
         if store is not None:
             return store
-        label = base_domain_label(host, self.base_domain)
-        if label is not None:
-            return await self.stores.get_by_slug(label)
+        base = normalise_host(self.base_domain)
+        if base and host == "www." + base:
+            store = await self.stores.by_host(base)
+            if store is not None:
+                return store
+        elif base and host.endswith("." + base):
+            label = base_domain_label(host, base)
+            return await self.stores.get_by_slug(label) if label is not None else None
         if self.fallback_slug:
             return await self.stores.get_by_slug(self.fallback_slug)
         return None

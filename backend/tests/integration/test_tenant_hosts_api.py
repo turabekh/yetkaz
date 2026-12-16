@@ -47,7 +47,16 @@ RESOLVER_CASES = [
     ("ali.shops.test", "shops.test", "", "id-ali"),
     ("Ali.Shops.Test:443", "shops.test", "", "id-ali"),
     ("anything.else", "shops.test", "main", "id-main"),
-    ("deep.ali.shops.test", "shops.test", "main", "id-main"),
+    ("deep.ali.shops.test", "shops.test", "main", None),
+    ("deep.ali.shops.test", "shops.test", "", None),
+    ("nobody.shops.test", "shops.test", "", None),
+    ("shops.test", "shops.test", "main", "id-main"),
+    ("shops.test", "shops.test", "", None),
+    ("www.shops.test", "shops.test", "main", "id-main"),
+    ("WWW.Shops.Test:443", "shops.test", "main", "id-main"),
+    ("www.shops.test", "shops.test", "", None),
+    ("notshops.test", "shops.test", "main", "id-main"),
+    ("nobody.shops.test", "", "main", "id-main"),
     ("anything.else", "shops.test", "", None),
     ("nobody.shops.test", "shops.test", "main", None),
     ("sam.example", "shops.test", "main", None),
@@ -66,6 +75,38 @@ async def test_resolver_rules_domain_then_base_label_then_fallback(host, base, f
         assert raised.value.status == 404
     else:
         assert await resolver.store_id(host) == expected
+
+
+async def test_www_of_the_base_domain_serves_the_shop_that_owns_the_apex_domain():
+    stores = fake_stores()
+    stores.hosts["shops.test"] = "ali"
+    resolver = TenantResolver(stores, "shops.test", "main")
+    assert await resolver.store_id("shops.test") == "id-ali"
+    assert await resolver.store_id("www.shops.test") == "id-ali"
+
+
+async def test_a_custom_domain_under_the_base_domain_wins_over_the_slug_rule():
+    stores = fake_stores()
+    stores.hosts["deep.ali.shops.test"] = "ali"
+    resolver = TenantResolver(stores, "shops.test", "main")
+    assert await resolver.store_id("deep.ali.shops.test") == "id-ali"
+
+
+PLATFORM_HOST_CASES = [
+    ("admin.shops.test", "admin.shops.test"),
+    ("Admin.Shops.Test:443", "admin.shops.test"),
+    ("ali.shops.test", "ali.shops.test"),
+    ("ali.example", "ali.example"),
+    ("platform.else", "platform.else"),
+]
+
+
+@pytest.mark.parametrize(("host", "platform_host"), PLATFORM_HOST_CASES)
+async def test_the_platform_host_is_never_a_shop(host, platform_host):
+    resolver = TenantResolver(fake_stores(), "shops.test", "main", platform_host=platform_host)
+    with pytest.raises(UnknownHost):
+        await resolver.store_id(host)
+    assert await resolver.store_id("anything.else") == "id-main"
 
 
 def test_host_is_normalised_lowercase_without_port_or_trailing_dot():

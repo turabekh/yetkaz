@@ -1,9 +1,17 @@
 {
 	email "{$ACME_EMAIL}"
+	on_demand_tls {
+		ask http://py:8042/api/internal/tls-check
+	}
 }
 
-{$SITE_ADDRESS} {
+(app) {
 	encode zstd gzip
+
+	@internal path /api/internal /api/internal/*
+	handle @internal {
+		respond 404
+	}
 
 	@api path /api /api/*
 	handle @api {
@@ -42,4 +50,15 @@
 		rewrite @page {file_match.relative}
 		file_server
 	}
+}
+
+{$SITE_ADDRESS} {
+	import app
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	import app
 }

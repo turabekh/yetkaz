@@ -29,7 +29,7 @@ Generate secrets with `openssl rand -hex 32`. `POSTGRES_PASSWORD` must be hex (l
 
 | Variable | Required | Example or default | What it does |
 |---|---|---|---|
-| `SITE_ADDRESS` | yes | `shop.example.com` | The domain, without `https://` and without a path. Caddy issues a Let's Encrypt certificate for it. `localhost` uses Caddy's own local certificate (for a test run only). The bot webhook address is built from it. |
+| `SITE_ADDRESS` | yes | `shop.example.com` | The domain, without `https://` and without a path. Caddy issues a Let's Encrypt certificate for it. The API also receives it, so that a certificate for this host is always allowed (see Several shops on one domain). `localhost` uses Caddy's own local certificate (for a test run only). The bot webhook address is built from it. |
 | `ACME_EMAIL` | no | `admin@example.com` | E-mail for the Let's Encrypt account (expiry warnings). Empty works. |
 | `HTTP_PORT` | no | `80` | Host port for HTTP. Change only for a local test run. |
 | `HTTPS_PORT` | no | `443` | Host port for HTTPS. Change only for a local test run. |
@@ -185,3 +185,41 @@ The first command prints a row count and the second lists files.
 - Android app shell: build it with `YETKAZ_APP_URL=https://<domain>` (see `docs/ANDROID.md`).
 - Uploads: the proxy accepts request bodies up to 25 MB on `/api`; the API applies its own smaller limits per upload type.
 - Restart after a server reboot is automatic (`restart: unless-stopped`), provided Docker itself starts on boot: `sudo systemctl enable docker`.
+
+## Several shops on one domain
+
+One deployment serves many shops. With the domain `savatchi.com`: the first shop (`main`) stays on `savatchi.com` and `www.savatchi.com`, every other shop gets `<slug>.savatchi.com`, the platform area is `admin.savatchi.com`. The address in `SITE_ADDRESS` keeps working unchanged. Certificates for every host other than `SITE_ADDRESS` are issued on the first visit; before issuing, the proxy asks the API (`/api/internal/tls-check`, reachable only inside the Docker network) and gets a yes only for `SITE_ADDRESS`, the base domain and its `www`, `PLATFORM_HOST`, `<slug>.<base domain>` of an active shop and the custom domains of active shops.
+
+1. DNS at the registrar of `savatchi.com`. Delete the old records that point elsewhere, then add three A records, all to the server IP:
+
+   | Type | Name | Value |
+   |---|---|---|
+   | A | `@` | server IP |
+   | A | `www` | server IP |
+   | A | `*` | server IP |
+
+2. Add these lines to `.env` on the server (you edit this file by hand; nothing else writes to it):
+
+   ```
+   PLATFORM_BASE_DOMAIN=savatchi.com
+   PLATFORM_HOST=admin.savatchi.com
+   PLATFORM_ADMIN_USERNAME=<your sign-in name>
+   PLATFORM_ADMIN_PASSWORD=<at least 12 characters>
+   ```
+
+   Leave `SITE_ADDRESS` and `TENANT_FALLBACK_SLUG` as they are.
+3. Update: `git pull && docker compose -f docker-compose.prod.yml build && docker compose -f docker-compose.prod.yml up -d` (take a backup first, see Update checklist).
+4. Check:
+   - `https://savatchi.com` and `https://www.savatchi.com` show the first shop.
+   - `https://admin.savatchi.com/platform` shows the platform sign-in.
+   - Create a shop with the slug `demo` in the platform area; `https://demo.savatchi.com` then works. Its certificate is issued on the first visit, so the first load takes a few seconds.
+   - `https://nobody.savatchi.com` does not open (no certificate is issued for a name that is not a shop).
+   - Plain `http://` addresses redirect to `https://`.
+5. Custom domain for a shop: the shop owner adds an A record for their domain to the server IP; the platform owner adds that domain to the shop in the platform area. The certificate is issued on the first visit.
+
+Limits worth knowing:
+
+- Let's Encrypt issues about 50 new certificates per registered domain per week. More than about 50 new shops a week on `*.savatchi.com` needs one wildcard certificate obtained through a DNS challenge instead. That is not set up.
+- A subdomain of the base domain that is not an active shop gets no certificate and no shop; it never falls back to the first shop.
+- The platform host is never a shop: shop pages do not work on `admin.savatchi.com`, only `/platform`.
+- A deactivated shop keeps the certificate it already has until it expires, but the API answers 404 on its hosts.
