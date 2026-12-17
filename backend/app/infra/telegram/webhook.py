@@ -9,12 +9,13 @@ from aiogram import Bot, Dispatcher
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler
 from aiohttp import web
 
+from app.core.telegram.status import SHOP_WEBHOOK_PREFIX
+
 log = logging.getLogger("app.bot")
 HEALTH_PATH = "/healthz"
 SECRET_PURPOSE = b"yetkaz.telegram.webhook.v1"
 WEBHOOK_HOST = "0.0.0.0"
 SECRET_HEADER = "X-Telegram-Bot-Api-Secret-Token"
-SHOP_WEBHOOK_PREFIX = "/telegram/webhook"
 
 
 def webhook_secret(secret_key: str) -> str:

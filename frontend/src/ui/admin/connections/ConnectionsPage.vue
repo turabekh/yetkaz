@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
           </ol>
         </div>
 
-        <p v-if="card.flagNote" class="connection-card__note" data-test="connection-flag-note">
+        <p v-if="card.flagNote" class="connection-card__note connection-card__note--flag" data-test="connection-flag-note">
           <q-icon name="o_toggle_on" size="16px" />
           <span>{{ t(`connections.flagNote.${card.id}`) }}</span>
           <router-link to="/admin/flags" class="connection-card__link">{{ t('connections.flagsLink') }}</router-link>
@@ -266,6 +266,8 @@ onBeforeUnmount(() => {
 .connection-card__state--error { color: var(--danger); }
 .connection-card__state--off { color: var(--ink-2); }
 .connection-card__note { color: var(--ink-2); font-size: var(--text-xs); }
+.connection-card__note--flag { display: grid; grid-template-columns: auto 1fr; }
+.connection-card__note--flag .connection-card__link { grid-column: 2; }
 .connection-card__error { color: var(--danger); }
 .connection-card__saved { color: var(--primary); }
 .connection-card__link { display: inline-flex; align-items: center; min-height: var(--touch); color: var(--primary); font-weight: 600; }

@@ -5,6 +5,7 @@ from typing import Any, Protocol
 from app.core.settings.entities import SOURCE_ENVIRONMENT, SOURCE_NONE, SOURCE_SHOP
 
 TOKEN_KEY = "telegram.bot_token"
+SHOP_WEBHOOK_PREFIX = "/telegram/webhook"
 STATE_OK = "ok"
 STATE_PENDING = "pending"
 STATE_ERROR = "error"
@@ -32,6 +33,10 @@ class BotStatusRepo(Protocol):
     async def delete(self, store_id: str) -> None: ...
 
 
+def is_shop_webhook(url: str | None) -> bool:
+    return f"{SHOP_WEBHOOK_PREFIX}/" in (url or "")
+
+
 @dataclass(frozen=True)
 class TelegramStatusView:
     token_set: bool
@@ -55,7 +60,11 @@ class TelegramStatusService:
         source = SOURCE_ENVIRONMENT if setting.source == SOURCE_ENVIRONMENT else SOURCE_SHOP
         status = await self.repo.get(store_id)
         changed = setting.updated_at
-        if status is None or (changed is not None and changed > status.checked_at):
+        if (
+            status is None
+            or (changed is not None and changed > status.checked_at)
+            or (source == SOURCE_ENVIRONMENT and is_shop_webhook(status.webhook_url))
+        ):
             return TelegramStatusView(True, source, webhook=STATE_PENDING)
         return TelegramStatusView(
             True,

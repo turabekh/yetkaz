@@ -1,9 +1,10 @@
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from typing import Any
+from urllib.parse import urlsplit
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramNetworkError, TelegramServerError, TelegramUnauthorizedError
@@ -15,7 +16,13 @@ from app.core.accounts.telegram_link import TelegramLinkService
 from app.core.clock import Clock, SystemClock
 from app.core.messaging.ports import Messenger
 from app.core.telegram.service import CallbackService, TelegramChatService
-from app.core.telegram.status import STATE_OK, BotStatus
+from app.core.telegram.status import (
+    STATE_OK,
+    STATE_PENDING,
+    TOKEN_KEY,
+    BotStatus,
+    TelegramStatusService,
+)
 from app.core.tenancy.links import default_host
 from app.core.voice.intake import VoiceIntakeService
 from app.infra.accounts import settings_service_factory, telegram_link_service_factory
@@ -139,22 +146,39 @@ async def fallback_store_id(unit_of_work: Any) -> str:
     return store_id
 
 
-def shop_targets(unit_of_work: Any, clock: Clock, fallback: str) -> Any:
+def shop_targets(
+    unit_of_work: Any,
+    clock: Clock,
+    fallback: str,
+    main_token: str,
+    main_url: str,
+    report_main: Callable[[], Awaitable[None]],
+) -> Any:
     settings = settings_service_factory(clock)
 
     async def targets() -> list[ShopTarget]:
         found: list[ShopTarget] = []
+        main_unreported = False
         async with unit_of_work() as session:
             stores = SqlStoreRepo(session)
             base = get_settings().platform_base_domain
             for store_id in await stores.active_ids():
-                if store_id == fallback:
+                token = str(await settings(session).get(TOKEN_KEY, store_id) or "").strip()
+                status = TelegramStatusService(SqlBotStatusRepo(session), settings(session))
+                unreported = (await status.view(store_id)).webhook == STATE_PENDING
+                if store_id == fallback and token == main_token:
+                    main_unreported = unreported
                     continue
-                token = str(await settings(session).get("telegram.bot_token", store_id) or "")
                 slug = await stores.slug_of(store_id)
-                host = await default_host(stores, base, store_id)
+                host = (
+                    urlsplit(main_url).netloc
+                    if store_id == fallback
+                    else await default_host(stores, base, store_id)
+                )
                 if usable_token(token) and slug and host:
-                    found.append(ShopTarget(store_id, slug, host, token.strip()))
+                    found.append(ShopTarget(store_id, slug, host, token, unreported))
+        if main_unreported:
+            await report_main()
         return found
 
     return targets
@@ -172,8 +196,13 @@ def status_writers(unit_of_work: Any) -> tuple[Any, Any]:
     return save, clear
 
 
-def build_fleet(unit_of_work: Any, clock: Clock, fallback: str, secret_key: str) -> BotFleet:
+def build_fleet(
+    unit_of_work: Any, clock: Clock, fallback: str, secret_key: str, bot: Bot, main_url: str
+) -> BotFleet:
     save, clear = status_writers(unit_of_work)
+
+    async def report_main() -> None:
+        await record_fallback_status(unit_of_work, clock, fallback, bot, main_url)
 
     def dispatcher_for(store_id: str, bot: Any) -> Any:
         return build_dispatcher(
@@ -181,7 +210,7 @@ def build_fleet(unit_of_work: Any, clock: Clock, fallback: str, secret_key: str)
         )
 
     return BotFleet(
-        shop_targets(unit_of_work, clock, fallback),
+        shop_targets(unit_of_work, clock, fallback, bot.token, main_url, report_main),
         Bot,
         dispatcher_for,
         secret_key,
@@ -295,7 +324,7 @@ async def run_bot(
                     webhook_port,
                     webhook_secret(secret_key),
                     stop,
-                    fleet=build_fleet(unit_of_work, clock, store_id, secret_key),
+                    fleet=build_fleet(unit_of_work, clock, store_id, secret_key, bot, webhook_url),
                 )
             else:
                 await clear_webhook(bot)

@@ -11,7 +11,7 @@ def fallback_shop_resolved_without_a_database(monkeypatch: pytest.MonkeyPatch) -
 
 @pytest.fixture(autouse=True)
 def fleet_without_a_database(monkeypatch: pytest.MonkeyPatch) -> None:
-    def no_shops(unit_of_work: object, clock: object, fallback: str) -> object:
+    def no_shops(*args: object) -> object:
         async def targets() -> list:
             return []
 

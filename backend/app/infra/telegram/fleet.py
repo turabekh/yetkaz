@@ -13,11 +13,11 @@ from app.core.clock import Clock
 from app.core.telegram.status import (
     ERROR_FAILED,
     ERROR_REJECTED,
+    SHOP_WEBHOOK_PREFIX,
     STATE_ERROR,
     STATE_OK,
     BotStatus,
 )
-from app.infra.telegram.webhook import SHOP_WEBHOOK_PREFIX
 
 log = logging.getLogger("app.bot")
 SHOP_SECRET_PURPOSE = b"yetkaz.telegram.webhook.shop.v1:"
@@ -46,6 +46,7 @@ class ShopTarget:
     slug: str
     host: str
     token: str
+    unreported: bool = False
 
 
 @dataclass
@@ -57,6 +58,7 @@ class ShopBot:
     fingerprint: str
     secret: str
     url: str
+    username: str | None
 
 
 @dataclass
@@ -114,9 +116,12 @@ class BotFleet:
         url = shop_webhook_url(target.host, target.slug)
         current = self.bots.get(target.store_id)
         if current and (current.fingerprint, current.url, current.slug) == (mark, url, target.slug):
+            if target.unreported:
+                await self.save_ok(current)
             return
         failure = self.failures.get(target.store_id)
-        if failure and failure.fingerprint == mark and self.clock.now() < failure.retry_at:
+        waiting = failure is not None and self.clock.now() < failure.retry_at
+        if failure and failure.fingerprint == mark and waiting and not target.unreported:
             return
         if current is not None:
             del self.bots[target.store_id]
@@ -142,19 +147,23 @@ class BotFleet:
             await self.failed(target, mark, url, failure, exc)
             return
         self.failures.pop(target.store_id, None)
-        self.bots[target.store_id] = ShopBot(
-            target.store_id, target.slug, bot, dispatcher, mark, secret, url
+        entry = ShopBot(
+            target.store_id,
+            target.slug,
+            bot,
+            dispatcher,
+            mark,
+            secret,
+            url,
+            getattr(me, "username", None),
         )
+        self.bots[target.store_id] = entry
         log.info("bot registered for shop %s", target.slug)
+        await self.save_ok(entry)
+
+    async def save_ok(self, entry: ShopBot) -> None:
         await self.save_status(
-            BotStatus(
-                target.store_id,
-                getattr(me, "username", None),
-                url,
-                STATE_OK,
-                None,
-                self.clock.now(),
-            )
+            BotStatus(entry.store_id, entry.username, entry.url, STATE_OK, None, self.clock.now())
         )
 
     async def failed(
