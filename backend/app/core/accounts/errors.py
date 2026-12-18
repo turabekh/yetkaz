@@ -39,7 +39,7 @@ class ForbiddenRole(Forbidden):
 
 class PasswordTooShort(ValidationFailed):
     code = "auth.password_too_short"
-    default_message = "The password must have at least 12 characters."
+    default_message = "The password is too short."
 
     def __init__(self) -> None:
         super().__init__(fields={"password": "too_short"})
@@ -153,7 +153,7 @@ class PhoneTaken(Conflict):
 
 class PasswordWeak(ValidationFailed):
     code = "account.password_weak"
-    default_message = "The password must have 8 to 128 characters."
+    default_message = "The password must have 6 to 128 characters."
 
     def __init__(self) -> None:
         super().__init__(fields={"password": "weak"})
