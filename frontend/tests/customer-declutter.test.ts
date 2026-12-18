@@ -85,6 +85,8 @@ describe('AccountLinks', () => {
     expect(wrapper.get('[data-test="account-addresses-link"]').text()).toContain('Manzillarim')
     expect(wrapper.get('[data-test="account-orders-link"]').attributes('href')).toBe('/orders')
     expect(wrapper.get('[data-test="account-orders-link"]').text()).toContain('Buyurtmalarim')
+    expect(wrapper.get('[data-test="account-share-link"]').attributes('href')).toBe('/share')
+    expect(wrapper.get('[data-test="account-share-link"]').text()).toContain('Doʻstlarga ulashish')
     const staff = wrapper.get('[data-test="staff-sign-in-link"]')
     expect(staff.attributes('href')).toBe('/login')
     expect(staff.text()).toContain('Xodimlar uchun kirish')

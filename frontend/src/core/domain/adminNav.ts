@@ -35,6 +35,7 @@ export const adminNav: readonly AdminNavItem[] = [
   { name: 'admin-stock-adjust', to: '/admin/stock/adjust', labelKey: 'adminNav.stockAdjust', icon: 'o_remove_shopping_cart', roles: adminRoles, group: 'stock' },
   { name: 'admin-stocktakes', to: '/admin/stocktakes', labelKey: 'adminNav.stocktakes', icon: 'o_fact_check', roles: adminRoles, group: 'stock' },
   { name: 'admin-reports', to: '/admin/reports', labelKey: 'adminNav.reports', icon: 'o_bar_chart', roles: adminRoles, group: 'sales' },
+  { name: 'admin-share', to: '/admin/share', labelKey: 'adminNav.share', icon: 'o_qr_code_2', roles: adminRoles, group: 'sales' },
   { name: 'admin-categories', to: '/admin/categories', labelKey: 'adminNav.categories', icon: 'o_category', roles: adminRoles, group: 'catalog' },
   { name: 'admin-delivery-zones', to: '/admin/delivery-zones', labelKey: 'adminNav.deliveryZones', icon: 'o_map', roles: adminRoles, group: 'system' },
   { name: 'admin-branding', to: '/admin/branding', labelKey: 'adminNav.branding', icon: 'o_palette', roles: adminRoles, group: 'system' },

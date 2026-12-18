@@ -20,6 +20,11 @@ const showStaffLink = !isInTelegram() && !isAndroidShell(currentUserAgent())
       <span class="account-links__text">{{ t('orders.myOrders') }}</span>
       <q-icon name="o_chevron_right" size="20px" class="account-links__chevron" />
     </router-link>
+    <router-link to="/share" class="account-links__row" data-test="account-share-link">
+      <q-icon name="o_qr_code_2" size="22px" />
+      <span class="account-links__text">{{ t('share.open') }}</span>
+      <q-icon name="o_chevron_right" size="20px" class="account-links__chevron" />
+    </router-link>
     <router-link v-if="showStaffLink" :to="loginPath" class="account-links__row account-links__row--quiet" data-test="staff-sign-in-link">
       <q-icon name="o_badge" size="22px" />
       <span class="account-links__text">{{ t('customerNav.staffSignIn') }}</span>

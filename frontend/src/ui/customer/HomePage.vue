@@ -85,6 +85,11 @@ onMounted(() => {
         <CategoryTiles :tiles="categories" />
       </CatalogStatus>
     </section>
+
+    <router-link to="/share" class="home__share" data-test="home-share">
+      <q-icon name="o_qr_code_2" size="20px" />
+      <span>{{ t('share.open') }}</span>
+    </router-link>
   </q-page>
 </template>
 
@@ -92,6 +97,8 @@ onMounted(() => {
 .home { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-5); }
 .home__address { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); text-decoration: none; align-self: flex-start; max-width: 100%; }
 .home__tagline { margin: 0; font-size: var(--text-sm); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home__share { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--touch); align-self: center; padding: 0 var(--space-3); color: var(--primary); font-size: var(--text-sm); font-weight: 700; text-decoration: none; }
+.home__share:focus-visible { outline: 2px solid var(--primary); }
 .home__address:focus-visible { outline: 2px solid var(--primary); }
 .home__address-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .home__mic { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--primary); color: var(--ink-inverse); }
