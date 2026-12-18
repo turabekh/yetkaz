@@ -12,6 +12,10 @@ def normalise_phone(raw: str) -> str:
     text = SEPARATORS.sub("", raw.strip())
     if len(text) > 20:
         raise PhoneInvalid()
+    if text.startswith("00" + COUNTRY_CODE):
+        text = "+" + text[2:]
+    elif len(text) == NATIONAL_DIGITS + 1 and text.startswith("0"):
+        text = text[1:]
     if text.startswith("+"):
         if not text.startswith("+" + COUNTRY_CODE):
             raise PhoneInvalid()

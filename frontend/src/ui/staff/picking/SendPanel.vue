@@ -9,6 +9,8 @@ import { translateErrorCode } from '../../../core/i18n/errors'
 import { useCourierStore } from '../../../core/stores/courier'
 import { assignDisabledCode, outsidePending, useOrderSendStore } from '../../../core/stores/orderSend'
 import AppButton from '../../base/AppButton.vue'
+import PhoneInput from '../../base/PhoneInput.vue'
+import { phoneToSend } from '../../../core/domain/phone'
 import StatusPill from '../../base/StatusPill.vue'
 import SelfDeliverButton from '../courier/SelfDeliverButton.vue'
 
@@ -45,7 +47,7 @@ const smsHref = computed(() => (summary.value?.provider === 'outside' && summary
 const actionError = computed(() => (store.actionError && store.actionError !== assignDisabledCode ? translateErrorCode(t, store.actionError) : ''))
 
 async function sendOutside() {
-  if (!(await store.sendOutside(outsideName.value, outsidePhone.value))) return
+  if (!(await store.sendOutside(outsideName.value, phoneToSend(outsidePhone.value)))) return
   outsideName.value = ''
   outsidePhone.value = ''
 }
@@ -159,7 +161,7 @@ watch(() => props.orderId, (id) => {
         </label>
         <label class="send__field">
           <span>{{ t('assignChoice.phoneLabel') }}</span>
-          <input v-model="outsidePhone" type="tel" inputmode="tel" autocomplete="off" maxlength="20" :placeholder="t('assignChoice.phonePlaceholder')" data-test="send-outside-phone" @keydown.enter.prevent="sendOutside()">
+          <PhoneInput v-model="outsidePhone" autocomplete="off" data-test="send-outside-phone" @keydown.enter.prevent="sendOutside()" />
         </label>
         <AppButton type="button" size="lg" block icon="o_local_taxi" :label="t('assignChoice.give')" :disabled="busy" :loading="store.pending === outsidePending" data-test="send-outside-submit" @click="sendOutside()" />
       </section>

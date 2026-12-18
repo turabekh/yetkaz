@@ -146,27 +146,35 @@ describe('customer register page', () => {
 
 describe('customer phone field', () => {
   it.each([
-    ['0901234567', '09 012 34 56 7'],
-    ['9012345678', '90 123 45 67 8']
-  ])('shows the inline error for %s and keeps every digit', async (pasted, shown) => {
+    ['0901234567', '90 123 45 67'],
+    ['9012345678', '90 123 45 67'],
+    ['+998 90 123 45 67', '90 123 45 67'],
+    ['998901234567', '90 123 45 67']
+  ])('accepts %s as a complete number without an error', async (pasted, shown) => {
     const fetchFn = vi.fn(async () => json(customerMe, 201))
     vi.stubGlobal('fetch', fetchFn)
     const { wrapper } = await mountPage(RegisterPage, '/account/register')
     await wrapper.get('[data-test="full-name"]').setValue('Zara')
-    await wrapper.get('[data-test="password"]').setValue('long-enough')
-    expect(wrapper.find('[data-test="phone-error"]').exists()).toBe(false)
+    await wrapper.get('[data-test="password"]').setValue('sam123')
     await wrapper.get('[data-test="phone"]').setValue(pasted)
     expect((wrapper.get('[data-test="phone"]').element as HTMLInputElement).value).toBe(shown)
-    expect(wrapper.get('[data-test="phone-error"]').text()).toContain(messages.uz.errors.account.phone_invalid)
-    expect(wrapper.get('[data-test="submit"]').attributes('disabled')).toBeUndefined()
-    expect(wrapper.find('[data-test="account-missing"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="phone-complete"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="phone-left"]').exists()).toBe(false)
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(fetchFn).not.toHaveBeenCalled()
-    expect(wrapper.get('[data-test="account-missing"]').text()).toContain('Telefon raqamingizni toʻliq kiriting')
-    await wrapper.get('[data-test="phone"]').setValue('901234567')
-    expect(wrapper.find('[data-test="phone-error"]').exists()).toBe(false)
+    expect(fetchFn).toHaveBeenCalledTimes(1)
     expect(wrapper.find('[data-test="account-missing"]').exists()).toBe(false)
+  })
+
+  it('counts down the missing digits while the number is typed', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(customerMe, 201)))
+    const { wrapper } = await mountPage(RegisterPage, '/account/register')
+    expect(wrapper.find('[data-test="phone-left"]').exists()).toBe(false)
+    await wrapper.get('[data-test="phone"]').setValue('90123')
+    expect(wrapper.get('[data-test="phone-left"]').text()).toBe('Yana 4 ta raqam')
+    expect(wrapper.find('[data-test="phone-complete"]').exists()).toBe(false)
+    await wrapper.get('[data-test="phone"]').setValue('90123456')
+    expect(wrapper.get('[data-test="phone-left"]').text()).toBe('Yana 1 ta raqam')
   })
 
   it('keeps the register button active and names each missing field in turn', async () => {
@@ -179,18 +187,19 @@ describe('customer phone field', () => {
     await wrapper.get('[data-test="full-name"]').setValue('Zara')
     expect(wrapper.get('[data-test="account-missing"]').text()).toContain('Telefon raqamingizni')
     await wrapper.get('[data-test="phone"]').setValue('901234567')
-    expect(wrapper.get('[data-test="account-missing"]').text()).toContain('kamida 8 belgi')
-    await wrapper.get('[data-test="password"]').setValue('long-enough')
+    expect(wrapper.get('[data-test="account-missing"]').text()).toContain('kamida 6 belgi')
+    await wrapper.get('[data-test="password"]').setValue('12345')
+    expect(wrapper.get('[data-test="account-missing"]').text()).toContain('kamida 6 belgi')
+    await wrapper.get('[data-test="password"]').setValue('123456')
     expect(wrapper.find('[data-test="account-missing"]').exists()).toBe(false)
     expect(fetchFn).not.toHaveBeenCalled()
   })
 
-  it('shows the inline error on the sign-in page too', async () => {
+  it('names the unfinished phone on the sign-in page too', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(customerMe)))
     const { wrapper } = await mountPage(SignInPage, '/account/sign-in')
-    await wrapper.get('[data-test="phone"]').setValue('0901234567')
+    await wrapper.get('[data-test="phone"]').setValue('90123')
     await wrapper.get('[data-test="password"]').setValue('long-enough')
-    expect(wrapper.get('[data-test="phone-error"]').text()).toContain(messages.uz.errors.account.phone_invalid)
     await wrapper.get('form').trigger('submit')
     expect(wrapper.get('[data-test="account-missing"]').text()).toContain('Telefon raqamingizni toʻliq kiriting')
     await wrapper.get('[data-test="phone"]').setValue('901234567')

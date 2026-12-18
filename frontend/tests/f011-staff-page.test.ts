@@ -113,7 +113,7 @@ describe('staff page', () => {
     await wrapper.get('[data-test="staff-role-picker"]').setValue(true)
     await wrapper.get('[data-test="staff-role-operator"]').setValue(true)
     await wrapper.get('[data-test="staff-locale"]').setValue('ru')
-    expect(wrapper.text()).toContain('At least 12 characters')
+    expect(wrapper.text()).toContain('At least 8 characters')
     await wrapper.get('[data-test="staff-panel"]').trigger('submit')
     await flushPromises()
 

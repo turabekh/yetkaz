@@ -28,12 +28,15 @@ PHONE_CASES = [
     ("(90) 123 45 67", "+998901234567"),
     ("+998-33-555-00-11", "+998335550011"),
     (" 901234567 ", "+998901234567"),
+    ("0901234567", "+998901234567"),
+    ("00998 90 123 45 67", "+998901234567"),
 ]
 BAD_PHONES = [
     "",
     "12345",
     "+7 901 234 56 78",
-    "0901234567",
+    "00901234567",
+    "0012345678",
     "+99890123456",
     "9012345678x",
     "٩٠١٢٣٤٥٦٧",
@@ -90,10 +93,15 @@ async def test_register_with_a_taken_phone_is_phone_taken(auth):
         await auth.register_customer("90 123 45 67", CUSTOMER_PASSWORD, "Zara")
 
 
-@pytest.mark.parametrize("password", ["short7!", "x" * 129])
-async def test_register_with_a_password_outside_8_to_128_is_password_weak(auth, password):
+@pytest.mark.parametrize("password", ["five5", "x" * 129])
+async def test_register_with_a_password_outside_6_to_128_is_password_weak(auth, password):
     with pytest.raises(PasswordWeak):
         await auth.register_customer("901234567", password, "Sam")
+
+
+async def test_register_accepts_a_six_character_password(auth):
+    session = await auth.register_customer("901234567", "sam123", "Sam")
+    assert session.user.phone == "+998901234567"
 
 
 @pytest.mark.parametrize(

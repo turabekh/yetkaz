@@ -5,7 +5,11 @@ from typing import Protocol
 
 from app.core.accounts.entities import Role, Store, ThrottleLimits, User
 from app.core.accounts.ports import LoginThrottle, PasswordHasher, RefreshTokenRepo, UserRepo
-from app.core.accounts.service import check_password_rule, normalise_username
+from app.core.accounts.service import (
+    MIN_PASSWORD_LENGTH,
+    check_password_rule,
+    normalise_username,
+)
 from app.core.audit.service import AuditService
 from app.core.clock import Clock
 from app.core.errors import Conflict, DomainError, NotFound, ValidationFailed
@@ -197,7 +201,7 @@ class PlatformService:
         name = normalise_username(username)
         if not name or not password:
             return False
-        check_password_rule(password)
+        check_password_rule(password, MIN_PASSWORD_LENGTH)
         if await self.admins.get_by_username(name) is not None:
             return False
         await self.admins.add(

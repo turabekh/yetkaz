@@ -48,7 +48,8 @@ from app.core.telegram.ports import TelegramChatRepo
 from app.core.tenancy.context import forbid_default_store
 
 MIN_PASSWORD_LENGTH = 12
-CUSTOMER_PASSWORD_MIN = 8
+STAFF_PASSWORD_MIN = 8
+CUSTOMER_PASSWORD_MIN = 6
 CUSTOMER_PASSWORD_MAX = 128
 FULL_NAME_MAX = 100
 PHONE_THROTTLE_PREFIX = "phone:"
@@ -82,8 +83,8 @@ def hash_refresh_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def check_password_rule(password: str) -> None:
-    if len(password) < MIN_PASSWORD_LENGTH:
+def check_password_rule(password: str, minimum: int = STAFF_PASSWORD_MIN) -> None:
+    if len(password) < minimum:
         raise PasswordTooShort()
 
 
@@ -401,7 +402,7 @@ class AuthService:
         )
 
     async def ensure_store_and_owner(self, username: str, password: str) -> User:
-        check_password_rule(password)
+        check_password_rule(password, MIN_PASSWORD_LENGTH)
         store = await self.stores.get_by_slug(self.store_slug)
         if store is None:
             store = Store(id=new_id(), name=DEFAULT_STORE_NAME, slug=self.store_slug)

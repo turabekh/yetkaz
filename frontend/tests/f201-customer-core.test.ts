@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { canonicalPhone, formatNational, formatPhone, hasPhoneProblem, isCompleteNational, nationalDigits } from '../src/core/domain/phone'
+import { canonicalPhone, caretAfterDigits, formatNational, formatPhone, isCompleteNational, nationalDigits, phoneToSend, remainingDigits } from '../src/core/domain/phone'
 import { customerLanding, homeFor, landingAfterLogin, safeNext } from '../src/core/auth/access'
 import { customerErrorKey } from '../src/core/i18n/errors'
 import { messages } from '../src/core/i18n'
@@ -22,8 +22,12 @@ describe('phone formatting', () => {
     ['+998901234567', '90 123 45 67'],
     ['998901234567', '90 123 45 67'],
     ['9012', '90 12'],
-    ['90123456789', '90 123 45 67 89'],
-    ['0901234567', '09 012 34 56 7'],
+    ['90123456789', '90 123 45 67'],
+    ['0901234567', '90 123 45 67'],
+    ['00998901234567', '90 123 45 67'],
+    ['+998 90 12', '90 12'],
+    ['9981234567', '99 812 34 56'],
+    ['998123456', '99 812 34 56'],
     ['', '']
   ])('formats %s as %s', (raw, formatted) => {
     expect(formatNational(raw)).toBe(formatted)
@@ -40,22 +44,26 @@ describe('phone formatting', () => {
     ['90 123 45 67', true],
     ['90 123 45 6', false],
     ['01 234 56 78', false],
-    ['0901234567', false],
-    ['9012345678', false],
+    ['0901234567', true],
+    ['9012345678', true],
     ['+998 90 123 45 67', true]
   ])('%s complete is %s', (raw, complete) => {
     expect(isCompleteNational(raw)).toBe(complete)
   })
 
-  it.each([
-    ['9012', false],
-    ['90 123 45 67', false],
-    ['998901234567', false],
-    ['0901234567', true],
-    ['9012345678', true],
-    ['0', true]
-  ])('%s has a problem is %s', (raw, problem) => {
-    expect(hasPhoneProblem(raw)).toBe(problem)
+  it('counts the digits still missing and places the caret after an edit in the middle', () => {
+    expect(remainingDigits('')).toBe(9)
+    expect(remainingDigits('90 123')).toBe(4)
+    expect(remainingDigits('+998 90 123 45 67')).toBe(0)
+    expect(caretAfterDigits('90 123 45 67', 0)).toBe(0)
+    expect(caretAfterDigits('90 123 45 67', 2)).toBe(2)
+    expect(caretAfterDigits('90 123 45 67', 3)).toBe(4)
+    expect(caretAfterDigits('90 12', 9)).toBe(5)
+  })
+
+  it('sends a complete number in the canonical form and leaves an unfinished one as typed', () => {
+    expect(phoneToSend('90 111 22 33')).toBe('+998901112233')
+    expect(phoneToSend(' 12 ')).toBe('12')
   })
 
   it.each([

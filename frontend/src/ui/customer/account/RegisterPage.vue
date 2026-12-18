@@ -10,6 +10,7 @@ import { useLocaleStore } from '../../../core/stores/locale'
 import { customerLanding, customerSignInPath } from '../../../core/auth/access'
 import { customerErrorKey } from '../../../core/i18n/errors'
 import { isCompleteNational } from '../../../core/domain/phone'
+import { customerPasswordMin } from '../../../core/domain/password'
 import type { CustomerLocale } from '../../../core/api/types'
 
 const { t } = useI18n()
@@ -28,7 +29,7 @@ const signInLink = computed(() => ({ path: customerSignInPath, query: route.quer
 const missing = computed(() => {
   if (fullName.value.trim() === '') return { field: 'full-name', key: 'name' }
   if (!isCompleteNational(phone.value)) return { field: 'phone', key: 'phone' }
-  if (password.value.length < 8) return { field: 'password', key: 'newPassword' }
+  if (password.value.length < customerPasswordMin) return { field: 'password', key: 'newPassword' }
   return null
 })
 const tried = ref(false)

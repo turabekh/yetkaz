@@ -203,6 +203,17 @@ async def test_reset_password_changes_hash_revokes_tokens_and_audits_without_sec
     assert "plain:" not in repr((entry.before, entry.after))
 
 
+async def test_staff_passwords_need_eight_characters(world):
+    owner = await world.user("zara", Role.OWNER)
+    created = await world.service.create(STORE, owner.id, "ali", "eight-ch", [Role.PICKER])
+    assert created.username == "ali"
+    with pytest.raises(PasswordTooShort):
+        await world.service.create(STORE, owner.id, "vali", "seven-c", [Role.PICKER])
+    with pytest.raises(PasswordTooShort):
+        await world.service.reset_password(STORE, owner.id, created.id, "seven-c")
+    await world.service.reset_password(STORE, owner.id, created.id, "new-8-ch")
+
+
 async def test_reset_password_rejects_short_password(world):
     owner = await world.user("zara", Role.OWNER)
     picker = await world.user("ali", Role.PICKER)

@@ -275,15 +275,14 @@ const en: Messages = {
   account: {
     signIn: 'Sign in',
     signInTitle: 'Sign in to your account',
-    need: { name: 'Enter your name.', phone: 'Enter your full phone number: 9 digits.', password: 'Enter your password.', newPassword: 'Choose a password: at least 8 characters.' }, registerTitle: 'Create an account',
+    need: { name: 'Enter your name.', phone: 'Enter your full phone number: 9 digits.', password: 'Enter your password.', newPassword: 'Choose a password: at least 6 characters.' }, registerTitle: 'Create an account',
     register: 'Create account',
     noAccount: 'No account yet?',
     haveAccount: 'Already have an account?',
     fullName: 'Your name',
     phone: 'Phone number',
-    phoneHint: 'For example, 90 123 45 67',
     password: 'Password',
-    passwordHint: 'At least 8 characters',
+    passwordHint: 'At least 6 characters',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     language: 'Language',
@@ -427,7 +426,7 @@ const en: Messages = {
     account: {
       phone_taken: 'An account with this number already exists. Try signing in.',
       phone_invalid: 'Enter the full number: 9 digits.',
-      password_weak: 'The password must be at least 8 characters.',
+      password_weak: 'The password must be at least 6 characters.',
       invalid_credentials: 'Wrong phone number or password.'
     },
     auth: {
@@ -435,7 +434,7 @@ const en: Messages = {
       not_signed_in: 'Sign in to continue.',
       session_expired: 'Your session has ended. Please sign in again.',
       forbidden_role: 'You are not allowed to do this.',
-      password_too_short: 'Password must be at least 12 characters.',
+      password_too_short: 'Password must be at least 8 characters.',
       too_many_attempts: 'Too many attempts. Try again in 15 minutes.',
       store_not_configured: 'The store is not set up yet. Contact the administrator.'
     },
@@ -744,7 +743,7 @@ const en: Messages = {
     username: 'Username',
     password: 'Password',
     newPassword: 'New password',
-    passwordHint: 'At least 12 characters',
+    passwordHint: 'At least 8 characters',
     roles: 'Roles',
     locale: 'Language',
     status: 'Status',
@@ -1162,7 +1161,8 @@ const en: Messages = {
     none: 'none'
   },
   selfDelivery: { action: 'I\'ll deliver it myself', hint: 'You take the order to the customer and collect the payment yourself.' },
-  assignChoice: { store: 'Store courier', outside: 'Taxi or another courier', yandex: 'Yandex Delivery', activeCount: '{n} active', nameLabel: 'Name or taxi', namePlaceholder: 'Yandex taxi, Damas 123', phoneLabel: 'Phone', phonePlaceholder: '+998 90 123 45 67', give: 'Hand over', nameError: 'Enter a name or taxi (up to 60 characters).', phoneError: 'Check the phone number.', change: 'Change courier', closeChange: 'Close', outsidePill: 'Outside courier', linkTitle: 'Link for the courier', linkHint: 'The courier opens this link to see the order and mark it delivered. No sign-in needed.', copy: 'Copy link', copied: 'Copied', copyFailed: 'Could not copy. Select the link by hand.', share: 'Share', sms: 'SMS', shareText: 'Order No. {number}. Open the link: {url}', callCourier: 'Call the courier: {phone}' },
+  phone: { left: 'Digits left: {n}', complete: 'Number is complete' },
+  assignChoice: { store: 'Store courier', outside: 'Taxi or another courier', yandex: 'Yandex Delivery', activeCount: '{n} active', nameLabel: 'Name or taxi', namePlaceholder: 'Yandex taxi, Damas 123', phoneLabel: 'Phone', give: 'Hand over', nameError: 'Enter a name or taxi (up to 60 characters).', phoneError: 'Check the phone number.', change: 'Change courier', closeChange: 'Close', outsidePill: 'Outside courier', linkTitle: 'Link for the courier', linkHint: 'The courier opens this link to see the order and mark it delivered. No sign-in needed.', copy: 'Copy link', copied: 'Copied', copyFailed: 'Could not copy. Select the link by hand.', share: 'Share', sms: 'SMS', shareText: 'Order No. {number}. Open the link: {url}', callCourier: 'Call the courier: {phone}' },
   deliveryLink: { title: 'Delivery', loading: 'Loading', loadError: 'Could not load the order.', retry: 'Retry', invalidTitle: 'This link is out of date or wrong', invalidHint: 'Ask the store for a new link.', callStore: 'Call the store: {phone}', orderNumber: 'Order No. {number}', customerUnknown: 'Customer', callCustomer: 'Call the customer', landmark: 'Landmark: {landmark}', addressLine: '{street}, {house}', openMap: 'Open map', bags: '{n} bags', collect: 'Collect from the customer', paid: 'Paid', pickedUp: 'Picked up', delivered: 'Delivered', problem: 'Problem', cashLabel: 'Cash collected, so‘m', cashInvalid: 'Enter the amount in whole so‘m.', confirm: 'Confirm', cancel: 'Cancel', problemTitle: 'What happened?', note: 'Note (optional)', send: 'Send', doneTitle: 'Delivered, thank you!', failedTitle: 'Problem recorded', failedHint: 'The store will contact you. Bring the order back to the store.', waiting: 'The order has not been handed to you yet.', reasons: { no_answer: 'No answer', wrong_address: 'Wrong address', refused: 'Refused', other: 'Other' }, status: { assigned: 'To pick up', picked_up: 'On the way', delivered: 'Delivered', failed: 'Problem' } },
   dispatch: { courierOption: '{text} — {state}', auto: 'Auto', autoLabel: 'Assigned automatically', onShift: 'On shift', offShift: 'Off shift', shiftHint: 'While on shift, orders are assigned to you automatically.', shiftError: 'Could not change your status. Try again.', courierOnShift: 'On shift', courierOffShift: 'Off shift', hold: { no_courier: 'Auto: no free courier', yandex_manual: 'Auto: send with Yandex by hand', prepayment: 'Auto: waiting for prepayment', needs_operator: 'Auto: operator must assign', error: 'Auto: failed, assign by hand' } },
   courier: { title: 'My deliveries', loading: 'Loading', loadError: 'Could not load deliveries.', retry: 'Retry', empty: 'No orders to deliver right now.', active: 'Active', doneToday: 'Done today', doneEmpty: 'No deliveries yet today.', cashTotal: 'Cash collected today', orderNumber: 'No. {number}', customerUnknown: 'Customer', landmark: 'Landmark: {landmark}', addressLine: '{street}, {house}', openMap: 'Open map', bags: '{n} bags', collect: 'To collect', paid: 'Paid', collected: 'Collected', pickedUp: 'Picked up', delivered: 'Delivered', problem: 'Problem', cashLabel: 'Cash collected, so‘m', cashInvalid: 'Enter the amount in whole so‘m.', confirm: 'Confirm', cancel: 'Cancel', problemTitle: 'What happened?', note: 'Note (optional)', send: 'Send', reasons: { no_answer: 'No answer', wrong_address: 'Wrong address', refused: 'Refused', other: 'Other' }, status: { assigned: 'Assigned to you', picked_up: 'On the way', delivered: 'Delivered', failed: 'Problem', cancelled: 'Cancelled', reassigned: 'Reassigned' } },

@@ -275,15 +275,14 @@ const ru: Messages = {
   account: {
     signIn: 'Войти',
     signInTitle: 'Вход в аккаунт',
-    need: { name: 'Напишите ваше имя.', phone: 'Введите номер телефона полностью: 9 цифр.', password: 'Введите пароль.', newPassword: 'Придумайте пароль: не меньше 8 символов.' }, registerTitle: 'Регистрация',
+    need: { name: 'Напишите ваше имя.', phone: 'Введите номер телефона полностью: 9 цифр.', password: 'Введите пароль.', newPassword: 'Придумайте пароль: не меньше 6 символов.' }, registerTitle: 'Регистрация',
     register: 'Зарегистрироваться',
     noAccount: 'Нет аккаунта?',
     haveAccount: 'Уже есть аккаунт?',
     fullName: 'Ваше имя',
     phone: 'Номер телефона',
-    phoneHint: 'Например, 90 123 45 67',
     password: 'Пароль',
-    passwordHint: 'Не меньше 8 символов',
+    passwordHint: 'Не меньше 6 символов',
     showPassword: 'Показать пароль',
     hidePassword: 'Скрыть пароль',
     language: 'Язык',
@@ -427,7 +426,7 @@ const ru: Messages = {
     account: {
       phone_taken: 'Аккаунт с этим номером уже есть. Попробуйте войти.',
       phone_invalid: 'Введите номер полностью: 9 цифр.',
-      password_weak: 'Пароль должен быть не короче 8 символов.',
+      password_weak: 'Пароль должен быть не короче 6 символов.',
       invalid_credentials: 'Неверный номер телефона или пароль.'
     },
     auth: {
@@ -435,7 +434,7 @@ const ru: Messages = {
       not_signed_in: 'Войдите, чтобы продолжить.',
       session_expired: 'Сеанс истёк. Войдите снова.',
       forbidden_role: 'У вас нет прав на это действие.',
-      password_too_short: 'Пароль должен быть не короче 12 символов.',
+      password_too_short: 'Пароль должен быть не короче 8 символов.',
       too_many_attempts: 'Слишком много попыток. Попробуйте снова через 15 минут.',
       store_not_configured: 'Магазин ещё не настроен. Обратитесь к администратору.'
     },
@@ -744,7 +743,7 @@ const ru: Messages = {
     username: 'Логин',
     password: 'Пароль',
     newPassword: 'Новый пароль',
-    passwordHint: 'Не короче 12 символов',
+    passwordHint: 'Не короче 8 символов',
     roles: 'Роли',
     locale: 'Язык',
     status: 'Статус',
@@ -1162,7 +1161,8 @@ const ru: Messages = {
     none: 'нет'
   },
   selfDelivery: { action: 'Доставлю сам', hint: 'Вы сами отвозите заказ и принимаете оплату.' },
-  assignChoice: { store: 'Курьер магазина', outside: 'Такси или другой курьер', yandex: 'Yandex Delivery', activeCount: 'активных: {n}', nameLabel: 'Имя или такси', namePlaceholder: 'Яндекс такси, Дамас 123', phoneLabel: 'Телефон', phonePlaceholder: '+998 90 123 45 67', give: 'Отдать', nameError: 'Укажите имя или такси (до 60 символов).', phoneError: 'Проверьте номер телефона.', change: 'Сменить курьера', closeChange: 'Закрыть', outsidePill: 'Сторонний курьер', linkTitle: 'Ссылка для курьера', linkHint: 'По этой ссылке курьер видит заказ и отмечает доставку. Вход не нужен.', copy: 'Копировать', copied: 'Скопировано', copyFailed: 'Не удалось скопировать. Выделите ссылку вручную.', share: 'Поделиться', sms: 'SMS', shareText: 'Заказ №{number}. Откройте ссылку: {url}', callCourier: 'Позвонить курьеру: {phone}' },
+  phone: { left: 'Осталось цифр: {n}', complete: 'Номер введён полностью' },
+  assignChoice: { store: 'Курьер магазина', outside: 'Такси или другой курьер', yandex: 'Yandex Delivery', activeCount: 'активных: {n}', nameLabel: 'Имя или такси', namePlaceholder: 'Яндекс такси, Дамас 123', phoneLabel: 'Телефон', give: 'Отдать', nameError: 'Укажите имя или такси (до 60 символов).', phoneError: 'Проверьте номер телефона.', change: 'Сменить курьера', closeChange: 'Закрыть', outsidePill: 'Сторонний курьер', linkTitle: 'Ссылка для курьера', linkHint: 'По этой ссылке курьер видит заказ и отмечает доставку. Вход не нужен.', copy: 'Копировать', copied: 'Скопировано', copyFailed: 'Не удалось скопировать. Выделите ссылку вручную.', share: 'Поделиться', sms: 'SMS', shareText: 'Заказ №{number}. Откройте ссылку: {url}', callCourier: 'Позвонить курьеру: {phone}' },
   deliveryLink: { title: 'Доставка', loading: 'Загрузка', loadError: 'Не удалось загрузить заказ.', retry: 'Повторить', invalidTitle: 'Ссылка устарела или неверна', invalidHint: 'Попросите у магазина новую ссылку.', callStore: 'Позвонить в магазин: {phone}', orderNumber: 'Заказ № {number}', customerUnknown: 'Клиент', callCustomer: 'Позвонить клиенту', landmark: 'Ориентир: {landmark}', addressLine: '{street}, {house}', openMap: 'Открыть на карте', bags: 'Пакетов: {n}', collect: 'Получить с клиента', paid: 'Оплачено', pickedUp: 'Забрал', delivered: 'Доставил', problem: 'Проблема', cashLabel: 'Получено денег, сум', cashInvalid: 'Введите сумму целым числом сумов.', confirm: 'Подтвердить', cancel: 'Отмена', problemTitle: 'Что случилось?', note: 'Комментарий (необязательно)', send: 'Отправить', doneTitle: 'Доставлено, спасибо!', failedTitle: 'Проблема записана', failedHint: 'Магазин свяжется с вами. Верните заказ в магазин.', waiting: 'Заказ вам ещё не передан.', reasons: { no_answer: 'Не отвечает', wrong_address: 'Неверный адрес', refused: 'Отказался', other: 'Другое' }, status: { assigned: 'Нужно забрать', picked_up: 'В пути', delivered: 'Доставлен', failed: 'Проблема' } },
   dispatch: { courierOption: '{text} — {state}', auto: 'Авто', autoLabel: 'Назначено автоматически', onShift: 'На смене', offShift: 'Отдыхаю', shiftHint: 'На смене заказы назначаются вам автоматически.', shiftError: 'Не удалось изменить статус. Попробуйте ещё раз.', courierOnShift: 'На смене', courierOffShift: 'Не на смене', hold: { no_courier: 'Авто: нет свободного курьера', yandex_manual: 'Авто: отправьте в Яндекс вручную', prepayment: 'Авто: ждём предоплату', needs_operator: 'Авто: назначит оператор', error: 'Авто: ошибка, назначьте вручную' } },
   courier: { title: 'Мои доставки', loading: 'Загрузка', loadError: 'Не удалось загрузить доставки.', retry: 'Повторить', empty: 'Сейчас нет заказов для доставки.', active: 'Активные', doneToday: 'Сегодня выполнено', doneEmpty: 'Сегодня доставок ещё нет.', cashTotal: 'Наличные за сегодня', orderNumber: '№ {number}', customerUnknown: 'Клиент', landmark: 'Ориентир: {landmark}', addressLine: '{street}, {house}', openMap: 'Открыть на карте', bags: 'Пакетов: {n}', collect: 'Получить', paid: 'Оплачено', collected: 'Получено', pickedUp: 'Забрал', delivered: 'Доставил', problem: 'Проблема', cashLabel: 'Получено денег, сум', cashInvalid: 'Введите сумму целым числом сумов.', confirm: 'Подтвердить', cancel: 'Отмена', problemTitle: 'Что случилось?', note: 'Комментарий (необязательно)', send: 'Отправить', reasons: { no_answer: 'Не отвечает', wrong_address: 'Неверный адрес', refused: 'Отказался', other: 'Другое' }, status: { assigned: 'Назначен вам', picked_up: 'В пути', delivered: 'Доставлен', failed: 'Проблема', cancelled: 'Отменён', reassigned: 'Передан другому' } },

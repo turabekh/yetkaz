@@ -1,6 +1,6 @@
 import { roles, type Role, type StaffMember } from '../api/types'
 
-export const minPasswordLength = 12
+export const minPasswordLength = 8
 
 export function isOwner(actorRoles: readonly string[] | null): boolean {
   return actorRoles?.includes('owner') === true

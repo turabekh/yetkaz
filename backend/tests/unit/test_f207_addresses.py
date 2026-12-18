@@ -129,7 +129,7 @@ async def test_several_addresses_per_customer_only_first_is_default(world):
     [
         (pin("a"), AddressLandmarkInvalid),
         (pin("x" * 201), AddressLandmarkInvalid),
-        (pin(phone="0901234567"), PhoneInvalid),
+        (pin(phone="90123456"), PhoneInvalid),
         (AddressInput(Decimal("91"), Decimal("72"), "Bozor"), AddressPinInvalid),
         (AddressInput(Decimal("40"), Decimal("-181"), "Bozor"), AddressPinInvalid),
         (AddressInput(Decimal("NaN"), Decimal("72"), "Bozor"), AddressPinInvalid),

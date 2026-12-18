@@ -273,15 +273,14 @@ export default {
   account: {
     signIn: 'Kirish',
     signInTitle: 'Hisobingizga kiring',
-    need: { name: 'Ismingizni yozing.', phone: 'Telefon raqamingizni toʻliq kiriting: 9 ta raqam.', password: 'Parolingizni kiriting.', newPassword: 'Parol oʻylab toping: kamida 8 belgi.' }, registerTitle: 'Roʻyxatdan oʻtish',
+    need: { name: 'Ismingizni yozing.', phone: 'Telefon raqamingizni toʻliq kiriting: 9 ta raqam.', password: 'Parolingizni kiriting.', newPassword: 'Parol oʻylab toping: kamida 6 belgi.' }, registerTitle: 'Roʻyxatdan oʻtish',
     register: 'Roʻyxatdan oʻtish',
     noAccount: 'Hisobingiz yoʻqmi?',
     haveAccount: 'Hisobingiz bormi?',
     fullName: 'Ismingiz',
     phone: 'Telefon raqami',
-    phoneHint: 'Masalan, 90 123 45 67',
     password: 'Parol',
-    passwordHint: 'Kamida 8 belgi',
+    passwordHint: 'Kamida 6 belgi',
     showPassword: 'Parolni koʻrsatish',
     hidePassword: 'Parolni yashirish',
     language: 'Til',
@@ -425,7 +424,7 @@ export default {
     account: {
       phone_taken: 'Bu raqam bilan hisob allaqachon bor. Kirib koʻring.',
       phone_invalid: 'Telefon raqamini toʻliq kiriting: 9 ta raqam.',
-      password_weak: 'Parol 8 belgidan kam boʻlmasin.',
+      password_weak: 'Parol 6 belgidan kam boʻlmasin.',
       invalid_credentials: 'Telefon raqami yoki parol notoʻgʻri.'
     },
     auth: {
@@ -433,7 +432,7 @@ export default {
       not_signed_in: 'Davom etish uchun tizimga kiring.',
       session_expired: 'Seans tugadi. Qaytadan kiring.',
       forbidden_role: 'Bu amal uchun ruxsatingiz yoʻq.',
-      password_too_short: 'Parol kamida 12 belgidan iborat boʻlishi kerak.',
+      password_too_short: 'Parol kamida 8 belgidan iborat boʻlishi kerak.',
       too_many_attempts: 'Juda koʻp urinish. 15 daqiqadan keyin qaytadan urinib koʻring.',
       store_not_configured: 'Doʻkon hali sozlanmagan. Administratorga murojaat qiling.'
     },
@@ -742,7 +741,7 @@ export default {
     username: 'Login',
     password: 'Parol',
     newPassword: 'Yangi parol',
-    passwordHint: 'Kamida 12 ta belgi',
+    passwordHint: 'Kamida 8 ta belgi',
     roles: 'Rollar',
     locale: 'Til',
     status: 'Holati',
@@ -1160,7 +1159,8 @@ export default {
     none: 'yoʻq'
   },
   selfDelivery: { action: 'Oʻzim yetkazaman', hint: 'Buyurtmani oʻzingiz olib borasiz va pulni oʻzingiz qabul qilasiz.' },
-  assignChoice: { store: 'Doʻkon kuryeri', outside: 'Taksi yoki boshqa kuryer', yandex: 'Yandex Delivery', activeCount: '{n} ta faol', nameLabel: 'Ismi yoki taksi', namePlaceholder: 'Yandex taksi, Damas 123', phoneLabel: 'Telefon', phonePlaceholder: '+998 90 123 45 67', give: 'Berib yuborish', nameError: 'Ism yoki taksini yozing (60 belgigacha).', phoneError: 'Telefon raqamini tekshiring.', change: 'Kuryerni almashtirish', closeChange: 'Yopish', outsidePill: 'Tashqi kuryer', linkTitle: 'Kuryer uchun havola', linkHint: 'Kuryer shu havola orqali buyurtmani koʻradi va yetkazganini belgilaydi. Kirish shart emas.', copy: 'Nusxa olish', copied: 'Nusxa olindi', copyFailed: 'Nusxa olib boʻlmadi. Havolani qoʻlda belgilang.', share: 'Ulashish', sms: 'SMS', shareText: 'Buyurtma №{number}. Havolani oching: {url}', callCourier: 'Kuryerga qoʻngʻiroq: {phone}' },
+  phone: { left: 'Yana {n} ta raqam', complete: 'Raqam toʻliq' },
+  assignChoice: { store: 'Doʻkon kuryeri', outside: 'Taksi yoki boshqa kuryer', yandex: 'Yandex Delivery', activeCount: '{n} ta faol', nameLabel: 'Ismi yoki taksi', namePlaceholder: 'Yandex taksi, Damas 123', phoneLabel: 'Telefon', give: 'Berib yuborish', nameError: 'Ism yoki taksini yozing (60 belgigacha).', phoneError: 'Telefon raqamini tekshiring.', change: 'Kuryerni almashtirish', closeChange: 'Yopish', outsidePill: 'Tashqi kuryer', linkTitle: 'Kuryer uchun havola', linkHint: 'Kuryer shu havola orqali buyurtmani koʻradi va yetkazganini belgilaydi. Kirish shart emas.', copy: 'Nusxa olish', copied: 'Nusxa olindi', copyFailed: 'Nusxa olib boʻlmadi. Havolani qoʻlda belgilang.', share: 'Ulashish', sms: 'SMS', shareText: 'Buyurtma №{number}. Havolani oching: {url}', callCourier: 'Kuryerga qoʻngʻiroq: {phone}' },
   deliveryLink: { title: 'Yetkazib berish', loading: 'Yuklanmoqda', loadError: 'Buyurtmani yuklab boʻlmadi.', retry: 'Qayta urinish', invalidTitle: 'Havola eskirgan yoki notoʻgʻri', invalidHint: 'Doʻkondan yangi havola soʻrang.', callStore: 'Doʻkonga qoʻngʻiroq: {phone}', orderNumber: 'Buyurtma № {number}', customerUnknown: 'Mijoz', callCustomer: 'Mijozga qoʻngʻiroq', landmark: 'Moʻljal: {landmark}', addressLine: '{street}, {house}', openMap: 'Xaritada ochish', bags: '{n} ta paket', collect: 'Mijozdan olish kerak', paid: 'Toʻlangan', pickedUp: 'Oldim', delivered: 'Yetkazdim', problem: 'Muammo', cashLabel: 'Olingan pul, soʻm', cashInvalid: 'Summani butun soʻmda kiriting.', confirm: 'Tasdiqlash', cancel: 'Bekor qilish', problemTitle: 'Nima boʻldi?', note: 'Izoh (ixtiyoriy)', send: 'Yuborish', doneTitle: 'Yetkazildi, rahmat!', failedTitle: 'Muammo qayd etildi', failedHint: 'Doʻkon siz bilan bogʻlanadi. Buyurtmani doʻkonga qaytaring.', waiting: 'Buyurtma hali sizga topshirilmagan.', reasons: { no_answer: 'Javob bermadi', wrong_address: 'Manzil notoʻgʻri', refused: 'Rad etdi', other: 'Boshqa' }, status: { assigned: 'Olib ketish kerak', picked_up: 'Yoʻlda', delivered: 'Yetkazildi', failed: 'Muammo' } },
   dispatch: { courierOption: '{text} — {state}', auto: 'Avto', autoLabel: 'Avtomatik biriktirilgan', onShift: 'Ishdaman', offShift: 'Dam olyapman', shiftHint: 'Ishda boʻlsangiz, buyurtmalar sizga avtomatik beriladi.', shiftError: 'Holatni oʻzgartirib boʻlmadi. Qayta urinib koʻring.', courierOnShift: 'Ishda', courierOffShift: 'Ishda emas', hold: { no_courier: 'Avto: boʻsh kuryer yoʻq', yandex_manual: 'Avto: Yandexga qoʻlda yuboring', prepayment: 'Avto: oldindan toʻlov kutilmoqda', needs_operator: 'Avto: operator biriktirsin', error: 'Avto: xato, qoʻlda biriktiring' } },
   courier: { title: 'Yetkazishlarim', loading: 'Yuklanmoqda', loadError: 'Yetkazishlarni yuklab boʻlmadi.', retry: 'Qayta urinish', empty: 'Hozir yetkaziladigan buyurtma yoʻq.', active: 'Faol', doneToday: 'Bugun bajarildi', doneEmpty: 'Bugun hali yetkazish yoʻq.', cashTotal: 'Bugun olingan naqd', orderNumber: '№ {number}', customerUnknown: 'Mijoz', landmark: 'Moʻljal: {landmark}', addressLine: '{street}, {house}', openMap: 'Xaritada ochish', bags: '{n} ta paket', collect: 'Olish kerak', paid: 'Toʻlangan', collected: 'Olindi', pickedUp: 'Olib ketdim', delivered: 'Yetkazdim', problem: 'Muammo', cashLabel: 'Olingan pul, soʻm', cashInvalid: 'Summani butun soʻmda kiriting.', confirm: 'Tasdiqlash', cancel: 'Bekor qilish', problemTitle: 'Nima boʻldi?', note: 'Izoh (ixtiyoriy)', send: 'Yuborish', reasons: { no_answer: 'Javob bermadi', wrong_address: 'Manzil notoʻgʻri', refused: 'Rad etdi', other: 'Boshqa' }, status: { assigned: 'Sizga berildi', picked_up: 'Yoʻlda', delivered: 'Yetkazildi', failed: 'Muammo', cancelled: 'Bekor qilindi', reassigned: 'Boshqaga berildi' } },

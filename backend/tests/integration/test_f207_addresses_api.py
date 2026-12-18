@@ -73,7 +73,7 @@ async def test_set_default_patch_and_delete_promote_most_recent(client, store_id
     ("body", "status", "code"),
     [
         ({**PIN, "landmark": "a"}, 422, "address.landmark_invalid"),
-        ({**PIN, "phone": "0901234567"}, 422, "account.phone_invalid"),
+        ({**PIN, "phone": "90123456"}, 422, "account.phone_invalid"),
         ({**PIN, "lat": "91"}, 422, None),
         ({**PIN, "lng": "Infinity"}, 422, None),
     ],

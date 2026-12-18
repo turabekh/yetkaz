@@ -7,6 +7,8 @@ import { canAssign, cashDifference, collectsCash, deliveryCourierPhone, delivery
 import { formatOrderDate } from '../../../core/domain/orders'
 import { useAdminOrderStore } from '../../../core/stores/adminOrders'
 import AppButton from '../../base/AppButton.vue'
+import PhoneInput from '../../base/PhoneInput.vue'
+import { phoneToSend } from '../../../core/domain/phone'
 import AppCard from '../../base/AppCard.vue'
 import MoneyText from '../../base/MoneyText.vue'
 import StatusPill from '../../base/StatusPill.vue'
@@ -72,7 +74,7 @@ async function assign(courierId: string) {
 }
 
 async function assignOutside() {
-  if (!(await store.assignOutside(outsideName.value, outsidePhone.value))) return
+  if (!(await store.assignOutside(outsideName.value, phoneToSend(outsidePhone.value)))) return
   outsideName.value = ''
   outsidePhone.value = ''
   changing.value = false
@@ -227,7 +229,7 @@ watch(assignable, (value) => {
         </label>
         <label class="order-delivery__field">
           <span>{{ t('assignChoice.phoneLabel') }}</span>
-          <input v-model="outsidePhone" type="tel" inputmode="tel" autocomplete="off" maxlength="20" :placeholder="t('assignChoice.phonePlaceholder')" :aria-invalid="outsideFields?.phone ? true : undefined" data-test="outside-phone" @keydown.enter.prevent="assignOutside()">
+          <PhoneInput v-model="outsidePhone" autocomplete="off" :invalid="Boolean(outsideFields?.phone)" data-test="outside-phone" @keydown.enter.prevent="assignOutside()" />
           <small v-if="outsideFields?.phone" class="order-delivery__danger" data-test="outside-phone-error">{{ t('assignChoice.phoneError') }}</small>
         </label>
         <AppButton type="button" size="lg" block icon="o_local_taxi" :label="t('assignChoice.give')" :disabled="store.pending" :loading="store.pendingAction === 'assign_outside'" data-test="outside-assign" @click="assignOutside()" />
